@@ -25,17 +25,40 @@ public sealed class AdbReverseTests : IDisposable
     /// refuses it (an error line, exit code 1).</summary>
     private string FakeAdb(string[] devices, string reverseList, string? homeRefused, bool installed = true,
         string? reverseRefused = null, string? usbKey = null, string? appVersion = null, bool ownsProvider = true, int? sdk = null,
-        string? transportId = null, string? reverseSet = null, string stayOn = "3")
+        string? transportId = null, string? reverseSet = null, string stayOn = "3", string? reverseSetRefusedOn = null,
+        string? stayOnPutRefused = null, string[]? onCable = null)
     {
+        // what "adb -d get-serialno" and "adb -e get-serialno" say; the serial's look decides unless the test names the cable's
+        onCable ??= [.. devices.Where(d => !AgentConfig.IsNetworkSerial(d))];
+        string Only(string[] of, string none, string several, bool win) => of.Length == 1 ? "echo " + of[0] + (win ? "& exit /b 0" : "; exit 0")
+            : "echo error: " + (of.Length == 0 ? none : several) + " 1>&2" + (win ? "& exit /b 1" : "; exit 1");
+        string Kind(string kind, bool win) => kind == "-d" ? Only(onCable, "no devices found", "more than one USB device", win)
+            : Only([.. devices.Except(onCable)], "no emulators found", "more than one emulator", win);
         if (OperatingSystem.IsWindows())
         {
             var cmd = Path.Combine(_dir, "adb.cmd");
             File.WriteAllText(cmd, string.Join("\r\n",
                 "@echo off",
                 WinLog,
+                "if \"%1\"==\"-d\" (" + Kind("-d", true) + ")",
+                "if \"%1\"==\"-e\" (" + Kind("-e", true) + ")",
                 "if \"%1\"==\"devices\" if \"%2\"==\"-l\" (echo List of devices attached" + string.Concat(devices.Select(d => "& echo " + d + "    device usb:1-1 product:x model:y device:z" + (transportId is null ? "" : " transport_id:" + transportId))) + "& exit /b 0)",
                 "if \"%1\"==\"devices\" (echo List of devices attached" + string.Concat(devices.Select(d => "& echo " + d + "\tdevice")) + "& exit /b 0)",
                 "if \"%2\"==\"" + reverseRefused + "\" if \"%3\"==\"reverse\" if \"%4\"==\"--list\" (exit /b 1)",
+                "if \"%2\"==\"" + reverseSetRefusedOn + "\" if \"%3\"==\"reverse\" if \"%4\"==\"tcp:8765\" (exit /b 1)",
+                "if \"%2\"==\"" + reverseSetRefusedOn + "\" if \"%3\"==\"reverse\" if \"%4\"==\"--no-rebind\" (exit /b 1)",
+                reverseSet == "shared" ? "if \"%3\"==\"reverse\" if \"%4\"==\"--no-rebind\" if exist \"%~dp0owner\" (exit /b 1)" : "",
+                reverseSet == "shared" ? "if \"%3\"==\"reverse\" if \"%4\"==\"tcp:8765\" (>\"%~dp0owner\" echo %5& exit /b 0)" : "",
+                reverseSet == "shared" ? "if \"%3\"==\"reverse\" if \"%4\"==\"--no-rebind\" (>\"%~dp0owner\" echo %6& exit /b 0)" : "",
+                reverseSet == "shared" ? "if \"%5\"==\"query\" if exist \"%~dp0pause\" (ren \"%~dp0pause\" paused& call :hold)" : "",
+                reverseSet == "shared" ? "if \"%5\"==\"insert\" if exist \"%~dp0stall\" goto hold" : "",
+                reverseSet == "shared" ? "if \"%5\"==\"insert\" if exist \"%~dp0reject\" exit /b 1" : "",
+                reverseSet == "shared" ? "if \"%5\"==\"insert\" if exist \"%~dp0provider-stdout\" (echo Error while accessing provider:phonebox& exit /b 0)" : "",
+                reverseSet == "shared" ? "if \"%5\"==\"insert\" if exist \"%~dp0provider-stderr\" (echo Error while accessing provider:phonebox 1>&2& exit /b 0)" : "",
+                reverseSet == "shared" ? "if \"%4\"==\"--remove\" if exist \"%~dp0offline\" exit /b 1" : "",
+                reverseSet == "shared" ? "if \"%4\"==\"--remove\" if exist \"%~dp0busy\" (ren \"%~dp0busy\" retried& exit /b 1)" : "",
+                reverseSet == "shared" ? "if \"%4\"==\"--remove\" (ren \"%~dp0owner\" removed& exit /b 0)" : "",
+                "if \"%4\"==\"settings\" if \"%5\"==\"put\" if \"%7\"==\"stay_on_while_plugged_in\" if \"%8\"==\"" + stayOnPutRefused + "\" (exit /b 255)",
                 "if \"%3\"==\"reverse\" if \"%4\"==\"tcp:8765\" " + (reverseSet switch { "hang" => "goto hold", "fail" => "(exit /b 1)", _ => "(exit /b 0)" }),
                 "if \"%4\"==\"getprop\" (" + (sdk is null ? "exit /b 0)" : "echo " + sdk + "& exit /b 0)"),
                 "if \"%4\"==\"settings\" if \"%5\"==\"get\" if \"%6\"==\"global\" if \"%7\"==\"stay_on_while_plugged_in\" (echo " + stayOn + "& exit /b 0)",
@@ -56,9 +79,24 @@ public sealed class AdbReverseTests : IDisposable
         File.WriteAllText(sh, string.Join("\n",
             "#!/bin/sh",
             "echo \"$*\" >> \"$(dirname \"$0\")/calls.log\"",
+            "if [ \"$1\" = -d ]; then " + Kind("-d", false) + "; fi",
+            "if [ \"$1\" = -e ]; then " + Kind("-e", false) + "; fi",
             "if [ \"$1\" = devices ] && [ \"$2\" = -l ]; then printf 'List of devices attached\\n" + string.Concat(devices.Select(d => d + "    device usb:1-1 product:x model:y device:z" + (transportId is null ? "" : " transport_id:" + transportId) + "\\n")) + "'; exit 0; fi",
             "if [ \"$1\" = devices ]; then printf 'List of devices attached\\n" + string.Concat(devices.Select(d => d + "\\tdevice\\n")) + "'; exit 0; fi",
             "if [ \"$2\" = '" + reverseRefused + "' ] && [ \"$3\" = reverse ] && [ \"$4\" = --list ]; then exit 1; fi",
+            "if [ \"$2\" = '" + reverseSetRefusedOn + "' ] && [ \"$3\" = reverse ] && [ \"$4\" = tcp:8765 ]; then exit 1; fi",
+            "if [ \"$2\" = '" + reverseSetRefusedOn + "' ] && [ \"$3\" = reverse ] && [ \"$4\" = --no-rebind ]; then exit 1; fi",
+            reverseSet == "shared" ? "dir=$(dirname \"$0\"); if [ \"$3\" = reverse ] && [ \"$4\" = --no-rebind ]; then [ ! -e \"$dir/owner\" ] || exit 1; echo \"$6\" > \"$dir/owner\"; exit 0; fi" : "",
+            reverseSet == "shared" ? "if [ \"$3\" = reverse ] && [ \"$4\" = tcp:8765 ]; then echo \"$5\" > \"$dir/owner\"; exit 0; fi" : "",
+            reverseSet == "shared" ? "if [ \"$5\" = query ] && [ -e \"$dir/pause\" ]; then mv \"$dir/pause\" \"$dir/paused\"; while [ ! -e \"$dir/gate\" ]; do sleep 0.1; done; fi" : "",
+            reverseSet == "shared" ? "if [ \"$5\" = insert ] && [ -e \"$dir/stall\" ]; then while [ ! -e \"$dir/gate\" ]; do sleep 0.1; done; fi" : "",
+            reverseSet == "shared" ? "if [ \"$5\" = insert ] && [ -e \"$dir/reject\" ]; then exit 1; fi" : "",
+            reverseSet == "shared" ? "if [ \"$5\" = insert ] && [ -e \"$dir/provider-stdout\" ]; then echo 'Error while accessing provider:phonebox'; exit 0; fi" : "",
+            reverseSet == "shared" ? "if [ \"$5\" = insert ] && [ -e \"$dir/provider-stderr\" ]; then echo 'Error while accessing provider:phonebox' >&2; exit 0; fi" : "",
+            reverseSet == "shared" ? "if [ \"$4\" = --remove ] && [ -e \"$dir/offline\" ]; then exit 1; fi" : "",
+            reverseSet == "shared" ? "if [ \"$4\" = --remove ] && [ -e \"$dir/busy\" ]; then mv \"$dir/busy\" \"$dir/retried\"; exit 1; fi" : "",
+            reverseSet == "shared" ? "if [ \"$4\" = --remove ]; then mv \"$dir/owner\" \"$dir/removed\"; exit 0; fi" : "",
+            "if [ \"$4\" = settings ] && [ \"$5\" = put ] && [ \"$7\" = stay_on_while_plugged_in ] && [ \"$8\" = '" + stayOnPutRefused + "' ]; then exit 255; fi",
             "if [ \"$3\" = reverse ] && [ \"$4\" = tcp:8765 ]; then " + (reverseSet switch
             {
                 "hang" => "while [ ! -e \"$(dirname \"$0\")/gate\" ]; do sleep 0.1; done; exit 0; fi",
@@ -107,6 +145,241 @@ public sealed class AdbReverseTests : IDisposable
             System.Reflection.BindingFlags.Instance)!;
 
         await (Task)ensure.Invoke(adb, [CancellationToken.None])!;
+    }
+
+    private AdbReverse SessionAgent(string rules, AdbReverse.ConsoleSession atConsole, int sdk = 30,
+        UsbLink? usb = null, bool refuseBind = false)
+    {
+        var fake = FakeAdb(["FAKE1"], rules, null, sdk: sdk, usbKey: usb is null ? null : UsbKey,
+            reverseSetRefusedOn: refuseBind ? "FAKE1" : null);
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(new
+        {
+            adbPath = fake, display = new { homeScreen = false, keepAwake = false }
+        }));
+        return new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance, usb: usb, atConsole: atConsole);
+    }
+
+    [Theory]
+    [InlineData("stall")]
+    [InlineData("reject")]
+    [InlineData("provider-stdout")]
+    [InlineData("provider-stderr")]
+    public async Task LegacyBackgroundBindRecoversFromFailedPinPublication(string failure)
+    {
+        var usb = new UsbLink(45678, Pin);
+        using var background = SessionAgent("", () => false, 23, usb);
+        FakeAdb(["FAKE1"], "", null, sdk: 23, usbKey: UsbKey, reverseSet: "shared", transportId: "1");
+        var trigger = Path.Combine(_dir, failure);
+        File.WriteAllText(trigger, "");
+        File.WriteAllText(Path.Combine(_dir, "busy"), ""); // first removal fails too
+        await Pass(background);
+        Assert.False(usb.HasKey("FAKE1"));
+        Assert.False(File.Exists(Path.Combine(_dir, "owner")));
+        Assert.Equal(2, Calls().Count(c => c == "-s FAKE1 reverse --remove tcp:8765"));
+
+        File.Delete(trigger);
+        await Pass(background);
+        Assert.True(usb.HasKey("FAKE1"));
+        Assert.Equal("tcp:45678", File.ReadAllText(Path.Combine(_dir, "owner")).Trim());
+        Assert.Equal(2, Calls().Count(c => c == PinWrite));
+        Assert.DoesNotContain("-s FAKE1 reverse --list", Calls());
+    }
+
+    [Fact]
+    public async Task AFailedLegacyRollbackCannotDeleteASubsequentConsoleBind()
+    {
+        using var background = SessionAgent("", () => false, 23, new UsbLink(45678, Pin));
+        using var console = SessionAgent("", () => true, 23, new UsbLink(45679, new string('b', 64)));
+        FakeAdb(["FAKE1"], "", null, sdk: 23, usbKey: UsbKey, reverseSet: "shared", transportId: "1");
+        var offline = Path.Combine(_dir, "offline");
+        var reject = Path.Combine(_dir, "reject");
+        File.WriteAllText(offline, "");
+        File.WriteAllText(reject, "");
+        await Pass(background);
+        Assert.Equal(3, Calls().Count(c => c == "-s FAKE1 reverse --remove tcp:8765"));
+        File.Delete(offline);
+        File.Delete(reject);
+
+        await Pass(console);
+        await Pass(background);
+        Assert.Equal("tcp:45679", File.ReadAllText(Path.Combine(_dir, "owner")).Trim());
+        Assert.Equal(3, Calls().Count(c => c == "-s FAKE1 reverse --remove tcp:8765"));
+        Assert.Single(Calls(), c => c == PinWrite); // the original failed insertion only
+    }
+
+    [Fact]
+    public async Task ALegacyBackgroundSessionWaitsForTheKeyBeforeTakingThePort()
+    {
+        var clock = AdbReverse.Clock;
+        var now = clock();
+        try
+        {
+            AdbReverse.Clock = () => now;
+            var usb = new UsbLink(45678, Pin);
+            using var background = SessionAgent("", () => false, 23, usb);
+            FakeAdb(["FAKE1"], "", null, sdk: 23, reverseSet: "shared", transportId: "1");
+            await Pass(background);
+            Assert.False(File.Exists(Path.Combine(_dir, "owner")));
+            FakeAdb(["FAKE1"], "", null, sdk: 23, usbKey: UsbKey, reverseSet: "shared", transportId: "1");
+            now += AdbReverse.KeyRetryMs + 1;
+            await Pass(background);
+            Assert.True(usb.HasKey("FAKE1"));
+            Assert.Contains(PinWrite, Calls());
+        }
+        finally { AdbReverse.Clock = clock; }
+    }
+
+    [Fact]
+    public async Task ABackgroundRefreshCannotRepinAfterALegacyPhoneChangesHands()
+    {
+        var clock = AdbReverse.Clock;
+        var now = clock();
+        try
+        {
+            AdbReverse.Clock = () => now;
+            using var background = SessionAgent("", () => false, 23, new UsbLink(45678, Pin));
+            using var console = SessionAgent("", () => true, 23, new UsbLink(45679, new string('b', 64)));
+            FakeAdb(["FAKE1"], "", null, sdk: 23, usbKey: UsbKey, reverseSet: "shared", transportId: "1");
+            await Pass(background);
+            Assert.Contains(PinWrite, Calls());
+            await Pass(console);
+            now += AdbReverse.KeyRefreshMs + 1;
+            await Pass(background);
+            Assert.Equal("tcp:45679", File.ReadAllText(Path.Combine(_dir, "owner")).Trim());
+            Assert.Single(Calls(), c => c == PinWrite);
+            Assert.Contains(PinWrite.Replace(Pin, new string('b', 64)), Calls());
+            Assert.DoesNotContain("-s FAKE1 reverse --list", Calls());
+        }
+        finally { AdbReverse.Clock = clock; }
+    }
+
+    [Fact]
+    public async Task AConsoleTakeoverDuringKeyDiscoveryKeepsTheConsolePin()
+    {
+        using var background = SessionAgent("", () => false, 23, new UsbLink(45678, Pin));
+        using var console = SessionAgent("", () => true, 23, new UsbLink(45679, new string('b', 64)));
+        FakeAdb(["FAKE1"], "", null, sdk: 23, usbKey: UsbKey, reverseSet: "shared");
+        var pause = Path.Combine(_dir, "pause");
+        File.WriteAllText(pause, "");
+        var pending = Pass(background);
+        try
+        {
+            for (var i = 0; i < 400 && File.Exists(pause); i++) await Task.Delay(25);
+            Assert.False(File.Exists(pause));
+            await Pass(console);
+        }
+        finally
+        {
+            File.WriteAllText(Path.Combine(_dir, "gate"), "");
+            await pending;
+        }
+        Assert.Equal("tcp:45679", File.ReadAllText(Path.Combine(_dir, "owner")).Trim());
+        Assert.Contains(PinWrite.Replace(Pin, new string('b', 64)), Calls());
+        Assert.DoesNotContain(PinWrite, Calls());
+    }
+
+    [Fact]
+    public async Task ReturningToTheConsoleRepinsEvenWithARecentlyReadKey()
+    {
+        var active = true;
+        const string own = "UsbFfs tcp:8765 tcp:45678";
+        using var adb = SessionAgent(own, () => active, usb: new UsbLink(45678, Pin));
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == PinWrite);
+        active = false;
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == PinWrite);
+
+        FakeAdb(["FAKE1"], "UsbFfs tcp:8765 tcp:9999", null, sdk: 30, usbKey: UsbKey);
+        active = true;
+        await Pass(adb);
+        var calls = Calls();
+        Assert.Equal(2, calls.Count(c => c == PinWrite));
+        Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:45678", calls);
+        Assert.True(Array.LastIndexOf(calls, PinWrite) > Array.IndexOf(calls, "-s FAKE1 reverse tcp:8765 tcp:45678"));
+    }
+
+    [Theory]
+    [InlineData(23)]
+    [InlineData(30)]
+    public async Task RefusedBackgroundBindLeavesTheOtherAgentsPinAlone(int sdk)
+    {
+        using var adb = SessionAgent("", () => false, sdk, new UsbLink(45678, Pin), refuseBind: true);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 reverse --no-rebind tcp:8765 tcp:45678", Calls());
+        Assert.DoesNotContain(PinWrite, Calls());
+    }
+
+    [Fact]
+    public async Task AnotherSessionsRuleIsLeftAloneUntilThisSessionReturnsToTheConsole()
+    {
+        var active = false;
+        using var adb = SessionAgent("UsbFfs tcp:8765 tcp:9999", () => active);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 reverse --list", Calls());
+        Assert.DoesNotContain(Calls(), c => c.Contains("reverse ") && !c.EndsWith("--list"));
+        Assert.DoesNotContain(Calls(), c => c.Contains("am start"));
+
+        active = true;
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:8765", Calls());
+    }
+
+    [Theory]
+    [InlineData("", 30)]
+    [InlineData("UsbFfs tcp:9000 tcp:8765", 30)]
+    [InlineData("", 23)]
+    public async Task BackgroundSessionCanOnlyFillAnEmptyPort(string rules, int sdk)
+    {
+        using var adb = SessionAgent(rules, () => false, sdk);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 reverse --no-rebind tcp:8765 tcp:8765", Calls());
+        if (sdk == 23) Assert.DoesNotContain("-s FAKE1 reverse --list", Calls());
+    }
+
+    [Fact]
+    public async Task LosingTheConsoleBetweenListingAndBindingCannotReplaceARule()
+    {
+        var checks = 0;
+        using var adb = SessionAgent("UsbFfs tcp:8765 tcp:9999", () => ++checks == 1);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 reverse --no-rebind tcp:8765 tcp:8765", Calls());
+        Assert.DoesNotContain("-s FAKE1 reverse tcp:8765 tcp:8765", Calls());
+    }
+
+    [Fact]
+    public async Task ABackgroundSessionCannotRemoveAnUnverifiableLegacyRule()
+    {
+        var active = true;
+        using var adb = SessionAgent("", () => active, sdk: 23);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:8765", Calls());
+        active = false;
+        await adb.RemoveOwnRulesAsync(CancellationToken.None);
+        Assert.DoesNotContain("-s FAKE1 reverse --remove tcp:8765", Calls());
+        Assert.DoesNotContain("-s FAKE1 reverse --list", Calls());
+    }
+
+    [Fact]
+    public async Task ConsoleSwitchInvalidatesTheTrackedRuleWithoutAnUnplug()
+    {
+        var active = true;
+        using var adb = SessionAgent("UsbFfs tcp:8765 tcp:8765", () => active);
+        var ensure = typeof(AdbReverse).GetMethod("EnsureCoreAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        Task Round() => (Task)ensure.Invoke(adb, [CancellationToken.None, new[] { ("FAKE1", "device") }])!;
+        await Round();
+        await Round();
+        Assert.Single(Calls(), c => c == "-s FAKE1 reverse --list");
+
+        FakeAdb(["FAKE1"], "UsbFfs tcp:8765 tcp:9999", null, sdk: 30);
+        active = false;
+        await Round();
+        Assert.Equal(2, Calls().Count(c => c == "-s FAKE1 reverse --list"));
+        Assert.DoesNotContain("-s FAKE1 reverse tcp:8765 tcp:8765", Calls());
+        await adb.RemoveOwnRulesAsync(CancellationToken.None);
+        Assert.DoesNotContain("-s FAKE1 reverse --remove tcp:8765", Calls());
     }
 
     [Fact]
@@ -187,6 +460,48 @@ public sealed class AdbReverseTests : IDisposable
         await Pass(adb);
         Assert.Equal(network, adb.Devices);
         Assert.Contains("-s " + network + " reverse tcp:8765 tcp:8765", Calls());
+    }
+
+    [Theory]
+    [InlineData("192.168.1.20:41000")]
+    [InlineData("adb-R58M12345-AbCdEf._adb-tls-connect._tcp")]
+    public async Task APhoneOnTheCableThatLooksLikeANetworkDeviceIsLeftAloneEvenWhenPhoneToUseNamesIt(string serial)
+    {
+        var store = new ConfigStore(Path.Combine(_dir, "config.json"));
+        Assert.Null(store.Save(JsonSerializer.Serialize(new
+        {
+            adbPath = FakeAdb([serial], "", null, sdk: 30, onCable: [serial]), deviceSerial = serial,
+            display = new { homeScreen = false, keepAwake = false, openOnConnect = false },
+        })));
+        using var adb = new AdbReverse(store, NullLogger<AdbReverse>.Instance);
+        await Pass(adb);
+        Assert.Equal("", adb.Devices);
+        Assert.Empty(adb.AllDevices);
+        Assert.DoesNotContain(Calls(), call => call.StartsWith("-s ", StringComparison.Ordinal)); // nothing was asked of it, not even its key
+        Assert.False(adb.UsesDevice(serial)); // nor is the app installed on it
+    }
+
+    [Fact]
+    public async Task AWifiPhoneThatAdbNoLongerConfirmsGivesTheRuleBack()
+    {
+        const string network = "192.168.1.20:41000", rule = "UsbFfs tcp:8765 tcp:8765";
+        string Fake(string[] onCable, string list) => FakeAdb([network], list, null, sdk: 30, onCable: onCable);
+        var store = new ConfigStore(Path.Combine(_dir, "config.json"));
+        Assert.Null(store.Save(JsonSerializer.Serialize(new
+        {
+            adbPath = Fake([], ""), deviceSerial = network, display = new { homeScreen = false, keepAwake = false, openOnConnect = false },
+        })));
+        using var adb = new AdbReverse(store, NullLogger<AdbReverse>.Instance);
+        // on a busy computer adb may answer too late: the phone then waits for the next round
+        for (var i = 0; i < 10 && adb.Devices != network; i++) await Pass(adb);
+        Assert.Equal(network, adb.Devices);
+        Assert.True(adb.UsesDevice(network));
+        Assert.Contains("-s " + network + " reverse tcp:8765 tcp:8765", Calls());
+        Fake([network], rule);
+        await Pass(adb);
+        Assert.Equal("", adb.Devices);
+        Assert.False(adb.UsesDevice(network));
+        Assert.Contains("-s " + network + " reverse --remove tcp:8765", Calls());
     }
 
     [Fact]
@@ -620,9 +935,9 @@ public sealed class AdbReverseTests : IDisposable
         for (var i = 0; i < 400 && !Calls().Contains("-s FAKE1 reverse tcp:8765 tcp:8765"); i++) await Task.Delay(50);
         Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:8765", Calls());
         // the fake notes the call when it starts: a refusal must reach the agent first, or the stop would cut it short
-        if (reverseSet == "fail") await Assert.ThrowsAnyAsync<IOException>(() => round.WaitAsync(TimeSpan.FromSeconds(60)));
+        if (reverseSet == "fail") await round.WaitAsync(TimeSpan.FromSeconds(60)); // the refusal ends this phone's turn, not the round
         await stop.CancelAsync(); // the stop begins while the command is out (or after adb refused it)
-        await Assert.ThrowsAnyAsync<Exception>(() => round.WaitAsync(TimeSpan.FromSeconds(60)));
+        if (reverseSet != "fail") await Assert.ThrowsAnyAsync<Exception>(() => round.WaitAsync(TimeSpan.FromSeconds(60)));
 
         await adb.RemoveOwnRulesAsync(CancellationToken.None);
         Assert.Equal(removed, Calls().Contains("-s FAKE1 reverse --remove tcp:8765"));
@@ -725,6 +1040,53 @@ public sealed class AdbReverseTests : IDisposable
             Assert.DoesNotContain(calls, c => c.Contains("dismiss-keyguard"));
         }
         else Assert.DoesNotContain(calls, c => c.StartsWith("-s FAKE2 "));
+    }
+
+    // A phone whose reverse rule adb refuses: the phones after it are still set up, and it is not asked again every round.
+    [Fact]
+    public async Task ARefusedReverseRuleNeitherEndsTheRoundNorIsRetriedEveryRound()
+    {
+        var fake = FakeAdb(["FAKE1", "FAKE2"], "", homeRefused: null, reverseSetRefusedOn: "FAKE1");
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(new { adbPath = fake, display = new { homeScreen = false, keepAwake = false, followComputerLock = false, openOnConnect = false } }));
+        using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance);
+
+        await Pass(adb); // no exception: the round goes on past the refusal
+        var calls = Calls();
+        Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:8765", calls);
+        Assert.Contains("-s FAKE2 reverse tcp:8765 tcp:8765", calls);
+
+        var asked = calls.Count(c => c.StartsWith("-s FAKE1 "));
+        await Pass(adb);
+        await Pass(adb);
+        Assert.Equal(asked, Calls().Count(c => c.StartsWith("-s FAKE1 "))); // sits out the back-off, no adb started for it
+    }
+
+    // ColorOS and MIUI refuse "settings put" from adb: putting the saved stay_on value back is tried again later, not every round.
+    [Fact]
+    public async Task ARefusedStayOnRestoreIsNotRetriedEveryRound()
+    {
+        const string rule = "UsbFfs tcp:8765 tcp:8765";
+        var fake = FakeAdb(["FAKE1"], rule, null, stayOn: "3", stayOnPutRefused: "3");
+        var path = Path.Combine(_dir, "config.json");
+        void Settings(string standby) => File.WriteAllText(path, JsonSerializer.Serialize(new
+        {
+            adbPath = fake,
+            deviceSerial = "FAKE1",
+            display = new { homeScreen = false, keepAwake = true, standby },
+        }));
+        Settings("power");
+        using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 shell settings put global stay_on_while_plugged_in 0", Calls()); // 3 saved, 0 written
+
+        Settings("off");
+        const string restore = "-s FAKE1 shell settings put global stay_on_while_plugged_in 3";
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == restore); // asked, refused
+        await Pass(adb);
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == restore); // not again within the back-off
     }
 
     [Fact]
@@ -1059,6 +1421,22 @@ public sealed class AdbReverseTests : IDisposable
         Assert.Contains("-s FAKE2 shell cmd package set-home-activity net.oxog.phonebox.deskpanel/.HomeAlias", calls);
         Assert.Contains("-s FAKE1 " + awake, calls);
         Assert.Contains("-s FAKE2 " + awake, calls);
+    }
+
+    // Refused until the app enables its home entry: asked again after a pause, not every round.
+    [Fact]
+    public async Task ARefusedHomeScreenIsNotAskedAgainEveryRound()
+    {
+        var fake = FakeAdb(["FAKE1", "FAKE2"], "UsbFfs tcp:8765 tcp:8765", homeRefused: "FAKE1");
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(new { adbPath = fake, display = new { homeScreen = true, keepAwake = false, followComputerLock = false } }));
+        using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance);
+        const string home = "-s FAKE1 shell cmd package set-home-activity net.oxog.phonebox.deskpanel/.HomeAlias";
+        await Pass(adb);
+        await Pass(adb);
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == home);
+        Assert.Contains("-s FAKE2 shell cmd package set-home-activity net.oxog.phonebox.deskpanel/.HomeAlias", Calls());
     }
 
     /// <summary>

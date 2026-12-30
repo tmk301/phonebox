@@ -25,6 +25,11 @@ public sealed partial class BatteryMonitor
     internal const ushort LogitechHidppUsagePage = 0xFF00;
     internal const ushort LogitechHidppShortUsage = 0x0001;
     internal const ushort LogitechHidppLongUsage = 0x0002;
+    // Headsets answer elsewhere: most on a page of their own, the G535 on a consumer-control collection.
+    internal const ushort LogitechHeadsetUsagePage = 0xFF43;
+    internal const ushort LogitechHeadsetLongUsage = 0x0202;
+    internal const ushort ConsumerUsagePage = 0x000C;
+    internal const ushort ConsumerControlUsage = 0x0001;
     internal const int LogitechShortReportLength = 7;
     internal const int LogitechLongReportLength = 20;
     internal const byte LogitechShortReportId = 0x10;
@@ -37,6 +42,7 @@ public sealed partial class BatteryMonitor
     internal const ushort LogitechFeatureBatteryStatus = 0x1000;
     internal const ushort LogitechFeatureBatteryVoltage = 0x1001;
     internal const ushort LogitechFeatureUnifiedBattery = 0x1004;
+    internal const ushort LogitechFeatureAdcMeasurement = 0x1F20;
 
     // The root feature (index 0) is asked for the index of a feature and for the protocol version.
     internal const byte LogitechRootFeature = 0x00;
@@ -212,6 +218,46 @@ public sealed partial class BatteryMonitor
         return (LogitechBatteryPercent(millivolts), (payload[2] & 0x80) != 0);
     }
 
+    /// <summary>
+    /// The level of a headset's battery, reported as a measured voltage and a state: 1 in use, 3 charging, 7 full.
+    /// Any other state (the headset is off or out of reach) has no reading.
+    /// </summary>
+    internal static (int Level, bool Charging)? ParseLogitechAdcMeasurement(ReadOnlySpan<byte> payload)
+    {
+        if (payload.Length < 3) return null;
+        var millivolts = (payload[0] << 8) | payload[1];
+        if (millivolts is < 2500 or > 5000) return null;
+        return payload[2] switch
+        {
+            0x01 => (LogitechBatteryPercent(millivolts), false),
+            0x03 => (LogitechBatteryPercent(millivolts), true),
+            0x07 => (100, true),
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Whether HID++ requests go to this collection. The consumer-control one only counts with reports of exactly the
+    /// long length both ways: on other devices it holds the media keys and takes no requests.
+    /// </summary>
+    internal static bool IsLogitechHidppCollection(ushort usagePage, ushort usage, int outputLength, int inputLength)
+        => outputLength > 0 && inputLength > 0 && (usagePage, usage) switch
+        {
+            (LogitechHidppUsagePage, LogitechHidppShortUsage or LogitechHidppLongUsage) => true,
+            (LogitechHeadsetUsagePage, LogitechHeadsetLongUsage) => true,
+            (ConsumerUsagePage, ConsumerControlUsage) => outputLength == LogitechLongReportLength && inputLength == LogitechLongReportLength,
+            _ => false,
+        };
+
+    /// <summary>
+    /// The indices to ask on a collection. A receiver holds other devices, which answer on their own index; a device
+    /// on a cable answers for itself, and so does a headset, also through its own receiver.
+    /// </summary>
+    internal static byte[] LogitechIndices(ushort usagePage, string product)
+        => usagePage == LogitechHidppUsagePage && product.Contains("Receiver", StringComparison.OrdinalIgnoreCase)
+            ? LogitechReceiverIndices
+            : [LogitechDirectIndex];
+
     /// <summary>The level of a battery that is reported as a level and a status.</summary>
     internal static (int Level, bool Charging)? ParseLogitechBatteryStatus(ReadOnlySpan<byte> payload)
     {
@@ -271,7 +317,7 @@ public sealed partial class BatteryMonitor
                  {
                      " Wireless Gaming Mouse", " Gaming Mouse", " Wireless Mouse", " Mouse",
                      " Gaming Keyboard", " Wireless Keyboard", " Keyboard",
-                     " Wireless Headset", " Headset",
+                     " Wireless Gaming Headset", " Gaming Headset", " Wireless Headset", " Headset",
                  })
         {
             if (!name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) continue;
@@ -313,7 +359,7 @@ public sealed partial class BatteryMonitor
 
     /// <summary>
     /// The battery of one device, or null when it has none. The device is asked for the battery feature it has:
-    /// the unified one (a percentage), the voltage (a voltage) or the plain status.
+    /// the unified one (a percentage), the voltage (a voltage), the plain status or a headset's measured voltage.
     /// </summary>
     internal static DeviceBattery? QueryLogitechDevice(byte deviceIndex, LogitechCall call, LogitechDeviceCache? cache = null)
     {
@@ -360,6 +406,18 @@ public sealed partial class BatteryMonitor
                 charging = statusReading.Charging;
             }
         }
+        if (level is null)
+        {
+            var adc = Feature(LogitechFeatureAdcMeasurement);
+            if (adc is null) return null;
+            if (adc > 0
+                && call(adc.Value, LogitechFnBatteryLevel, null) is { } adcAnswer
+                && ParseLogitechAdcMeasurement(adcAnswer) is { } adcReading)
+            {
+                level = adcReading.Level;
+                charging = adcReading.Charging;
+            }
+        }
         if (level is null) return null;
 
         string? name, kind;
@@ -383,6 +441,13 @@ public sealed partial class BatteryMonitor
         }
         return new DeviceBattery(name ?? LogitechUnnamed, level.Value, kind ?? KindOf(name ?? ""), charging);
     }
+
+    // A receiver slot alone cannot identify a device. Keep unnamed receivers in the
+    // list and bind named ones to the model and kind before any display-only numbering.
+    internal static DeviceBattery IdentifyLogitech(DeviceBattery device, string path, byte index) =>
+        index != LogitechDirectIndex && device.Name == LogitechUnnamed
+            ? device
+            : device.IdentifiedBy("logitech", $"{path}:{index}:{device.Kind}:{device.Name}");
 
     /// <summary>
     /// Tells two devices of the same model apart: the same Logitech device on two receivers has the same name, and
@@ -421,10 +486,18 @@ public sealed partial class BatteryMonitor
     /// <summary>How long the last reading of a Logitech device stays on the widget after the device stops answering.</summary>
     internal const long LogitechKeepMs = 10 * 60_000;
 
+    /// <summary>The same while its receiver is still plugged in: a mouse on the desk sleeps for hours, and it is still there (#2712).</summary>
+    internal const long LogitechKeepPluggedMs = 12 * 60 * 60_000;
+
+    /// <summary>Whether the receiver a reading came through is still plugged in.</summary>
+    internal static bool LogitechPlugged(DeviceBattery device, IEnumerable<string> paths) =>
+        device.SourceKey is { } key && paths.Any(path => key.StartsWith($"logitech:{path}:", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// A keyboard or mouse that is asleep or busy does not answer one scan, but its battery does not change in a few
-    /// minutes: the last reading stays until <see cref="LogitechKeepMs"/> has passed, so that the widget does not lose
-    /// the device on every missed answer. Readings are kept by name, and two devices of one model are told apart by
+    /// minutes: the last reading stays until <see cref="LogitechKeepMs"/> has passed (<see cref="LogitechKeepPluggedMs"/>
+    /// while <paramref name="plugged"/> says its receiver is there), so that the widget does not lose the device on every
+    /// missed answer. Readings are kept by name, and two devices of one model are told apart by
     /// a "(2)" suffix that follows the scan order, not the device: those readings are not kept, so that a twin never
     /// shows a reading that belongs to the other. Nor is one that has not said its name yet: it would stay next to itself
     /// once it does. shortcut: the second of two identical devices is not kept while silent; upgrade by keying readings
@@ -432,11 +505,11 @@ public sealed partial class BatteryMonitor
     /// </summary>
     /// <returns>The kept readings of the devices that did not answer this scan (<paramref name="fresh"/>).</returns>
     internal static List<DeviceBattery> LogitechKeepRecent(IReadOnlyList<DeviceBattery> fresh,
-        Dictionary<string, (DeviceBattery Reading, long At)> seen, long now)
+        Dictionary<string, (DeviceBattery Reading, long At)> seen, long now, Func<DeviceBattery, bool>? plugged = null)
     {
         foreach (var device in fresh)
             if (device.Name != LogitechUnnamed && !LogitechTwinName().IsMatch(device.Name)) seen[device.Name] = (device, now);
-        foreach (var name in seen.Where(s => now - s.Value.At > LogitechKeepMs).Select(s => s.Key).ToList()) seen.Remove(name);
+        foreach (var name in seen.Where(s => now - s.Value.At > (plugged?.Invoke(s.Value.Reading) == true ? LogitechKeepPluggedMs : LogitechKeepMs)).Select(s => s.Key).ToList()) seen.Remove(name);
         var answered = fresh.Select(d => d.Name).ToHashSet();
         return seen.Values.Select(s => s.Reading).Where(d => !answered.Contains(d.Name)).ToList();
     }
@@ -514,10 +587,7 @@ public sealed partial class BatteryMonitor
                         var attrs = new HIDD_ATTRIBUTES { Size = (uint)Marshal.SizeOf<HIDD_ATTRIBUTES>() };
                         if (!HidD_GetAttributes(handle, ref attrs) || attrs.VendorID != LogitechVendorId) continue;
                         if (!TryGetHidCaps(handle, out var caps)) continue;
-                        // Only the HID++ 2.0 collections of Logitech: a short one (7 bytes) and a long one (20 bytes).
-                        if (caps.UsagePage != LogitechHidppUsagePage) continue;
-                        if (caps.Usage is not (LogitechHidppShortUsage or LogitechHidppLongUsage)) continue;
-                        if (caps.OutputReportByteLength == 0 || caps.InputReportByteLength == 0) continue;
+                        if (!IsLogitechHidppCollection(caps.UsagePage, caps.Usage, caps.OutputReportByteLength, caps.InputReportByteLength)) continue;
                         collections.Add((path, devData.DevInst, caps));
                         present.Add(path);
                     }
@@ -531,7 +601,9 @@ public sealed partial class BatteryMonitor
                 {
                     if (Environment.TickCount64 >= deadline) break;
                     if (LogitechStopped(stillEnabled)) break;
-                    var collection = group.OrderByDescending(c => c.Caps.OutputReportByteLength).First();
+                    var collection = group.OrderBy(c => c.Caps.UsagePage == ConsumerUsagePage)
+                        .ThenByDescending(c => c.Caps.OutputReportByteLength)
+                        .ThenBy(c => c.Caps.UsagePage != LogitechHidppUsagePage).First();
                     if (ReadLogitechDevice(collection.Path, collection.Caps, deadline, stillEnabled) is { } found) readings.AddRange(found);
                 }
             }
@@ -558,10 +630,7 @@ public sealed partial class BatteryMonitor
         using var infoHandle = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
         if (infoHandle.IsInvalid) return null;
         var product = ReadHidProductString(infoHandle);
-        // A receiver holds other devices, which answer on their own index; a device on a cable answers for itself.
-        var indices = product.Contains("Receiver", StringComparison.OrdinalIgnoreCase)
-            ? LogitechReceiverIndices
-            : [LogitechDirectIndex];
+        var indices = LogitechIndices(caps.UsagePage, product);
 
         // GENERIC_READ | GENERIC_WRITE, shared so that G HUB keeps its own handle, overlapped so every call can time out.
         using var handle = CreateFileW(path, 0xC0000000u, 3, IntPtr.Zero, 3, 0x40000000u, IntPtr.Zero);
@@ -608,7 +677,7 @@ public sealed partial class BatteryMonitor
             var cache = state.Devices.TryGetValue(index, out var known) ? known : state.Devices[index] = new LogitechDeviceCache();
             if (QueryLogitechDevice(index, (feature, function, parameters) =>
                     LogitechStopped(stillEnabled) || Environment.TickCount64 >= deadline ? null : LogitechAsk(handle, caps, index, feature, function, parameters, deadline, out _), cache) is { } device)
-                found.Add(device);
+                found.Add(IdentifyLogitech(device, path, index));
         }
         return found;
     }

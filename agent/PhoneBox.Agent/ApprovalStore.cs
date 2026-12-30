@@ -46,10 +46,23 @@ public sealed record ApprovalOption(string Value, string Label, string? Descript
 public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, ConfigStore? config = null)
 {
     private readonly TimeProvider _clock = TimeProvider.System;
-    internal ApprovalStore(PushStore events, ILogger<ApprovalStore> log, TimeProvider clock, ConfigStore? config = null) : this(events, log, config) => _clock = clock;
+
+    /// <summary>This agent's own receipts: one store per agent, so a test's records
+    /// never meet another test's (the maintainer's review of #2667). The clocked
+    /// constructor replaces it with one stamped by the store's clock.</summary>
+    public WorkBuddyReceipts Receipts { get; init; } = new();
+
+    // the clocked constructor swaps in receipts stamped by the same clock the store was given
+    internal ApprovalStore(PushStore events, ILogger<ApprovalStore> log, TimeProvider clock, ConfigStore? config = null) : this(events, log, config)
+    {
+        _clock = clock;
+        Receipts = new WorkBuddyReceipts(clock);
+    }
 
     private sealed record Pending(Approval Approval, TaskCompletionSource<string?> Decision);
     private readonly ConcurrentDictionary<string, Pending> _pending = new();
+    /// <summary>The longest text a permission card shows. It is never cut: a longer request gets no card.</summary>
+    internal const int MaxPermissionDetail = 12_000;
     /// <summary>Cards one remote Claude Code machine may have waiting at once (see <see cref="Approval.MachineId"/>).</summary>
     internal const int MaxPerMachine = 20;
     private readonly object _machineGate = new();
@@ -84,9 +97,18 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, 
     public long AgentNow() => _clock.GetUtcNow().ToUnixTimeMilliseconds();
 
     /// <summary>Shows the request on the phone and waits for "allow" / "deny"; null = no answer (fall back to the terminal).</summary>
-    /// <summary>Notes in the log why a coding agent's prompt was left to its own window instead of the phone.</summary>
-    public void Skipped(string source, string reason) =>
+    /// <summary>Notes in the log why a coding agent's prompt was left to its own window instead of the phone.
+    /// A WorkBuddy skip also leaves a receipt — its stable code and the moment it happened — for the phone's
+    /// self-check card, so a prompt that never reached the phone is not invisible there either. The receipt
+    /// never carries the reason text, which can hold the question or the chat's words. A receipt is only
+    /// recorded while a WorkBuddy phone feature is on: with both switches off nothing about a skip reaches
+    /// the phone.</summary>
+    public void Skipped(string source, string reason)
+    {
         log.LogInformation("{Source} permission prompt left to the computer: {Reason}", source, reason);
+        if (source == "WorkBuddy" && config?.Get().WorkBuddy is { } wb && (wb.PhoneApprovals || wb.AnswerElicitations))
+            Receipts.Record(WorkBuddyReceipts.CodeFor(reason));
+    }
 
     /// <summary>The audit line for a request allowed without a card because the phone allowed it always before
     /// (WorkBuddy's Allow always): the tool and the workspace's folder name, never what the request would do.</summary>
@@ -105,6 +127,13 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, 
     /// whose agent keeps asking in its own window meanwhile: one that waits for the hook would stall.</param>
     public async Task<string?> AskAsync(Approval a, CancellationToken aborted, bool waitForPhone = false)
     {
+        // Allow stands for the whole request, so one the card cannot show whole is asked on the computer, as without a phone
+        if (a.Kind == "permission" && a.Detail.Length > MaxPermissionDetail)
+        {
+            log.LogInformation("approval: a {Source} request of {Length} characters is too long for the phone's card; it is asked on the computer",
+                a.Source, a.Detail.Length);
+            return null;
+        }
         var away = !PhoneConnected;
         if (away && !waitForPhone)
         {
@@ -170,10 +199,13 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, 
         finally
         {
             // Only this ask's own pending entry goes: a withdrawn offer whose id was re-offered in the meantime
-            // must not drop the newer card's pending (same id, newer approval)
-            if (_pending.TryGetValue(a.Id, out var current) && ReferenceEquals(current, pending))
-                _pending.TryRemove(new KeyValuePair<string, Pending>(a.Id, current));
-            events.Emit("approval-done", JsonSerializer.SerializeToElement(new { id = a.Id }));
+            // must not drop the newer card's pending (same id, newer approval) or emit a stale approval-done
+            var replaced = _pending.TryGetValue(a.Id, out var current) && !ReferenceEquals(current, pending);
+            if (!replaced)
+            {
+                _pending.TryRemove(new KeyValuePair<string, Pending>(a.Id, pending));
+                events.Emit("approval-done", JsonSerializer.SerializeToElement(new { id = a.Id }));
+            }
         }
     }
 
@@ -296,10 +328,10 @@ internal static class ApprovalApi
     /// </summary>
     public static void Map(IEndpointRouteBuilder app, RequestGate gate)
     {
-        app.MapPost("/api/approvals/{id}", (string id, string decision, string? value, HttpContext ctx, ApprovalStore a) =>
+        app.ForPhone("an answer to an approval card").MapPost("/api/approvals/{id}", (string id, string decision, string? value, HttpContext ctx, ApprovalStore a) =>
             !gate.OnPhonePort(ctx) ? Results.StatusCode(StatusCodes.Status403Forbidden)
             : a.Decide(id, decision, value) ? Results.Ok() : Results.NotFound());
-        app.MapGet(WaitingPath, (ApprovalStore a) => Results.Json(Waiting(a.Snapshot())));
+        app.ForPhone("the count of cards waiting here, for a phone that shows another computer").MapGet(WaitingPath, (ApprovalStore a) => Results.Json(Waiting(a.Snapshot())));
     }
 
     /// <summary>

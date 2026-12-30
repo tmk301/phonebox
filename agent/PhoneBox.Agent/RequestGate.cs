@@ -148,7 +148,7 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
             if (browsers is not null && ownHosts is not null)
             {
                 // the browser panel: its files, its pairing claim and its cookie (never with an Authorization header)
-                var (verdict, status, _) = BrowserPanel.Decide(lan, browsers, ownHosts(), BrowserPanel.Request.From(ctx.Request),
+                var (verdict, status, _, viewOnly) = BrowserPanel.Decide(lan, browsers, ownHosts(), BrowserPanel.Request.From(ctx.Request),
                     DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 if (verdict != BrowserPanel.Verdict.NotBrowser)
                 {
@@ -160,6 +160,7 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
                     }
                     if (verdict == BrowserPanel.Verdict.Claim)
                         ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>()!.MaxRequestBodySize = 1024;
+                    if (viewOnly) ctx.Items[BrowserPanel.ViewOnlyItem] = true;
                     // a browser is not the phone: whatever it sends, it registers no device, sets no app version and does
                     // not mark the phone as there (approval prompts still need the phone app)
                     await next();
@@ -245,7 +246,9 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
         // Only from a phone port with the phone's key: the local port takes the app's headers from anyone on this computer.
         // Not the waiting-card count either: a phone switched to another computer asks for it while it shows that
         // computer's cards, so it is not here to answer this one's (#2169).
-        if (fromPhone && ctx.Request.Headers.ContainsKey("X-PhoneBox-App") && !ApprovalApi.IsWaiting(ctx.Request.Path))
+        // A scheduled battery report can also arrive while the panel is closed.
+        if (fromPhone && ctx.Request.Headers.ContainsKey("X-PhoneBox-App") && !ApprovalApi.IsWaiting(ctx.Request.Path)
+            && !ctx.Request.Path.StartsWithSegments("/api/bridge/battery"))
             Interlocked.Exchange(ref ApprovalStore.PhoneLastSeen, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         if (deviceId is not null)
         {
@@ -259,7 +262,7 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
         // Only Android app versions are compared against the APK release in UpdateService.Status(): the iOS app has its
         // own version (e.g. 0.1.0), and storing it here would show false update prompts and reinstall the Android APK (#604).
         if (fromPhone && !IsIosApp(ctx.Request.Headers) && ctx.Request.Headers.TryGetValue("X-PhoneBox-App", out var appVersion) && appVersion.ToString().Length is > 0 and < 32)
-            UpdateService.AppVersion = appVersion.ToString();
+            UpdateService.AppReported(appVersion.ToString(), deviceId, fromPlay: ctx.Request.Headers["X-PhoneBox-Store"].ToString() == "play");
         ctx.Response.Headers.CacheControl = "no-store";
         // only the panel may be framed, and only by the settings page itself (the live preview)
         ctx.Response.Headers["X-Frame-Options"] = ctx.Request.Path.StartsWithSegments("/panel") ? "SAMEORIGIN" : "DENY";

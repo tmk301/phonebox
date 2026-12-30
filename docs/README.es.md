@@ -36,7 +36,8 @@ Windows, Linux y macOS. Sin root, sin cuenta de PhoneBox ni servicio en la nube.
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Probar demo en vivo</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Descargar</b></a> ·
+  <a href="#windows-installer"><b>Descargar para Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Todas las descargas</b></a> ·
   <a href="#inicio-rápido"><b>Inicio rápido</b></a>
 </p>
 
@@ -51,7 +52,7 @@ Windows, Linux y macOS. Sin root, sin cuenta de PhoneBox ni servicio en la nube.
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox en tres teléfonos"><br>
 <sub>Diseños de ejemplo con datos de demostración.</sub></p>
 
-PhoneBox combina una **aplicación Android** a pantalla completa con un ligero **agente de escritorio**. Diseña tu panel en un editor visual web: **140+ widgets**, **31 plantillas**, varias páginas y vista previa en vivo.
+PhoneBox combina una **aplicación Android** a pantalla completa con un ligero **agente de escritorio**. Diseña tu panel en un editor visual web: **170+ widgets**, **35+ plantillas**, varias páginas y vista previa en vivo.
 
 ## Qué puedes hacer
 
@@ -67,7 +68,25 @@ PhoneBox combina una **aplicación Android** a pantalla completa con un ligero *
 
 ### 1. Instalar el agente de escritorio
 
-**Windows 10/11 x64** (PowerShell):
+<a id="windows-installer"></a>
+
+#### Instalador para Windows
+
+Para **Windows 10/11 x64**, sin terminal:
+
+1. Abre la [última versión](https://github.com/ersinkoc/phonebox/releases/latest) y, en **Assets**, descarga `PhoneBox-<version>-win-x64-setup.exe`.
+2. Ejecútalo. No necesita permisos de administrador. Deja marcado **Start PhoneBox now** al final.
+3. Haz doble clic en el icono de PhoneBox junto al reloj para abrir la configuración (por defecto, <http://127.0.0.1:8765>).
+
+> **Windows puede mostrar una advertencia:** el instalador aún no está firmado, así que SmartScreen puede avisarte. Si lo descargaste de la página de versiones de este repositorio, elige **Más información → Ejecutar de todas formas** (*More info → Run anyway*). Si lo bloquea Smart App Control, esa opción no existe: mantén activada la protección y consulta las [advertencias de instalación](SETUP.md#quick-start).
+
+El instalador no incluye adb, necesario para la conexión **USB**: ejecuta `winget install Google.PlatformTools` en un terminal o usa el script de instalación de abajo, que ofrece instalarlo. El **Wi-Fi** funciona sin adb.
+
+El instalador tampoco instala la app del teléfono: con el teléfono conectado por USB, elige **General → Instalar app del teléfono** en la configuración.
+
+#### Script de instalación
+
+**Windows 10/11 x64 o Windows 11 ARM64** (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -80,6 +99,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 La configuración se abre en <http://127.0.0.1:8765>. Consulta la [guía de instalación](SETUP.md).
+
+> **Solo descargas oficiales:** PhoneBox es gratuito y se publica únicamente en la [página de versiones](https://github.com/ersinkoc/phonebox/releases) de este repositorio. No tiene ningún otro sitio web. Un sitio imitador ha ofrecido una descarga modificada de «PhoneBox». Si ejecutaste un agente de otro origen, consulta [SECURITY.md](../SECURITY.md#official-downloads).
 
 ### 2. Conectar el teléfono
 

@@ -1,10 +1,12 @@
-import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, setPhoneMediaPlayerOrder, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, metricOf, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, scrollBehavior, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, idle, keyButton, setKeyFace, labelled, levelOf, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, hiddenAccountsFor, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, releaseArt, configMark, configReadSince, loadConfig, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, degText, gpuFan, gpuPower, store, t, tick, toast, toolTitle, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia, notePic } from '../main.js';
+import { $, dayReady, dayTime, dayToday, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, setPhoneMediaPlayerOrder, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, metricOf, PANEL_HEADERS, PREVIEW, Q_STYLE, providerLogo, S_ORDER, scrollBehavior, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, idle, keyButton, setKeyFace, labelled, levelOf, linkGitHubPullRequest, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushIsOn, pushView, quotaProviders, quotaWanted, hiddenAccountsFor, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, releaseArt, configMark, configReadSince, loadConfig, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, degText, gpuFan, gpuPower, store, t, tick, toast, toolTitle, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia, notePic, wallNow, clockNow, noteColour, noteTellers, notesChanged, markNotesRead, nightOn, dimmed, setText, boxOf, refreshQuotas, openOnPc } from '../main.js';
 import { W } from '../registry.js';
+import { markdown } from './markdown.js';
+import { weatherCity } from '../main.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState, deckState, listenToggleButton, isSilencingSpeakers } from './controls.js';
 import { lyricAt, lyricKeyOf, createLyricFetcher } from './lyrics.js';
 import { parseWidgets } from './stack.js';
-import { every, emptyHider } from './helpers.js';
+import { every, emptyHider, wholeTitle } from './helpers.js';
 
 function bindProcessLink(box, sortTarget) {
   if (!hasProcessesPage()) return;
@@ -16,7 +18,7 @@ function bindProcessLink(box, sortTarget) {
   });
 }
 
-function bindCpuDetails(box) {
+export function bindCpuDetails(box) {
   box.style.cursor = 'zoom-in';
   box.title = tp('Double-click for CPU hardware details');
   box.addEventListener('dblclick', (event) => {
@@ -152,6 +154,50 @@ function fitClockStatus(status) {
   }
 }
 
+/** A text in its own direction (a <bdi>), replaced only when it is another one. */
+const setBdi = (el, text) => { if (el.firstChild?.nodeName !== 'BDI') el.replaceChildren(h('bdi', null, text)); else setText(el.firstChild, text); };
+
+// Seven segments clockwise from the top, then the middle. Only redraw digits that change.
+const segmentMasks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+function clockFace(look, time, hh, ap, colon, ss) {
+  let set;
+  if (look === 'hour') {
+    const parts = [0, 1, 2, 3].map(() => h('i'));
+    time.append(hh, ap, h('div', 'ck-bar', parts.map((i) => h('span', null, i))));
+    set = (H, M) => { setText(hh, H); parts.forEach((i, n) => { i.style.width = Math.min(1, Math.max(0, M / 15 - n)) * 100 + '%'; }); };
+  } else if (look === 'flip' || look === 'seven') {
+    const digits = Array.from({ length: 4 }, () => h('span', 'ck-digit'));
+    if (look === 'seven') for (const digit of digits) digit.append(...Array.from({ length: 7 }, () => h('i')));
+    time.append(digits[0], digits[1], colon, digits[2], digits[3], h('span', 'ck-extra', ss, ap));
+    let previous = '';
+    set = (H, M) => {
+      const value = pad(H) + pad(M);
+      digits.forEach((digit, i) => {
+        if (previous[i] === value[i]) return;
+        if (look === 'flip') setText(digit, value[i]);
+        else Array.from(digit.children).forEach((bar, bit) => bar.classList.toggle('on', !!(segmentMasks[value[i]] & (1 << bit))));
+      });
+      previous = value;
+    };
+  } else {
+    const cols = Array.from({ length: cfg.display?.showSeconds === false ? 4 : 6 }, () => ({ dots: [8, 4, 2, 1].map(() => h('i')), digit: h('small') }));
+    time.append(...cols.map((c) => h('span', 'ck-col', c.dots, c.digit)), ap);
+    set = (H, M, S) => cols.forEach((c, n) => {
+      const digit = (pad(H) + pad(M) + pad(S))[n];
+      setText(c.digit, digit);
+      c.dots.forEach((dot, i) => dot.classList.toggle('on', !!(digit & (8 >> i))));
+    });
+  }
+  time.classList.add('clock-' + look);
+  time.setAttribute('role', 'img');
+  return (now, h12) => {
+    const H = now.getHours();
+    set(h12 ? String(H % 12 || 12) : pad(H), now.getMinutes(), now.getSeconds());
+    const said = now.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: look !== 'hour' && cfg.display?.showSeconds !== false ? '2-digit' : undefined, hour12: h12 });
+    if (time.getAttribute('aria-label') !== said) time.setAttribute('aria-label', said);
+  };
+}
+
 W.clock = {
   bare: true, needs: ['tick', 'state', 'weather', 'quotas', 'work'],
   create(box, { o }) {
@@ -161,7 +207,9 @@ W.clock = {
     const wx = o.weather !== false ? wxBlock() : null;
     box.classList.toggle('clock-centered', o.align === 'center');
     box.classList.toggle('no-colon-blink', o.blinkColon === false);
-    const time = h('div', 'clock', hh, colon, mm, ss, ap);
+    const look = ['hour', 'binary', 'flip', 'seven'].includes(o.look) ? o.look : '';
+    const time = look ? h('div', 'clock') : h('div', 'clock', hh, colon, mm, ss, ap);
+    const face = look ? clockFace(look, time, hh, ap, colon, ss) : null;
     // Side by side: the time on one side, the date and the weather on the other; with neither there is nothing to put there.
     // With the weather, the date sits above the time and the weather has its column to itself (#2276): a narrow card gives
     // the weather's lines the whole column, not what is left beside the date.
@@ -173,14 +221,14 @@ W.clock = {
     else if (side) box.append(status || '', h('div', 'clock-row', time, h('div', 'clock-info', date)));
     else box.append(status || '', time, date || '', wx || '');
     // the date above the time side by side takes its height from the time, as in the stacked layout
-    box.style.setProperty('--tf', (0.84 - (status ? 0.1 : 0) - (date && (!side || wx) ? 0.11 : 0) - (wx && !side ? 0.2 : 0)).toFixed(2));
+    box.style.setProperty('--tf', (0.84 - (look === 'hour' ? 0.14 : 0) - (status ? 0.1 : 0) - (date && (!side || wx) ? 0.11 : 0) - (wx && !side ? 0.2 : 0)).toFixed(2));
     const fit = date || wx ? fitClockLines(box, date, wx) : () => {};
     // a card that changes width draws its status line again, the quota readings first: what it gave up may fit now, or
     // more may have to go (renderStatus, then fitClockStatus)
     let statusWidth = 0;
     const refit = () => {
       fit();
-      if (status && box.clientWidth !== statusWidth) { statusWidth = box.clientWidth; renderStatus(status, o); }
+      if (status && box.clientWidth !== statusWidth) { statusWidth = box.clientWidth; status.pbStatusMark = null; renderStatus(status, o); }
     };
     const watch = (date || wx || status) && typeof ResizeObserver === 'function' ? new ResizeObserver(() => refit()) : null;
     // the parts too: a font that arrives late, the sizes filled in for a WebView without container units (cq-units.js), a
@@ -192,10 +240,11 @@ W.clock = {
       needs: wx ? W.clock.needs : W.clock.needs.filter((k) => k !== 'weather'),
       update(kind) {
         if (kind === 'tick') {
-          const now = new Date();
+          const now = wallNow();
           const H = now.getHours(), h12 = hour12();
-          hh.textContent = h12 ? String(H % 12 || 12) : pad(H);
-          ap.textContent = h12 ? clockPeriod(now) : '';
+          if (face) face(now, h12);
+          else setText(hh, h12 ? String(H % 12 || 12) : pad(H));
+          setText(ap, h12 ? clockPeriod(now) : '');
           mm.textContent = pad(now.getMinutes());
           ss.textContent = cfg.display?.showSeconds === false ? '' : pad(now.getSeconds());
           // the colon blinks once a second from here, not from a CSS animation: a running animation makes the browser draw a frame
@@ -235,7 +284,7 @@ W.forecast = {
       update() {
         const w = D.weather;
         if (!w?.hourly || !w?.daily) { row.replaceChildren(h('div', 'empty', D.weather === null ? t('w.loading') : t('w.weatherUnavailable'))); return; }
-        box.querySelector('.w-sub').textContent = cfg.weather?.city || '';
+        box.querySelector('.w-sub').textContent = weatherCity();
         const vertical = box.clientHeight > box.clientWidth * 0.9;
         const room = vertical ? box.clientHeight - 30 : box.clientWidth - 16;
         const n = Math.max(3, Math.min(daily ? 7 : 12, Math.floor(room / (vertical ? 30 : 50))));
@@ -320,13 +369,45 @@ function holdDrag(el, { start, move, end, cancel, instant = false }) {
   return drop; // for destroy(): a press still waiting to arm must not arm on a slider that is gone
 }
 
+const MEDIA_OBJECTS = ['vinyl', 'ring', 'cassette'];
+
 W.media = {
   needs: ['state', 'fast', 'media'], // 'media': the agent reads the players every second while this is on screen
-  create(box, { o, page, w }) {
+  create(box, { o, page, w, attention }) {
+    // In a Smart Stack, marked "only while something plays": ask to be shown, and stay a minute after it stops, so a pause
+    // or the gap between two songs doesn't take the card (and its play button) away.
+    let asking = false, letGo = 0;
+    const askWhile = attention ? (plays) => {
+      if (plays) { clearTimeout(letGo); letGo = 0; if (!asking) attention(asking = true); }
+      else if (asking && !letGo) letGo = setTimeout(() => { letGo = 0; attention(asking = false); }, 60_000);
+    } : () => {};
     box.innerHTML = mediaHtml();
+    for (const [part, text] of [['[data-media=prev]', tp('Previous track')], ['[data-media=playpause]', tp('Play or pause')], ['[data-media=next]', tp('Next track')], ['.mute', t('w.a.mute')], ['.volr', tp('Volume')]])
+      box.querySelector(part).setAttribute('aria-label', text);
+    const wifi = box.querySelector('[data-wifi]');
+    if (wifi) wifi.textContent = t('status.wiFi');
     for (const name of ['aria-label', 'title']) box.querySelector('.m-swap').setAttribute(name, t('w.mediaSwitch'));
-    box.classList.toggle('media-centered', o.align === 'center');
+    // Look: the cover behind everything, all in one row, or an object drawn around the cover (media-looks.css)
+    const object = MEDIA_OBJECTS.includes(o.look), look = object || ['cover', 'row'].includes(o.look) ? o.look : '';
+    if (look && !object) box.classList.add('media-look-' + look);
+    if (look === 'cover') box.prepend(box.querySelector('.art-wrap')); // out of the part that slides when the player changes
+    if (look === 'cassette') box.querySelector('.art-wrap').append(h('span', 'm-tape', h('i'), h('i')));
+    const inView = look === 'vinyl' || look === 'cassette' // nothing turns on a page out of view
+      ? new IntersectionObserver((entries) => box.classList.toggle('in-view', entries[entries.length - 1].isIntersecting)) : null;
+    inView?.observe(box);
+    // An object needs room: where its box would come out smaller than this, the widget looks as in Classic
+    const wearObject = () => {
+      if (!box.clientWidth) return;
+      const on = (yes) => { box.classList.toggle('media-object', yes); box.classList.toggle('media-look-' + look, yes); };
+      on(true);
+      const art = box.querySelector('.art-wrap');
+      if (Math.min(art.offsetWidth, art.offsetHeight) < (look === 'cassette' ? 40 : 56)) on(false);
+    };
+    const roomWatch = object && typeof ResizeObserver === 'function' ? new ResizeObserver(wearObject) : null;
+    roomWatch?.observe(box);
+    box.classList.toggle('media-centered', o.align === 'center' && look !== 'row');
     box.classList.toggle('media-artwork-fit', o.artworkFit === 'fit');
+    for (const size of ['large', 'xlarge', 'none']) box.classList.toggle('media-btn-' + size, o.buttonSize === size);
     box.classList.toggle('media-no-volume', o.showVolume === false); // the volume row and its mute button stay out
     const volBtns = o.volumeStyle === 'buttons';
     box.classList.toggle('media-vol-buttons', volBtns);
@@ -338,6 +419,14 @@ W.media = {
     const resolved = () => resolveMedia(source, widgetKey);
     const current = () => resolved().media;
     const img = q('.art'), vol = q('.volr');
+    // known: whether the player tells how far the song is. Without it the ring and the reels show neither start nor end.
+    const setFill = (width, known = true) => {
+      q('.fill').style.width = width;
+      box.classList.toggle('no-position', !known);
+      // for the ring and the cassette, in steps too small to see: each one draws them again
+      if (look === 'ring' || look === 'cassette') q('.art-wrap').style.setProperty('--at', known ? (Math.round(parseFloat(width) * 3.6) / 360).toFixed(4) : '.5');
+    };
+    const showTitle = wholeTitle(q('.m-title'), box);
     const sourceIcon = q('.m-source-icon');
     const sourceIcons = {
       YouTube: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>',
@@ -353,7 +442,8 @@ W.media = {
     img.addEventListener('error', () => { img.classList.remove('on'); if (artKey) setArtColor(null); });
     const onPhoneSide = (sw = resolved(), m = sw.media) => !!m?.phone || source === 'phone' || sw.swapPhone;
     const usePhoneVolume = (sw = resolved(), m = sw.media) => onPhoneSide(sw, m) || isSilencingSpeakers();
-    box.querySelectorAll('[data-media]').forEach((btn) => btn.addEventListener('click', async () => {
+    const mediaBtns = [...box.querySelectorAll('[data-media]')];
+    mediaBtns.forEach((btn) => btn.addEventListener('click', async () => {
       haptic();
       const action = btn.dataset.media;
       const sw = resolved(), m = sw.media;
@@ -460,7 +550,8 @@ W.media = {
     const lyricFetcher = lyricEl ? createLyricFetcher(`widget=${encodeURIComponent(widgetKey)}`, true) : null;
     const paintLyric = (m) => {
       if (!lyricEl) return;
-      const at = lyricLines.length && m ? lyricAt(lyricLines, mediaPosMs(m)) : -1;
+      const hasPos = !!(m && (Number(m.durMs) > 0 || m.posKnown === true));
+      const at = lyricLines.length && hasPos ? lyricAt(lyricLines, mediaPosMs(m)) : -1;
       const line = at >= 0 ? lyricLines[at].text : '';
       lyricEl.hidden = !line;
       if (line) { if (lyricEl.textContent !== line) lyricEl.textContent = line; }
@@ -741,7 +832,7 @@ W.media = {
     };
     const paintScrub = (ms, m = current()) => {
       const pct = (ms / m.durMs) * 100;
-      q('.fill').style.width = pct + '%';
+      setFill(pct + '%');
       q('.m-pos').textContent = tip.textContent = fmtTime(ms);
       bar.style.setProperty('--tip', pct + '%');
       paintAria(ms);
@@ -910,6 +1001,7 @@ W.media = {
         const gen = stateGen;
         const a = await api(perApp ? '/media/volume?op=mute' : '/volume?op=mute', 'POST');
         if (stateGen !== gen) return; // a newer state replaced the player this mute was for: its reply is not this widget's
+        if (!a || typeof a !== 'object') return; // done, but the computer could not read it back: the next state frame says
         if (!perApp) D.state.audio = a; // a master mute says nothing about the app's own volume
         else if (a.perApp) D.state.mediaAudio = a;
         else { D.state.mediaAudio = null; D.state.audio = a; } // the app had no session: the endpoint used master
@@ -926,22 +1018,28 @@ W.media = {
           if (!m || scrub) return; // while the bar is held it shows the chosen time, not the song's
           if (m.durMs > 0) {
             const pos = mediaPosMs(m);
-            q('.fill').style.width = (pos / m.durMs) * 100 + '%';
-            q('.m-pos').textContent = fmtTime(pos);
+            // to the next whole pixel: four times a second a hair's breadth would lay the page out for nothing to see
+            const px = boxOf(q('.bar'))[0], at = pos / m.durMs, width = +((px ? Math.round(at * px) / px : at) * 100).toFixed(2) + '%';
+            if (q('.fill').style.width !== width) setFill(width);
+            setText(q('.m-pos'), fmtTime(pos));
             if (Math.floor(pos / 1000) !== ariaSec) { ariaSec = Math.floor(pos / 1000); paintAria(pos); } // once a second, not every 250 ms
             paintLyric(m);
           } else if (m.app === 'Internet Radio') {
             const pos = mediaPosMs(m);
-            q('.fill').style.width = m.playing ? '100%' : '0';
-            q('.m-pos').textContent = fmtTime(pos);
+            setFill(m.playing ? '100%' : '0', false);
+            setText(q('.m-pos'), fmtTime(pos));
+          } else if (m.posKnown === true) {
+            paintLyric(m);
           }
           return;
         }
+        askWhile(!!m && m.playing === true && !m.idle && (!!m.phone || online !== false));
         if (kind === 'state') stateGen++;
         if (listenParts) deckState().then((data) => listenParts.render(data)).catch(() => {});
         if (lyricEl) { fetchLyrics(m); paintLyric(m); }
         const usePhoneAudio = usePhoneVolume(sw, m);
-        const a = usePhoneAudio ? phoneAudio() : (perApp ? (D.state?.mediaAudio || D.state?.audio) : D.state?.audio); // the row follows the song shown: the app's own volume only when opted in
+        // a player elsewhere (Kodi) has no volume here: the row that follows the player is off, the computer's own row stays
+        const a = usePhoneAudio ? phoneAudio() : perApp && m?.readOnly ? null : (perApp ? (D.state?.mediaAudio || D.state?.audio) : D.state?.audio); // the row follows the song shown: the app's own volume only when opted in
         vol.disabled = (!a || a.canControl === false);
         box.classList.toggle('volume-unavailable', (!a || a.canControl === false));
         q('.mute').disabled = (!a || a.canControl === false);
@@ -952,6 +1050,7 @@ W.media = {
           if (!volDragging) { vol.value = a.volume; paintVol(a.volume); }
         } else q('.vol-val').textContent = 'n/a';
         box.classList.toggle('idle', !m || !!m.idle);
+        for (const b of mediaBtns) b.disabled = m?.readOnly === true; // shown only (Kodi): the agent takes no command for it
         // a player that gives no length (Firefox's own MPRIS player on Linux, #932): an empty bar and no times, not a
         // "0:00 / 0:00" that reads as the start of the video; a radio stream keeps its LIVE
         box.classList.toggle('no-length', !!m && !(m.durMs > 0) && m.app !== 'Internet Radio');
@@ -970,9 +1069,9 @@ W.media = {
           top.style.touchAction = '';
           artWrap.style.touchAction = '';
           sourceIcon.replaceChildren();
-          q('.m-title').textContent = t('w.nothingPlaying');
+          showTitle(t('w.nothingPlaying'));
           q('.m-artist').textContent = t('w.pressToResume');
-          q('.fill').style.width = '0';
+          setFill('0', false);
           q('.m-pos').textContent = q('.m-dur').textContent = '0:00';
           ariaSec = -1; paintAria(0); bar.setAttribute('aria-disabled', 'true');
           if (artKey !== '') { artKey = ''; img.classList.remove('on'); setArtColor(null); }
@@ -986,15 +1085,15 @@ W.media = {
         top.style.touchAction = canSwitch ? 'pan-y' : '';
         artWrap.style.touchAction = canSwitch ? 'pan-x' : '';
         sourceIcon.innerHTML = sourceIcons[m.app] || '';
-        q('.m-title').textContent = m.idle ? t('w.nothingPlaying') : (m.title || tp('Unknown track'));
+        showTitle(m.idle ? t('w.nothingPlaying') : (m.title || tp('Unknown track')));
         q('.m-artist').textContent = m.idle ? t('w.pressToResume') : ([m.artist, m.album].filter(Boolean).join(' · ') || '—');
         if (m.app === 'Internet Radio' && !(m.durMs > 0)) {
-          q('.fill').style.width = m.playing ? '100%' : '0';
+          setFill(m.playing ? '100%' : '0', false);
           q('.m-pos').textContent = fmtTime(m.posMs || 0);
           q('.m-dur').textContent = m.playing ? tp('LIVE') : '0:00';
         } else {
           q('.m-dur').textContent = fmtTime(m.durMs);
-          if (!(m.durMs > 0)) { q('.fill').style.width = '0'; q('.m-pos').textContent = '0:00'; } // nothing left from the song before
+          if (!(m.durMs > 0)) { setFill('0', false); q('.m-pos').textContent = '0:00'; } // nothing left from the song before
         }
         // the slider's range and value for assistive technology (its maximum defaults to 100 without this)
         if (m.durMs > 0) {
@@ -1002,7 +1101,7 @@ W.media = {
           bar.setAttribute('aria-disabled', String(!m.canSeek));
           if (!scrub) {
             const pos = nowMs(m);
-            q('.fill').style.width = (pos / m.durMs) * 100 + '%';
+            setFill((pos / m.durMs) * 100 + '%');
             q('.m-pos').textContent = fmtTime(pos);
             ariaSec = Math.floor(pos / 1000);
             paintAria(pos);
@@ -1021,7 +1120,7 @@ W.media = {
           else { img.classList.remove('on'); setArtColor(null); }
         }
       },
-      destroy() { artKey = ''; releaseArt(img); dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); lyricFetcher?.invalidate(); },
+      destroy() { inView?.disconnect(); roomWatch?.disconnect(); clearTimeout(letGo); artKey = ''; showTitle.stop(); releaseArt(img); dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); lyricFetcher?.invalidate(); },
     };
   },
 };
@@ -1066,29 +1165,36 @@ W.stat = {
         if (!s) return;
         const load = m.pct?.(s);
         const [v, u] = ram ? [load == null ? '—' : String(Math.round(load)), tp('%')] : metricText(m, s);
-        val.textContent = v;
-        unit.textContent = u;
-        if (o.metric === 'swap') lbl.textContent = load == null ? tp(m.label) : `${tp(m.label)} (${Math.round(load)}%)`;
-        else if (o.metric === 'disk') { const name = m.title(s); lbl.textContent = name ? `${tp(m.label)} · ${name}` : tp(m.label); }
+        setText(val, v);
+        setText(unit, u);
+        if (o.metric === 'swap') setText(lbl, load == null ? tp(m.label) : `${tp(m.label)} (${Math.round(load)}%)`);
+        else if (['disk', 'diskread', 'diskwrite', 'disktemp'].includes(o.metric)) { const name = m.title(s); setText(lbl, name ? `${tp(m.label)} · ${name}` : tp(m.label)); }
+        else if (o.metric === 'sensor') setText(lbl, m.title(s) || tp(m.label)); // the sensor's own name says it all
         let line = m.sub?.(s);
         if (cpuTile) {
           const name = cpuModel(s.pc?.cpuName);
-          lbl.textContent = name ? `${tp(m.label)} · ${name}` : tp(m.label);
+          setText(lbl, name ? `${tp(m.label)} · ${name}` : tp(m.label));
           line = cpuSensors(s.pc); // without sensors the line stays empty: the name is in the label already
         } else if (gpuTile) {
           const g = s.pc?.gpu;
           const name = g?.name ? shortGpu(g.name).replace(/^GeForce\s+/i, '') : '';
-          lbl.textContent = name ? `${tp(m.label)} · ${name}` : tp(m.label);
+          setText(lbl, name ? `${tp(m.label)} · ${name}` : tp(m.label));
           const sensors = [g?.temp != null ? degText(g.temp) : null, gpuPower(g), gpuFan(g)].filter(Boolean);
           if (g && sensors.length) line = sensors.join(' · ');
           // without any sensor the first line keeps METRICS' fallback, which already names the memory (Apple GPUs)
           const mem = sensors.length ? gpuMem(g) : null;
           const more = [mem ? `${r1(mem.used)}/${Math.round(mem.total)} ${tp('GB')}` : null,
             g?.clock != null ? `${Math.round(g.clock)} MHz` : null].filter(Boolean);
-          sub2.replaceChildren(h('bdi', null, more.join(' · ') || ' '));
+          setBdi(sub2, more.join(' · ') || ' ');
         }
-        sub.replaceChildren(h('bdi', null, line || ' '));
-        chart(canvas, [{ data: hist[m.hist || o.metric] || (m.hist ? [] : hist.cpu), color: c, max: Math.max(floor, m.max(s)) }]);
+        setBdi(sub, line || ' ');
+        // The GPU tile can carry a second line: the memory (VRAM) use next to the computation load,
+        // both percent on the same scale. Off, the tile is the plain single-series one.
+        const dual = shown === 'gpu' && o.gpuMemGraph === true;
+        chart(canvas, dual ? [
+          { data: hist.gpu || [], color: c, max: Math.max(floor, m.max(s)) },
+          { data: hist.vram || [], color: color('--ram'), max: 100 },
+        ] : [{ data: hist[m.hist || o.metric] || (m.hist ? [] : hist.cpu), color: c, max: Math.max(floor, m.max(s)) }]);
       },
     };
   },
@@ -1123,9 +1229,10 @@ W.gauge = {
           ring = next;
         }
         const [v, u] = metricText(m, s);
-        pct.replaceChildren(v, h('small', null, u));
-        if (o.metric === 'disk') { const name = m.title(s); lbl.textContent = name ? `${tp(m.label)} · ${name}` : tp(m.label); }
-        sub.replaceChildren(h('bdi', null, m.sub?.(s) || ''));
+        if (pct.pbText !== v + '|' + u) { pct.pbText = v + '|' + u; pct.replaceChildren(v, h('small', null, u)); if (o.metric === 'sensor') pct.classList.toggle('g-long', (v + u).length > 5); }
+        if (o.metric === 'disk' || o.metric === 'disktemp') { const name = m.title(s); setText(lbl, name ? `${tp(m.label)} · ${name}` : tp(m.label)); }
+        else if (o.metric === 'sensor') setText(lbl, m.title(s) || tp(m.label));
+        setBdi(sub, m.sub?.(s) || '');
       },
     };
   },
@@ -1143,12 +1250,22 @@ W.chart = {
     const single = keys.length === 1 ? metrics[keys[0]] : null;
     const isNet = keys.every((k) => k === 'down' || k === 'up');
     const floor = networkScaleFloor(o.netMinKBps);
-    const label = single ? metricLabel(single, 'name') : isNet ? tp('Network') : keys.map((k) => metricLabel(metrics[k], 'name')).join(' · ');
-    box.style.setProperty('--c', color((single || metrics[keys[0]]).color));
-    const head = h('div', 's-head', h('span', 's-label', label), h('span', 's-name', ''));
+    const hideTitle = o.hideTitle === true;
+    // a title of your own (#2617): with several chart widgets for different drives or sensors the metric names
+    // alone do not say which is which, so the typed title replaces the computed label; empty keeps it
+    const ownTitle = typeof o.title === 'string' && o.title.trim() ? o.title : '';
+    const label = ownTitle || (single ? metricLabel(single, 'name') : isNet ? tp('Network') : keys.map((k) => metricLabel(metrics[k], 'name')).join(' · '));
+    // a colour of your own for a single-series chart (#2617): two disk or sensor charts can look different;
+    // validated as 6-digit hex because chart() appends alpha digits directly to the stroke colour
+    const ownColor = single && o.customColor === true
+      ? (typeof o.color === 'string' && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#38bdf8') : '';
+    const seriesColor = (m) => ownColor || color(m.color);
+    box.style.setProperty('--c', seriesColor(single || metrics[keys[0]]));
+    const head = hideTitle ? null : h('div', 's-head', h('span', 's-label', label), h('span', 's-name', ''));
     const main = h('div', 's-main');
     const canvas = h('canvas');
-    box.append(head, main, canvas);
+    if (head) box.append(head, main, canvas);
+    else box.append(main, canvas);
     if (missing) {
       const message = t('w.chartUnknownMetrics', { metrics: missing });
       const note = h('div', 'chart-missing', message);
@@ -1158,20 +1275,20 @@ W.chart = {
     if (keys.includes('cpu')) bindCpuDetails(box);
     else if (keys.includes('ram')) bindProcessLink(box, 'mem');
     return {
-      theme() { box.style.setProperty('--c', color((single || metrics[keys[0]]).color)); },
+      theme() { box.style.setProperty('--c', seriesColor(single || metrics[keys[0]])); },
       update() {
         const s = D.state;
         if (!s) return;
         if (single) {
           const [v, u] = metricText(single, s);
           main.replaceChildren(h('b', null, v), h('small', null, u), h('span', 'chips', single.sub?.(s) ? h('span', 'chip', h('bdi', null, single.sub(s))) : ''));
-          head.lastChild.textContent = single.title?.(s) || '';
+          if (head) head.lastChild.textContent = single.title?.(s) || '';
         } else {
           const white = document.body.dataset.theme === 'white';
           main.replaceChildren(...keys.map((k, i) => {
             const mm = metrics[k];
             const [v, u] = metricText(mm, s);
-            const e = h('span', 'multi', (k === 'down' ? '↓ ' : k === 'up' ? '↑ ' : metricLabel(mm) + ' '), h('b', null, v + ' ' + u));
+            const e = h('span', 'multi', (k === 'down' ? '↓ ' : k === 'up' ? '↑ ' : (k === 'sensor' && mm.title(s) || metricLabel(mm)) + ' '), h('b', null, v + ' ' + u));
             if (white) {
               const dash = whiteChartDash(i);
               const ns = 'http://www.w3.org/2000/svg';
@@ -1191,12 +1308,14 @@ W.chart = {
             }
             return e;
           }));
-          head.lastChild.textContent = isNet && s.ping ? tpv('Ping {ms} · loss {loss}%', { ms: s.ping.ms != null ? Math.round(s.ping.ms) + ' ' + tp('ms') : '—', loss: s.ping.lossPct })
-            : metrics.pcbattery?.sub(s) || '';
+          if (head) {
+            head.lastChild.textContent = isNet && s.ping ? tpv('Ping {ms} · loss {loss}%', { ms: s.ping.ms != null ? Math.round(s.ping.ms) + ' ' + tp('ms') : '—', loss: s.ping.lossPct })
+              : metrics.pcbattery?.sub(s) || '';
+          }
         }
         chart(canvas, keys.map((k) => {
           const m = metrics[k];
-          return { data: hist[m.hist || k] || [], color: color(m.color), max: Math.max(m.rate ? floor : 0, m.max(s)) };
+          return { data: hist[m.hist || k] || [], color: seriesColor(m), max: Math.max(m.rate ? floor : 0, m.max(s)) };
         }), { grid: true });
       },
     };
@@ -1229,10 +1348,11 @@ W.meters = {
       if (c) e.style.setProperty('--c', c);
       return e;
     };
+    let drawn = '';
     const render = (pc) => {
         if (!pc) return;
         const s = pc.uptimeSec, d = Math.floor(s / 86400), hr = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-        up.textContent = tp('Up ') + (d ? t('time.dH', { d, h: hr }) : hr ? t('time.hMin', { h: hr, m }) : t('time.min', { m }));
+        setText(up, tp('Up ') + (d ? t('time.dH', { d, h: hr }) : hr ? t('time.hMin', { h: hr, m }) : t('time.min', { m })));
         const rows = [meter(tp('RAM'), `${r1(pc.ramUsedGb)} / ${Math.round(pc.ramTotalGb)} ${tp('GB')}`, (pc.ramUsedGb / pc.ramTotalGb) * 100)];
         if (pc.swapTotalGb) rows.push(meter(tp('SWAP'), `${swapGb(pc.swapUsedGb)} / ${swapGb(pc.swapTotalGb)} ${tp('GB')}`, (pc.swapUsedGb / pc.swapTotalGb) * 100, cssVar('--swap')));
         const gpus = gpusOf(D.state);
@@ -1259,7 +1379,8 @@ W.meters = {
         if (gpuMemory) rows.push(meter(`${gpuMemory.label === 'VRAM' ? 'VRAM' : 'GPU'} · ${shortGpu(selected.name)}`,
           `${r1(gpuMemory.used)} / ${Math.round(gpuMemory.total)} ${tp('GB')}`, (gpuMemory.used / gpuMemory.total) * 100, cssVar('--gpu')));
         const disks = h('div', 'disks', ...(pc.disks || []).map((dk) => meter(dk.name === '/' ? tp('DISK') : dk.name, Math.round((dk.usedGb / dk.totalGb) * 100) + '%', (dk.usedGb / dk.totalGb) * 100, '#94a3b8')));
-        list.replaceChildren(...rows, disks);
+        const next = [...rows, disks], mark = next.map((e) => e.outerHTML).join('');
+        if (mark !== drawn) { drawn = mark; list.replaceChildren(...next); }
     };
     return {
       theme() { box.style.setProperty('--c', cssVar('--ram')); },
@@ -1272,6 +1393,7 @@ W.meters = {
 
 // A token count, short: 1.2M, 3.4k.
 const quotaTokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
+const baseProviderId = (id) => String(id || '').split('@')[0];
 
 // The agent's fixed Copilot errors (QuotaMonitor.Copilot.cs); other providers' errors are shown as they come.
 const COPILOT_ERRORS = new Set([
@@ -1281,16 +1403,68 @@ const COPILOT_ERRORS = new Set([
   'Could not reach GitHub for Copilot quotas.',
 ]);
 
+// Filter only the card copy. Other widgets (including Quota ring) still see the full feed.
+function visibleQuotaLimits(p, hidden) {
+  const labels = hidden?.[p.id];
+  if (!Array.isArray(labels) || !labels.length || !Array.isArray(p.limits) || !p.limits.length) return p;
+  const omit = new Set(labels.filter((s) => typeof s === 'string' && s));
+  const limits = p.limits.filter((l) => !omit.has(l.label));
+  return { ...p, limits, allLimitsHidden: !limits.length };
+}
+
+// A 2×2 card has room for one short name under each ring: 5h, 7d, or the model a window belongs to.
+function shortQuotaLabel(label) {
+  const s = String(label || '');
+  const scoped = /^(.*?) · (.+)$/.exec(s) || /^(.*) \((.+)\)$/.exec(s);
+  if (scoped && /hour|day|weekly|session/i.test(scoped[1])) return scoped[2];
+  const hours = /^(\d+(?:\.\d+)?)[- ]hour(?: session)?$/i.exec(s);
+  if (hours) return hours[1] + 'h';
+  if (/^weekly$/i.test(s)) return '7d';
+  const days = /^(\d+(?:\.\d+)?)-day$/i.exec(s);
+  if (days) return days[1] + 'd';
+  return quotaText(s);
+}
+
+// ↻ on a Claude card whose numbers are old or that shows an error (#1121): the agent looks at the sign-in and, when a
+// request is due, at the usage again now. A healthy card is read every 3 minutes and reaches the panel within one more.
+const CLAUDE_OLD_MS = 5 * 60_000;
+let claudeReading = false; // one read for every Claude card on the panel, as the agent does it
+const claudeCanReread = (p) => baseProviderId(p.id) === 'claude' && (p.source || 'local') === 'local'
+  && (claudeReading || !!p.error || !p.updatedAt || clockNow() - p.updatedAt > CLAUDE_OLD_MS);
+async function readClaudeAgain() {
+  if (claudeReading) return;
+  haptic();
+  claudeReading = true;
+  emit('quotas');
+  await refreshQuotas();
+  claudeReading = false;
+  emit('quotas');
+}
+function claudeRefreshButton() {
+  const button = h('button', 'sl-refresh q-refresh' + (claudeReading ? ' busy' : ''), h('span', null, '↻'));
+  button.type = 'button';
+  button.disabled = claudeReading;
+  button.setAttribute('aria-label', t('w.slack.refresh'));
+  button.addEventListener('click', (e) => { e.stopPropagation(); readClaudeAgain(); }); // a tap on the grid turns its page
+  return button;
+}
+
 // The card of one provider, shared by the quotas and CodexBar widgets in both layouts: the layout only changes how the
 // cards are placed, not what a card looks like.
-function quotaCard(p, { flex, sessionDetails, showRemaining = false }) {
+function quotaCard(p, { flex, sessionDetails, showRemaining = false, shortLabels = false }) {
   const limits = Array.isArray(p.limits) ? p.limits : [];
-  const st = Q_STYLE[String(p.id || '').split('@')[0]] || { color: '#94a3b8', logo: '●' };
-  const card = h('div', 'q-card' + (limits.length >= 4 ? ' q-card-compact' : ''));
+  const st = Q_STYLE[baseProviderId(p.id)] || { color: '#94a3b8', logo: '●' };
+  const card = h('div', 'q-card' + (limits.length >= 4 ? ' q-card-compact' : '') + (shortLabels ? ' q-short' : ''));
   card.style.setProperty('--q', document.body.dataset.theme === 'white' ? st.light || 'var(--muted)' : st.color);
   if (flex) card.style.flex = flex;
-  card.appendChild(h('div', 'q-head', h('span', 'q-logo', st.logo), h('span', 'q-name', p.name), h('span', 'q-plan', p.id === 'ollama' ? quotaText(p.plan) : p.plan),
-    p.updatedAt ? h('span', 'q-upd', fmtDur(Date.now() - p.updatedAt) + ' ago') : null));
+  if (p.allLimitsHidden) {
+    card.append(h('div', 'q-head', h('span', 'q-name', p.name)),
+      h('div', 'q-hidden-note', t('w.quotas.allHidden')));
+    return card;
+  }
+  card.appendChild(h('div', 'q-head', h('span', 'q-logo', providerLogo(st)), h('span', 'q-name', p.name), h('span', 'q-plan', p.id === 'ollama' ? quotaText(p.plan) : p.plan),
+    p.updatedAt ? h('span', 'q-upd', fmtDur(clockNow() - p.updatedAt) + ' ago') : null,
+    claudeCanReread(p) ? claudeRefreshButton() : null));
   const compact = limits.length >= 4;
   const rings = h('div', 'q-rings' + (compact ? ' q-rings-grid' : ''));
   rings.style.setProperty('--n', String(Math.max(1, limits.length)));
@@ -1304,7 +1478,10 @@ function quotaCard(p, { flex, sessionDetails, showRemaining = false }) {
     else if (l.percent >= 80 || l.severity === 'warning') dial.style.setProperty('--qc', 'var(--warn)');
     dial.innerHTML = ringSvg(shownPct, pacePos); // numbers only
     dial.appendChild(h('div', 'q-pct', String(Math.round(shownPct)), h('small', null, '%')));
-    rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-meta', h('div', 'q-label', quotaText(l.label)), p.id === 'codex' || showRemaining ? h('div', 'q-left', tpv('{n}% left', { n: Math.round(remPct) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt, p.id === 'copilot' && p.source === 'local') || quotaText(l.resetDescription) || ''),
+    const fullLabel = quotaText(l.label);
+    const label = h('div', 'q-label', shortLabels ? shortQuotaLabel(l.label) : fullLabel);
+    if (shortLabels) { label.setAttribute('role', 'img'); label.setAttribute('aria-label', fullLabel); } // a plain div takes no name
+    rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-meta', label, p.id === 'codex' || showRemaining ? h('div', 'q-left', tpv('{n}% left', { n: Math.round(remPct) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt, baseProviderId(p.id) === 'copilot' && p.source === 'local') || quotaText(l.resetDescription) || ''),
       pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null)));
   }
   if (!limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));
@@ -1318,7 +1495,8 @@ function quotaCard(p, { flex, sessionDetails, showRemaining = false }) {
     if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: quotaTokens(c.lastInput), max: quotaTokens(c.contextWindow) })));
     if (details.childNodes.length) card.append(details);
   }
-  card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.id === 'copilot' && COPILOT_ERRORS.has(p.error) ? tp(p.error) : p.error) : h('span')));
+  card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', baseProviderId(p.id) === 'copilot' && COPILOT_ERRORS.has(p.error) ? tp(p.error) : p.error) : h('span')));
+  if (p.error) card.classList.add('q-card-error');
   return card;
 }
 
@@ -1327,9 +1505,11 @@ W.quotas = {
   /**
    * Creates the AI Quotas widget instance: a grid of rotating cards, or (layout: list) one scrolling list of every card.
    */
-  create(box, { o }) {
+  create(box, { o, w, at }) {
     // "list" puts every card in one scrolling list instead of the rotating grid of cards
     const isList = o.layout === 'list';
+    // A 2×2 tile cannot hold the usual two cards. One card at a time still fits, and a tap turns the page.
+    const compactTile = () => !isList && (at?.w ?? w?.w) <= 2 && (at?.h ?? w?.h) <= 2;
     const grid = h('div', isList ? 'q-list' : 'q-grid', h('div', 'empty', tp('Quota data arrives once the computer is connected.')));
     box.append(grid);
     let last = 0;
@@ -1343,6 +1523,7 @@ W.quotas = {
     };
 
     const getPageSize = () => {
+      if (compactTile()) return 1;
       if (o.pageSize !== undefined && o.pageSize !== null && o.pageSize !== '') {
         const n = Number(o.pageSize);
         return Number.isFinite(n) ? Math.max(0, Math.min(6, Math.floor(n))) : 2;
@@ -1370,7 +1551,8 @@ W.quotas = {
     const getItems = () => {
       const want = getProviders();
       const hidden = hiddenAccountsFor(o);
-      const items = quotaProviders().filter((p) => quotaWanted(want, p.id, hidden));
+      const items = quotaProviders().filter((p) => quotaWanted(want, p.id, hidden))
+        .map((p) => visibleQuotaLimits(p, o.hiddenLimits));
       if (isOverviewEnabled() && D.quotas?.overview) {
         return [{ id: '__overview__', isOverview: true, overview: D.quotas.overview }, ...items];
       }
@@ -1389,7 +1571,7 @@ W.quotas = {
       card.style.setProperty('--q', '#f97316');
       card.style.flex = flexVal;
       const days = ov.windowDays || 30;
-      const age = ov.updatedAt ? Math.max(0, Date.now() - ov.updatedAt) : null;
+      const age = ov.updatedAt ? Math.max(0, clockNow() - ov.updatedAt) : null;
       const updStr = age != null ? `checked ${age < 60_000 ? 'just now' : fmtDur(age) + ' ago'}` : '';
       card.appendChild(h('div', 'q-head',
         h('span', 'q-logo', emo('📊')),
@@ -1451,7 +1633,7 @@ W.quotas = {
       }
 
       const ps = getPageSize();
-      const needsPaging = isRotateEnabled() && ps > 0 && list.length > ps;
+      const needsPaging = (compactTile() || isRotateEnabled()) && ps > 0 && list.length > ps;
       if (offset >= list.length) offset = 0;
 
       let visible = list;
@@ -1467,12 +1649,19 @@ W.quotas = {
           grid.appendChild(renderOverviewCard(p.overview, needsPaging && ps === 2 ? '1 1 0' : '1.5'));
           continue;
         }
-        grid.appendChild(quotaCard(p, { flex: needsPaging && ps === 2 ? '1 1 0' : String(Math.max(1, (p.limits || []).length) + 0.3), sessionDetails: isSessionDetailsEnabled(), showRemaining: isShowRemaining() }));
+        const card = quotaCard(p, { flex: needsPaging && ps === 2 ? '1 1 0' : String(Math.max(1, (p.limits || []).length) + 0.3), sessionDetails: isSessionDetailsEnabled(), showRemaining: isShowRemaining(), shortLabels: compactTile() });
+        if (needsPaging && compactTile()) { // the one card lies under the dots
+          card.classList.add('q-paged');
+          card.style.setProperty('--q-dots', String(Math.min(3, list.length)));
+        }
+        grid.appendChild(card);
       }
 
       if (needsPaging) {
         const dots = h('div', 'q-dots');
-        for (let i = 0; i < list.length; i++) {
+        // more than three dots would take the name's place on the smallest tile: a tap there still shows the next one
+        if (compactTile() && list.length > 3) dots.append(h('span', 'q-place', `${offset + 1}/${list.length}`));
+        else for (let i = 0; i < list.length; i++) {
           const dot = h('span', 'q-dot' + (i === offset ? ' active' : ''));
           dot.onclick = (e) => {
             e.stopPropagation();
@@ -1534,6 +1723,33 @@ W.quotas = {
 
 W.codexbar = W.quotas;
 
+// OpenCode chat inside an OpenCode session's details panel: the native request bookkeeping mirrors ha-voice's bridge flow.
+// The app answers window.onOpencodeChatResult({requestId, status, body}); the matching entry is resolved here.
+// The POST only hands the prompt over: the agent answers one JSON body, {ok:true} or {error:"code"} — no stream.
+const ocChatNativeRequests = new Map();
+// The ids start from the clock, below the app's limit of 1,000,000,000: the panel reloads when the computer changes,
+// and a request still in flight must not answer a new one with the same id. (main.js's store isn't ready here yet.)
+let ocChatNativeRequestId = Date.now() % 900_000_000;
+window.onOpencodeChatResult = (result) => {
+  const requestId = Number(result?.requestId) || 0;
+  const entry = ocChatNativeRequests.get(requestId);
+  if (!entry) return;
+  ocChatNativeRequests.delete(requestId);
+  entry.resolve({ status: Number(result?.status) || 0, body: String(result?.body || '') });
+};
+// The agent's own error codes, in the panel's words (OpenCodeChat.cs emits one code per refusal).
+const OC_ERRORS = {
+  'missing': 'Nothing to send.',
+  'too-long': 'That message is too long (about 16 KB at most).',
+  'bad-id': 'That session id is not valid.',
+  'no-session': 'That OpenCode session is no longer listed.',
+  'not-found': 'That OpenCode session was not found.',
+  'http': 'OpenCode answered with an error.',
+  'send-fail': 'The prompt could not be sent.',
+};
+// The prompt POST is short — the agent answers as soon as it has the text; matched by X-PhoneBox-Timeout.
+const OC_CHAT_TIMEOUT_MS = 20_000;
+
 W.sessions = {
   needs: ['work', 'tick'],
   create(box, ctx) {
@@ -1552,7 +1768,16 @@ W.sessions = {
     const sum = h('span', 'w-sum');
     const head = h('div', 'w-head', h('span', 's-label', t('w.sessions')), light, sum);
     // Grid (the default): as many sessions side by side as fit; List: one per row, with room for the whole title (#1147)
-    const list = h('div', 's-list' + (o.layout === 'list' ? ' s-rows' : ''), h('div', 'empty', t('sess.waitingData')));
+    // Summary (#1580): how many run, are finished and need input; then by name only the last two
+    const summary = o.layout === 'summary';
+    const list = h('div', 's-list' + (o.layout === 'list' || summary ? ' s-rows' : ''), h('div', 'empty', t('sess.waitingData')));
+    const countCell = (kind, label) => {
+      const n = h('b', null, '–');
+      const cell = h('div', 's-count ' + kind, n, h('span', null, label));
+      return { cell, set: (v) => { n.textContent = String(v); cell.classList.toggle('zero', !v); } };
+    };
+    const counters = summary ? { running: countCell('busy', tp('Running')), finished: countCell('completed', tp('Finished')), waiting: countCell('waiting', tp('Needs input')) } : null;
+    if (summary) box.classList.add('sess-summary');
     // Edition filter, between the headline and the list (Step 3). The agent names the editions
     // it runs in D.work.workbuddy.editions; the bar shows only on a machine with both
     // (a single-edition user sees no new UI, per #1979), judged per frame in update().
@@ -1577,9 +1802,22 @@ W.sessions = {
       for (const b of wbFilter.children) b.setAttribute('aria-pressed', String(b.dataset.edition === edition));
     };
     paintEditions();
-    box.append(head, wbFilter, list);
+    const todayCard = h('div', 'wb-today');
+    // Screen readers get a named region; the card is a status summary, not an interactive control, so no
+    // role=button or tabindex is added (TalkBack reads its text directly). aria-live is left out because
+    // the card is redrawn with every stream frame and TalkBack would keep announcing it.
+    todayCard.setAttribute('role', 'region');
+    todayCard.setAttribute('aria-label', tp('WorkBuddy activity today'));
+    // Thousands are rounded, not spelled out: the agent's real figure is 11334 lines, and five digits in a widget is
+    // a number nobody reads at a glance. A count of lines is never exact in this card's purpose, so 11.3k is the whole
+    // of what it needs to say — unlike the token counts, which use the same shape for the same reason.
+    const shortNum = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
+    // One figure under its label. The value can be a node (the two line counts share a cell), so it is appended rather
+    // than stringified — a caller passing both additions and deletions is not a caller passing a class name.
+    const todayStat = (label, ...values) => h('div', 'wb-t-item',
+      h('strong', null, ...values), h('span', null, label));
+    box.append(head, wbFilter, todayCard, ...(counters ? [h('div', 's-counts', ...Object.values(counters).map((c) => c.cell))] : []), list);
     box.style.setProperty('--c', '#d97757');
-
     // WorkBuddy history fold-out: the time the user was away. Lives on its own path, keeps its own store,
     // and is never handed to notifyTransitions — a history row is not a live session and must not trip a
     // toast or the status dot. The toggle is only shown while the WorkBuddy sessions switch is on: the
@@ -1644,13 +1882,14 @@ W.sessions = {
     // One paint for the fold: rows in server order minus the ones currently live, then at
     // most one trailing control (Load more when a page follows, Retry after a failure, an
     // empty note when there is nothing). Called by every path that can change visibility.
-    const histPaint = (more, retry) => {
+    const histPaint = (more, retry, note) => {
       const live = liveIds();
       const kids = [];
       for (const [id, r] of histRows) {
         if (live.has(id)) continue; // hidden while live, kept so it returns when the chat ends
         kids.push(histRow(r));
       }
+      if (note) kids.push(note); // why the last page is missing, above its Retry
       if (more) kids.push(more);
       else if (retry) kids.push(retry);
       else if (!kids.length) kids.push(h('div', 'empty', tp('No history yet')));
@@ -1745,16 +1984,30 @@ W.sessions = {
       if (histOpen && !histLoaded) { histLoaded = true; histFetch(false); }
     });
     histWrap.hidden = true; // revealed in update() only while WorkBuddy sessions are on
+    // The native request that may still be in flight when the widget is destroyed: destroy() cancels it.
+    let pendingNative = 0;
     const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
+    // Which session row an approval card belongs to: the card carries the session id, and a row's id
+    // ends with ':<session>' (a Codex row is named after its file, rollout-<time>-<session>.jsonl).
+    const isOf = (s, a) => !!a.session && (String(s.id).endsWith(':' + a.session) || (s.tool === 'codex' && String(s.id).endsWith('-' + a.session + '.jsonl')));
+    // What a WorkBuddy row is waiting on, read from its own pending approval card: the card's kind names
+    // the wait (a question is a form to fill, anything else a permission to grant). Only WorkBuddy rows
+    // wear this — other tools' waitingFor fields are never read here, and a long silence is not a wait.
+    const waitingReason = (s) => {
+      if (s.tool !== 'workbuddy') return '';
+      const a = approvals.find((x) => x.reply !== true && isWorkBuddyApproval(x) && isOf(s, x));
+      if (!a) return '';
+      return a.kind === 'question' ? tp('Waiting for form') : tp('Waiting for permission');
+    };
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
-    const toolIcon = (tool) => tool === 'copilot' ? '✦' : tool === 'claude' ? '✳' : tool === 'codex' ? '◎' : tool === 'cursor' ? '◆' : tool === 'opencode' ? '◈' : tool === 'antigravity' ? Q_STYLE.antigravity.logo : tool === 'grok' ? Q_STYLE.grok.logo : tool === 'workbuddy' ? '❖' : tool === 'pi' ? 'π' : tool === 'gentle-shell' ? '❯' : tool === 'vibe' ? '◇' : tool === 'zcode' ? '⬡' : tool === 'minimax-code' ? '✻' : tool === 'commandcode' ? '⌘' : tool === 'hermes' ? '☿' : tool === 'cline' ? '⌬' : tool === 'kiro' ? Q_STYLE.kiro.logo : tool === 'dsh' ? '✦' : '◎';
-    const ageText = (since) => Date.now() - since < 60_000 ? 'just now' : shortDur(Date.now() - since) + ' ago';
+    const toolIcon = (tool) => tool === 'copilot' ? '✦' : tool === 'claude' || tool === 'codex' ? providerLogo(Q_STYLE[tool]) : tool === 'cursor' ? '◆' : tool === 'opencode' ? '◈' : tool === 'antigravity' ? Q_STYLE.antigravity.logo : tool === 'grok' ? Q_STYLE.grok.logo : tool === 'workbuddy' ? '❖' : tool === 'pi' ? 'π' : tool === 'gentle-shell' ? '❯' : tool === 'vibe' ? '◇' : tool === 'zcode' ? '⬡' : tool === 'minimax-code' ? '✻' : tool === 'commandcode' ? '⌘' : tool === 'hermes' ? '☿' : tool === 'cline' ? '⌬' : tool === 'kiro' ? Q_STYLE.kiro.logo : tool === 'dsh' ? '✦' : '◎';
+    const ageText = (since) => clockNow() - since < 60_000 ? 'just now' : shortDur(clockNow() - since) + ' ago';
     // A session's title is the main label and the project folder goes under it: Claude Code sends it only while
     // Settings › Claude Code › "Show session titles on the phone" is on, OpenCode only while "Show OpenCode session
     // titles" is on, Antigravity only while "Show Antigravity chat titles on the phone" is on, and Hermes only while
     // "Show Hermes session titles" is on; without a title the folder is the label, as before.
-    const titleOf = (s) => s.title || s.project || s.name;
+    const titleOf = (s) => s.title || (s.tool === 'dsh' ? s.name : s.project) || s.name;
     const folderOf = (s) => (s.title ? s.project : '');
     // A Claude Code or Kiro chat's recent steps, last exchange and message list. The agent sends them only when "Show the
     // conversation on the phone" is on (Settings › Claude Code, or Settings › Kiro sessions). Returns the function that
@@ -1764,19 +2017,21 @@ W.sessions = {
       panel.append(box);
       let data = null, expanded = false, gone = false, asked = 0, applied = 0;
       let labels = []; // the time label of each step on screen, so they can move on without drawing everything again
-      const stepAge = (st) => (st.running ? (st.at ? 'running ' + shortDur(Date.now() - st.at) : 'running') : st.at ? ageText(st.at) : '');
+      const stepAge = (st) => (st.running ? (st.at ? 'running ' + shortDur(clockNow() - st.at) : 'running') : st.at ? ageText(st.at) : '');
       const refreshLabels = () => { for (const [el, st] of labels) el.textContent = stepAge(st); };
       const toolName = (n) => n.startsWith('mcp__') ? n.slice(5).replace(/__/g, ' › ') : n;
       const clip = (text, n) => text.length > n ? text.slice(0, n) + '…' : text;
-      const assistantLabel = () => s.tool === 'kiro' ? 'Kiro' : s.tool === 'opencode' ? 'OpenCode' : 'Claude';
-      const offNote = () => s.tool === 'kiro'
+      const assistantLabel = () => s.tool === 'dsh' ? toolTitle(s.tool) : s.tool === 'kiro' ? 'Kiro' : s.tool === 'opencode' ? 'OpenCode' : 'Claude';
+      const offNote = () => s.tool === 'dsh'
+        ? tp('The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.')
+        : s.tool === 'kiro'
         ? tp('The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.')
         : s.tool === 'opencode'
           ? tp('The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.')
           : tp('The conversation is off. Turn it on in Settings › Claude Code › Show the conversation on the phone.');
       const message = (m, full) => h('div', 'conv-msg ' + m.role,
         h('span', 'conv-who', m.role === 'user' ? tp('You') : assistantLabel()),
-        h('div', full ? 'conv-text' : 'conv-text clamp', full ? m.text : clip(m.text, 500)));
+        h('div', full ? 'conv-text md' : 'conv-text md clamp', markdown(full ? m.text : clip(m.text, 500))));
       const render = () => {
         const prevList = box.querySelector('.conv-list');
         // a list read to its end follows the chat as new messages come in; one scrolled back stays where it is (#460)
@@ -1838,12 +2093,12 @@ W.sessions = {
       const timer = setInterval(load, 3000);
       return () => { gone = true; clearInterval(timer); };
     };
-    // WorkBuddy's setup check: three lines — the hook, the approval switch and the heartbeat's
-    // age. All of them come from the agent's own "work" frame (D.work.workbuddy: booleans the
-    // agent judged — the hook's settings path names the user's home folder and never travels),
-    // so the card also works over Wi-Fi and USB and never phones home for the path. Anything
-    // that cannot be read says "unknown" rather than "on": a check that fails must not pass
-    // itself (fail-loud). Values go in with textContent only. The card follows the latest
+    // WorkBuddy's setup check: four lines — the hook, the approval switch, the port match and
+    // the heartbeat's age. All of them come from the agent's own "work" frame (D.work.workbuddy:
+    // booleans the agent judged — the hook's settings path names the user's home folder and never
+    // travels), so the card also works over Wi-Fi and USB and never phones home for the path.
+    // Anything that cannot be read says "unknown" rather than "on": a check that fails must not
+    // pass itself (fail-loud). Values go in with textContent only. The card follows the latest
     // "work" frame every second while it is open, so the heartbeat's age keeps counting and
     // turns stale when the agent says so; it returns the function that stops that.
     const workbuddyCheck = (panel, first) => {
@@ -1859,9 +2114,15 @@ W.sessions = {
         // had no time at all: there is nothing to judge, so it reads unknown, not stale.
         const beat = s.heartbeat > 0 ? s.heartbeat : s.since > 0 ? s.since : null;
         const beatAge = beat != null ? Math.max(0, Math.round((agentClock() - beat) / 1000)) : null;
+        const skip = wb?.skipped;
+        const skipAge = skip != null && typeof skip === 'object' ? Math.max(0, Math.round((agentClock() - skip.at) / 1000)) : null;
         const rows = [
           [tp('Hook'), wb == null ? null : wb.installed === true ? tp('installed') : wb.installed === false ? tp('not installed') : null],
           [tp('Agent setting'), wb == null ? null : wb.approvals === true ? tp('on') : wb.approvals === false ? tp('off') : null],
+          // whether the hook commands in the settings files point at this agent's port:
+          // true when a match is found, false when a file was read but none matched,
+          // null (unknown) when no file could be read — a check that fails must not pass
+          [tp('Port'), wb == null ? null : wb.hookPortMatches === true ? tp('matches') : wb.hookPortMatches === false ? tp('does not match') : null],
           // A quiet heartbeat is a long silence, not a finished session — the row's own status
           // (drawn above) still says "working". Calling it "stale" reads as if the chat had ended,
           // so show how long ago the last beat was instead, in the panel's own words. Both spellings
@@ -1871,6 +2132,14 @@ W.sessions = {
           [tp('Last heartbeat'), beatAge == null ? null
             : beatAge < 60 ? tpv('{n}s ago', { n: beatAge })
             : t('time.ago', { dur: shortDur(beatAge * 1000) })],
+          // the latest silent-path receipt: why a WorkBuddy prompt was left to the computer
+          // instead of the phone, as a stable code and how long ago it happened. The code is
+          // a short ASCII enum — no question text, no chat words, no path — so it is safe to
+          // show on the phone. Undefined (an older agent that does not send the field) reads
+          // unknown; null (newer agent, nothing skipped) reads None.
+          [tp('Last not delivered'), skip === undefined ? null
+            : skip === null ? tp('None')
+            : skip.code + ' · ' + (skipAge < 60 ? tpv('{n}s ago', { n: skipAge }) : t('time.ago', { dur: shortDur(skipAge * 1000) }))],
         ];
         box.replaceChildren(h('div', 'conv-h', tp('WorkBuddy check')), ...rows.map(([label, text]) => {
           const strong = h('strong', null, text ?? tp('unknown'));
@@ -1978,13 +2247,13 @@ W.sessions = {
       const dismiss = () => { stopConversation(); stopUsage(); backdrop.remove(); document.removeEventListener('keydown', onKey); if (openDetail && openDetail.dismiss === dismiss) openDetail = null; };
       close.addEventListener('click', dismiss);
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dismiss(); });
-      panel.append(h('div', 'session-panel-head', h('span', null, toolIcon(s.tool) + ' ' + toolTitle(s.tool)), close), title);
+      panel.append(h('div', 'session-panel-head', h('span', null, toolIcon(s.tool), ' ', toolTitle(s.tool)), close), title);
       const rows = [
         ['Folder', folderOf(s) || null],
         ['Status', statusText(s)],
         ['Started', s.startedAt ? ageText(s.startedAt) : null],
         ['Last activity', s.since ? ageText(s.since) : null],
-        ['Current turn', s.status === 'busy' && s.turnStartedAt ? shortDur(Date.now() - s.turnStartedAt) : null],
+        ['Current turn', s.status === 'busy' && s.turnStartedAt ? shortDur(clockNow() - s.turnStartedAt) : null],
         ['Model', s.model], ['Reasoning', s.effort],
         ['Session tokens', s.totalTokens != null ? tokens(s.totalTokens) : null],
         ['Input / output', s.inputTokens != null || s.outputTokens != null ? `${tokens(s.inputTokens)} / ${tokens(s.outputTokens)}` : null],
@@ -2023,7 +2292,61 @@ W.sessions = {
         panel.append(list);
       }
       if (s.tool === 'kiro' && s.credits != null) panel.append(h('p', 'session-note', tp('Credits are for this session; the plan\'s usage is on the AI quotas widget.')));
-      if (s.tool === 'claude' || s.tool === 'kiro' || s.tool === 'opencode') stopConversation = conversationSection(panel, s);
+      if (s.tool === 'claude' || s.tool === 'kiro' || s.tool === 'opencode' || s.tool === 'dsh') stopConversation = conversationSection(panel, s);
+      // The OpenCode chat field lives in this panel, only while the switch is on, and always targets THIS
+      // session's id (no fallback). The native bridge only; the reply appears in the conversation above on
+      // its own poll, so nothing here needs to refresh it.
+      if (s.tool === 'opencode' && cfg.opencode?.chat === true && bridge?.postOpencodeChat) {
+        const sessionId = s.id.startsWith('opencode:') ? s.id.slice('opencode:'.length) : s.id;
+        const field = h('textarea', 'oc-field');
+        field.rows = 1;
+        field.placeholder = tp('Message…');
+        field.setAttribute('aria-label', tp('Message…'));
+        const sendBtn = h('button', 'oc-send', tp('Send'));
+        sendBtn.type = 'button';
+        const note = h('div', 'oc-note');
+        panel.append(h('div', 'oc-chat-row', field, sendBtn), note);
+        let sending = false;
+        const say = (text, bad = false) => { note.textContent = text || ''; note.hidden = !text; note.classList.toggle('bad', bad); };
+        const send = async () => {
+          const text = field.value.trim();
+          if (sending || !text) return;
+          haptic();
+          sending = true;
+          sendBtn.disabled = true;
+          say('');
+          let delivered = false;
+          const body = JSON.stringify({ sessionId, text });
+          try {
+            if (!bridge?.postOpencodeChat) throw new Error('Native bridge unavailable');
+            // one JSON answer: {ok:true} when the prompt was handed over, {error:"code"} on a refusal
+            const requestId = ++ocChatNativeRequestId;
+            pendingNative = requestId;
+            const native = await new Promise((resolve, reject) => {
+              ocChatNativeRequests.set(requestId, { resolve, reject });
+              let accepted = false;
+              try { accepted = bridge.postOpencodeChat(requestId, '/api/opencode/chat', body, OC_CHAT_TIMEOUT_MS) === true; } catch (_) { accepted = false; }
+              if (!accepted) { ocChatNativeRequests.delete(requestId); pendingNative = 0; reject(new Error('Native request could not be started')); }
+            });
+            pendingNative = 0;
+            if (native.status && native.status >= 400) throw new Error('HTTP ' + native.status);
+            const data = JSON.parse(native.body || '');
+            if (data?.ok === true) { delivered = true; say(tp('Done')); }
+            else say(tp(OC_ERRORS[data?.error] || 'Chat failed'), true);
+          } catch (_) {
+            say(tp('Chat failed'), true);
+          } finally {
+            sending = false;
+            sendBtn.disabled = false;
+            // the draft is cleared only on a delivered turn (ok:true); a refusal or a failure keeps it
+            if (delivered && field.value.trim() === text) field.value = '';
+          }
+        };
+        sendBtn.onclick = send;
+        field.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send(); }
+        });
+      }
       backdrop.append(panel);
       document.body.append(backdrop);
       close.focus();
@@ -2074,7 +2397,9 @@ W.sessions = {
           // in the map, so the repaint only rebuilds a handful of DOM nodes and carries the
           // trailing button over. This runs even when histLoaded is false (e.g. after a failed
           // append): the rows already read stay visible and their live/hidden state stays current. #1693
-          histPaint(histBody.querySelector('.wb-history-more'), null);
+          const trailing = histBody.querySelector('.wb-history-more');
+          // a note beside the button says that the last page failed: it stays until Retry gets an answer
+          histPaint(trailing, null, trailing && histBody.querySelector('.empty'));
         }
         histWrap.hidden = !wbOn;
         }
@@ -2090,6 +2415,17 @@ W.sessions = {
           && D.work.workbuddy.editions.includes('cn') && D.work.workbuddy.editions.includes('global');
         wbFilter.hidden = !bothEditions;
         if (!bothEditions && edition !== 'all') { edition = 'all'; paintEditions(); }
+        // Which edition a row belongs to, read off the id's own prefix — no new field.
+        // A non-WorkBuddy row (Claude, Codex…) carries no edition at all: nothing
+        // badges it, so under a named edition it would read as that edition's
+        // chat — it answers only to All, the view that loses no row.
+        const editionOf = (s) => !bothEditions ? 'all'
+          : String(s.id || '').startsWith('workbuddy-ai:') ? 'global'
+          : s.tool === 'workbuddy' ? 'cn' : 'all';
+        // The rows the selected edition shows; "all" keeps every row the feed sent. The headline
+        // above the filter names the same set the list below it draws, so switching editions
+        // recounts it instead of leaving the other edition's numbers on screen.
+        const listed = edition === 'all' ? sessions : sessions.filter((s) => editionOf(s) === edition);
         // The light follows only WorkBuddy's rows and its own prompts (lightOf decides); the headline and the list below
         // keep describing every tool. Written only when the colour changes: the dot is meant to be ignored until it
         // moves, so nothing here may cause a repaint for its own sake. The count is taken here rather than passed in as
@@ -2102,11 +2438,43 @@ W.sessions = {
             light.dataset.light = verdict;
             // the dot is decorative to a screen reader, but the answer itself is worth naming
             light.setAttribute('role', 'img');
-            light.setAttribute('aria-label', tp(verdict === 'red' ? 'Needs attention' : verdict === 'amber' ? 'Work in progress' : 'All clear'));
+            light.setAttribute('aria-label', tp(verdict === 'needs-you' ? 'Needs you' : verdict === 'red' ? 'Needs attention' : verdict === 'amber' ? 'Work in progress' : 'All clear'));
           }
         }
+        // The day's totals, or nothing at all: null is the agent saying the feature is off, so the card is not drawn
+        // rather than drawn with zeroes (see SessionMonitor.Today). Four figures and the live count, never a fifth for
+        // failures — a WorkBuddy task file has only pending | in_progress | completed, so a failure count would be a
+        // number nothing on disk supports. No name, no folder, no task subject: the agent sends none of those on
+        // purpose, and this card is the one place that would put someone's work on a screen without being asked.
+        // Under a named edition the card counts that edition's folders only: the agent splits the day per edition
+        // (today.cn / today.global), because one merged object under a "Global Edition" chip would show the China
+        // edition's work on a machine with no global chat at all. "all", a single-edition machine and an older
+        // agent that sends no per-edition figure (undefined, not a zeroed object) keep the merged card as before.
+        const daySource = D.work?.today || null;
+        const split = daySource && bothEditions && edition !== 'all' ? daySource[edition] : undefined;
+        const today = split !== undefined ? split : daySource;
+        if (!today) { if (todayCard.childElementCount) todayCard.replaceChildren(); }
+        else {
+          // the agent reads a bounded number of files per pass; when a pass had more than that,
+          // the "+" says the day kept going — real numbers otherwise, no rounding of its own
+          const cap = (n, more) => more ? n + '+' : String(n);
+          const t0 = today.tasksDone | 0, files = today.files | 0;
+          todayCard.replaceChildren(
+            h('div', 'wb-t-head',
+              h('div', 'wb-t-label', 'WorkBuddy · ' + tp('Today')),
+              // the live count is the one figure that moves with the list under it, so it sits below the
+              // label rather than in the grid: it is a state, not a total of what the day produced
+              today.live > 0 ? h('div', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
+            h('div', 'wb-t-grid',
+              todayStat(tp('Tasks'), cap(t0, today.capped)),
+              todayStat(tp('Files'), cap(files, today.capped)),
+              // added and removed are their own cells, not one "Lines" cell holding two figures: side by side each
+              // keeps its own label and neither can be clipped away to make room for the other on a narrow card
+              todayStat(tp('Added'), h('b', 'add', '+' + shortNum(today.additions))),
+              todayStat(tp('Removed'), h('b', 'del', '−' + shortNum(today.deletions)))));
+        }
         const counts = { waiting: 0, busy: 0, shell: 0, idle: 0 };
-        sessions.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
+        listed.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
         // the statuses that mean a turn is over count together as finished; unknown gets its own
         // fragment so a list of rows never reads as "no open sessions"
         const done = (counts.completed || 0) + (counts.failed || 0) + (counts.stopped || 0);
@@ -2119,22 +2487,35 @@ W.sessions = {
         ].filter(Boolean).join(' · ')
           // rows that are all terminal or unknown are still sessions: the headline
           // names them instead of contradicting the list with "no open sessions"
-          || (sessions.length ? tpv('{n} sessions', { n: sessions.length }) : t('w.noOpenSessions'));
+          || (listed.length ? tpv('{n} sessions', { n: listed.length }) : t('w.noOpenSessions'));
         const sorted = [...sessions].sort((a, b) => (S_ORDER[a.status] ?? 9) - (S_ORDER[b.status] ?? 9) || b.since - a.since);
         // How far a session row itself draws a chat's step list: the agent's switch (a "compact"
         // or "full" row needs its per-step data). An older agent sends no field, which reads as
         // off here — the row stays as it was, and the steps keep living in the details panel.
         const detail = D.work?.workbuddy?.progressDetail === 'compact' ? 'compact'
           : D.work?.workbuddy?.progressDetail === 'full' ? 'full' : 'off';
-        // Which edition a row belongs to, read off the id's own prefix — no new field.
-        // A non-WorkBuddy row (Claude, Codex…) carries no edition at all: nothing
-        // badges it, so under a named edition it would read as that edition's
-        // chat — it answers only to All, the view that loses no row.
-        const editionOf = (s) => !bothEditions ? 'all'
-          : String(s.id || '').startsWith('workbuddy-ai:') ? 'global'
-          : s.tool === 'workbuddy' ? 'cn' : 'all';
-        const shown = edition === 'all' ? sorted
+        const inEdition = edition === 'all' ? sorted
           : sorted.filter((s) => editionOf(s) === edition);
+        let shown = inEdition;
+        let emptyText = counters && inEdition.length ? tp('Nothing needs you') : t('w.noAiSessions');
+        if (counters) {
+          // idle is a turn that is over in a session still open (Claude Code, Codex): for its user that is finished
+          // A WorkBuddy or OpenCode session still reads busy while its prompt waits on the phone. A finished turn's card
+          // that only offers a reply is no prompt.
+          // (Codex rows are named after their file, rollout-<time>-<session>.jsonl.)
+          const asks = (s) => approvals.some((a) => a.reply !== true && isOf(s, a));
+          const all = inEdition.map((s) => (s.status !== 'waiting' && asks(s) ? { ...s, status: 'waiting' } : s));
+          // WorkBuddy's question cards name no session: counted, without a row
+          const unnamed = edition === 'all' ? approvals.filter(isWorkBuddyApproval).filter((a) => !sessions.some((s) => isOf(s, a))).length : 0;
+          const waiting = all.filter((s) => s.status === 'waiting').sort((a, b) => b.since - a.since);
+          const finished = all.filter((s) => ['completed', 'failed', 'stopped', 'idle'].includes(s.status)).sort((a, b) => b.since - a.since);
+          counters.running.set(all.filter((s) => s.status === 'busy' || s.status === 'shell').length);
+          counters.finished.set(finished.length);
+          counters.waiting.set(waiting.length + unnamed);
+          // a session whose feed went quiet is in no count, but it is not calm either: it stays in sight, last
+          shown = [...waiting, ...finished, ...all.filter((s) => s.status === 'unknown')];
+          if (unnamed) emptyText = tp('Needs input');
+        }
         const rows = shown.length ? shown.map((s) => {
           // a stale row is one the agent itself judged not recent (WorkBuddy's flag, judged on the
           // computer's clock — the phone never compares its own clock to the computer's): it dims
@@ -2165,11 +2546,12 @@ W.sessions = {
             h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [
               folderOf(s),
               [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s),
+              waitingReason(s),
               // the running step's name, unless the full list below already shows it (past the 50 steps sent, it doesn't)
               prog ? tpv('{done}/{total} steps', { done: prog.done, total: prog.total })
                 + (prog.current && (detail !== 'full' || !prog.steps?.some((st) => st.status === 'in_progress')) ? ' · ' + prog.current : '') : '',
             ].filter(Boolean).join(' · ')), bar, list),
-            h('span', 'ds', shortDur(Date.now() - s.since)),
+            h('span', 'ds', shortDur(clockNow() - s.since)),
             stale ? h('span', 'stale-badge', tp('stale')) : null);
           // Each edition's chat wears its badge where the stale badge sits, in the
           // edition's own colour (Global blue, CN red): with both editions running,
@@ -2182,7 +2564,7 @@ W.sessions = {
           row.type = 'button';
           row.addEventListener('click', () => openDetails(s));
           return row;
-        }) : [h('div', 'empty', t('w.noAiSessions'))];
+        }) : [h('div', 'empty', emptyText)];
         list.replaceChildren(...rows);
         // keep an open details dialog's heading in sync with the latest frame: a title that was shared and is now
         // removed (title sharing turned off) closes the dialog instead of keeping the stale title. A session missing
@@ -2193,7 +2575,17 @@ W.sessions = {
           else if (s) { openDetail.titleEl.textContent = titleOf(s); openDetail.hadTitle = !!s.title; }
         }
     };
-    return { update };
+    const destroy = () => {
+      // a native request still in flight is cancelled with the widget; its promise is released so the turn ends
+      if (pendingNative) {
+        const id = pendingNative;
+        pendingNative = 0;
+        const entry = ocChatNativeRequests.get(id);
+        if (entry) { ocChatNativeRequests.delete(id); entry.resolve({ status: 0, body: '' }); }
+        try { bridge?.cancelOpencodeChat(id); } catch (_) {}
+      }
+    };
+    return { update, destroy };
   },
 };
 
@@ -2330,82 +2722,254 @@ W.github = {
     const noteReason = { assign: 'assign', author: 'author', comment: 'comment', ci_activity: 'ci', invitation: 'invitation',
       manual: 'manual', mention: 'mention', team_mention: 'teamMention', review_requested: 'review', approval_requested: 'approval',
       security_alert: 'security', state_change: 'stateChange', subscribed: 'subscribed' };
-    const noteRow = (n) => {
+    const noteRow = (n, multi) => {
+      const prefix = multi && n.host ? `${n.host} · ` : '';
       const row = h('div', 'gh-pr', h('span', 'ci none', noteIcon[n.type] || '•'),
-        h('span', 'rp', (n.repo.split('/')[1] || n.repo) + (n.number > 0 ? '#' + n.number : '')), h('span', 'tt', n.title));
+        h('span', 'rp', prefix + (n.repo.split('/')[1] || n.repo) + (n.number > 0 ? '#' + n.number : '')), h('span', 'tt', n.title));
       if (noteReason[n.reason]) row.appendChild(h('span', 'rv', t('w.gh.reason.' + noteReason[n.reason])));
       if (n.updated > 0) { // when it last changed; nothing without a valid time
         const at = new Date(n.updated);
-        const time = h('time', 'gh-ago', shortDur(Math.max(0, Date.now() - n.updated)));
+        const time = h('time', 'gh-ago', shortDur(Math.max(0, clockNow() - n.updated)));
         time.dateTime = at.toISOString();
         row.appendChild(time);
       }
-      if (n.type === 'PullRequest' && n.number > 0 && bridge?.openGitHubPullRequest && !PREVIEW) {
-        row.classList.add('link');
-        row.addEventListener('click', () => { haptic(); bridge.openGitHubPullRequest(n.repo, n.number); });
-      }
+      if (n.type === 'PullRequest') linkGitHubPullRequest(row, n);
       return row;
     };
-    // Counter row elements
+    // Counter row elements: each chip filters the lists below (single-select; a second tap clears the filter).
+    // The chips are buttons so they are keyboard-reachable (Tab focuses, Enter/Space activates), and carry
+    // aria-pressed like the other toggle buttons in the panel.
     const counterRow = h('div', 'gh-counters');
-    const toReviewCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.toReview')), h('span', 'gh-c-value'));
-    const myPrsCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.myPrs')), h('span', 'gh-c-value'));
-    const needsMeCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.needsMe')), h('span', 'gh-c-value'));
-    const ciFailedCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.ciFailed')), h('span', 'gh-c-value'));
-    const mentionsCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.mentions')), h('span', 'gh-c-value'));
-    counterRow.append(toReviewCounter, myPrsCounter, needsMeCounter, ciFailedCounter, mentionsCounter);
+    let filter = null; // null = all; one of the chip keys while a chip is selected
+    const chip = (labelKey, filterKey) => {
+      const b = h('button', 'gh-counter', h('span', 'gh-c-label', t(labelKey)), h('span', 'gh-c-value'));
+      b.dataset.filter = filterKey;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => {
+        filter = filter === filterKey ? null : filterKey; // a second tap on the selected chip clears the filter
+        for (const c of counterRow.children) {
+          const on = c.dataset.filter === filter || (filter === null && c.dataset.filter === 'all');
+          c.classList.toggle('on', on);
+          c.setAttribute('aria-pressed', String(on));
+        }
+        listsContainer.scrollTop = 0; // a new filter starts the list at the top
+        render();
+      });
+      return b;
+    };
+    const toReviewCounter = chip('w.gh.toReview', 'toReview');
+    const myPrsCounter = chip('w.gh.myPrs', 'myPrs');
+    const needsMeCounter = chip('w.gh.needsMe', 'needsMe');
+    const ciFailedCounter = chip('w.gh.ciFailed', 'ciFailed');
+    const mentionsCounter = chip('w.gh.mentions', 'mentions');
+    // "All" chip: resets the filter to show everything. Sits first so it is the leftmost chip.
+    const allChip = h('button', 'gh-counter', h('span', 'gh-c-label', tp('All')));
+    allChip.dataset.filter = 'all';
+    allChip.setAttribute('aria-pressed', 'true'); // starts selected (filter is null = show all)
+    allChip.addEventListener('click', () => {
+      filter = null;
+      for (const c of counterRow.children) {
+        const on = c.dataset.filter === 'all';
+        c.classList.toggle('on', on);
+        c.setAttribute('aria-pressed', String(on));
+      }
+      listsContainer.scrollTop = 0;
+      render();
+    });
+    counterRow.append(allChip, toReviewCounter, myPrsCounter, needsMeCounter, ciFailedCounter, mentionsCounter);
     counterRow.style.display = 'none';
 
     // Container for lists
     const listsContainer = h('div', 'gh-lists');
-    listsContainer.append(
-      noteSec, notes,
-      h('div', 'gh-sec', h('span', null, tp('Review requests')), rc), rev,
-      h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc), mine
-    );
+    const revSec = h('div', 'gh-sec', h('span', null, tp('Review requests')), rc);
+    const mineSec = h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc);
+    const noMatch = h('div', 'gh-sec gh-nomatch', h('span', null, tp('No notifications match'))); // shown when a filter leaves every list empty
+    // A chip's count covers everything, but the agent sends only the first 8 pull requests and
+    // 12 notifications per host: the hint says the list shows fewer than the chip counted, so a
+    // tap never seems to open an empty list. Hidden while the filtered count reaches the chip's.
+    const notInList = h('div', 'gh-sec gh-partial', h('span', null, tp('{n} on GitHub, not in this list')));
+    notInList.style.display = 'none';
+    listsContainer.append(noteSec, notes, notInList, revSec, rev, mineSec, mine, noMatch);
+
+    // The contributions calendar (the layout's "contributions"), like the one on a GitHub profile: a column per week
+    // from Sunday, month names above, weekday names at the left. A box too narrow for the weeks scrolls, and starts at
+    // the newest ones.
+    const calMonths = h('div', 'gh-months'), calDays = h('div', 'gh-daycol'), calGrid = h('div', 'gh-grid');
+    const contribWrap = h('div', 'gh-contrib', calMonths, h('div', 'gh-cal', calDays, calGrid));
+    contribWrap.style.display = 'none';
+    calGrid.addEventListener('scroll', () => { calMonths.scrollLeft = calGrid.scrollLeft; });
+    let calDrawn = '', calList = null, calKey = '';
+    const drawCalendar = (list) => {
+      const win = +o?.days >= 1 ? Math.min(365, Math.floor(+o.days)) : 365; // as the agent reads it
+      if (list !== calList) { calList = list; calKey = JSON.stringify(list || null); }
+      const key = [calGrid.clientWidth, calGrid.clientHeight, win, o?.ghColors, LOCALE, calKey].join('|');
+      if (key === calDrawn) return;
+      calDrawn = key;
+      const day = (iso) => new Date(iso + 'T00:00:00Z'), iso = (d) => d.toISOString().slice(0, 10);
+      const shown = (list || []).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d?.date)).slice(-win);
+      if (!shown.length) {
+        calMonths.replaceChildren(); calDays.replaceChildren();
+        calGrid.classList.remove('scrolls'); // nothing to scroll: a swipe turns the page again
+        calGrid.replaceChildren(h('div', 'empty', list ? tp('No contribution data') : t('w.loading')));
+        return;
+      }
+      const weeks = new Map(); // the week's Sunday -> its seven days
+      for (const d of shown) {
+        const at = day(d.date), row = at.getUTCDay();
+        at.setUTCDate(at.getUTCDate() - row);
+        const sunday = iso(at);
+        if (!weeks.has(sunday)) weeks.set(sunday, Array(7).fill(null));
+        weeks.get(sunday)[row] = d;
+      }
+      const max = Math.max(1, ...shown.map((d) => d.count || 0));
+      const level = (n) => n > 0 ? Math.min(4, Math.ceil(n / max * 4)) : 0;
+      const gap = 3, room = calGrid.clientWidth + calDays.offsetWidth;
+      const side = Math.max(6, Math.min(24, Math.floor((calGrid.clientHeight - 6 * gap) / 7), Math.floor((room - 30) / weeks.size) - gap));
+      contribWrap.style.setProperty('--gh-side', side + 'px');
+      contribWrap.classList.toggle('accent', o?.ghColors === 'accent');
+      calDays.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((r) => h('span', null, side >= 10 && r % 2 // 2024-01-07 was a Sunday
+        ? new Date(Date.UTC(2024, 0, 7 + r)).toLocaleDateString(LOCALE, { weekday: 'short', timeZone: 'UTC' }) : '')));
+      calGrid.replaceChildren(...[...weeks.values()].map((week) => h('div', 'gh-week', ...week.map((d) => {
+        const c = h('div', 'gh-day' + (d ? ' l' + level(d.count) : ' none'));
+        if (d) c.title = `${d.date}: ${d.count}`;
+        return c;
+      }))));
+      let month = -1, right = -1;
+      const base = calDays.offsetWidth + gap, labels = [];
+      [...weeks.keys()].forEach((sunday, i) => {
+        const at = day(sunday), x = base + i * (side + gap);
+        if (at.getUTCMonth() === month) return;
+        month = at.getUTCMonth();
+        if (x < right) return; // no room beside the month before
+        const name = h('span', null, at.toLocaleDateString(LOCALE, { month: 'short', timeZone: 'UTC', calendar: 'gregory' }));
+        name.style.left = x + 'px';
+        right = x + name.textContent.length * 7 + 6;
+        labels.push(name);
+      });
+      const end = h('i'); end.style.left = base + weeks.size * (side + gap) - gap - 1 + 'px'; // as wide as the weeks, to scroll with them
+      calMonths.replaceChildren(...labels, end);
+      calGrid.classList.toggle('scrolls', calGrid.scrollWidth > calGrid.clientWidth + 1); // its swipes are its own then (main.js)
+      calGrid.scrollLeft = calGrid.scrollWidth;
+      calMonths.scrollLeft = calGrid.scrollLeft;
+    };
+    const calSize = new ResizeObserver(() => { if (contribWrap.style.display !== 'none') drawCalendar(D.work?.github?.contributions); });
+    calSize.observe(calGrid);
 
     box.append(h('div', 'w-head', h('span', 's-label', 'GitHub'), user, bell),
-      counterRow, listsContainer, err);
-    return {
-      update() {
+      counterRow, listsContainer, contribWrap, err);
+    const render = () => {
         const g = D.work?.github;
         if (!g) return;
+        const multi = (g.hosts?.length || 0) > 1;
+        err.replaceChildren(!g.errors?.length && g.error ? 'GitHub: ' + tp(g.error) : '',
+          ...(g.errors || []).map(({ host, error }) => h('div', null, `${host}: ${tp(error)}`)));
         // the list is the widget's own option (off by default); the agent sends no titles while no widget asks for them
         const items = o?.notifications === true ? g.notificationItems || [] : [];
-        
+
         // Check if any counter option is enabled
         const hasCounters = o?.countToReview === true || o?.countMyPrs === true || o?.countNeedsMe === true || o?.countCiFailed === true || o?.countMentions === true;
         const layout = o?.layout || 'lists';
-        
+
         // If counters is null (all options off) render exactly today's card
         const counters = g.counters;
-        
+
         // Determine effective layout: if layout is 'counters' but no counter option is on, fall back to 'lists'
         const effectiveLayout = layout === 'counters' && !hasCounters ? 'lists' : layout;
-        
-        // notifications get up to half the rows, and only rows the two pull request lists (one row each at least) leave
-        // over: a short widget shows no notification rows rather than clipping its pull requests
-        // When the counter row is shown (any layout that also shows the lists), its height comes off the lists
-        const counterRowHeight = counterRow.offsetHeight || 25;
-        const countersShownAboveLists = hasCounters && effectiveLayout !== 'counters';
-        const listAvailableHeight = countersShownAboveLists ? box.clientHeight - counterRowHeight - 40 : null;
-        
-        const withNotes = listAvailableHeight !== null ? Math.floor(listAvailableHeight / 25) : Math.floor((box.clientHeight - 118) / 25);
-        const nNotes = items.length ? Math.max(0, Math.min(items.length, Math.floor(withNotes / 2), withNotes - 2)) : 0;
-        noteSec.style.display = notes.style.display = nNotes ? '' : 'none';
-        const rows = listAvailableHeight !== null 
-          ? (nNotes ? withNotes - nNotes : Math.max(1, Math.floor((listAvailableHeight - 20) / 25)))
-          : (nNotes ? withNotes - nNotes : Math.max(1, Math.floor((box.clientHeight - 90) / 25)));
-        nc.textContent = g.notifications >= 50 ? '50+' : g.notifications;
-        notes.replaceChildren(...items.slice(0, nNotes).map(noteRow));
-        user.textContent = g.user ? '@' + g.user : '';
+
+        // The contributions calendar is its own view: the counters and the lists step aside
+        if (effectiveLayout === 'contributions') {
+          counterRow.style.display = 'none';
+          listsContainer.style.display = 'none';
+          contribWrap.style.display = 'flex';
+          user.textContent = multi
+            ? g.hosts.map(({ host, user }) => user ? `${host} @${user}` : host).join(' · ')
+            : g.user ? '@' + g.user : '';
+          bell.replaceChildren(rich(`🔔 ${g.notifications >= 50 ? '50+' : g.notifications}`));
+          drawCalendar(g.contributions);
+          return;
+        }
+        contribWrap.style.display = 'none';
+
+        // A chip's predicate reuses the same data the chip counts come from: the two pull-request lists are the
+        // review-requested and my-open-PR sets themselves, "needs me" uses the exact PR ids the agent sent for
+        // CHANGES_REQUESTED decisions and unreplied review threads (older agents fall back to the review decision),
+        // CI failure is the check state, and mentions are the notification reasons. The lists are the widget's own
+        // arrays, so membership is by object identity; a notification (GhNote) never matches a pull-request
+        // predicate and vice versa.
+        const inFilter = (item, f) => {
+          switch (f) {
+            case 'toReview': return g.reviewRequests.includes(item);
+            case 'myPrs': return g.myPrs.includes(item);
+            case 'needsMe': {
+              const ids = counters?.needsMePrs;
+              return Array.isArray(ids)
+                ? ids.includes(item.repo + '#' + item.number)
+                : item.review === 'CHANGES_REQUESTED';
+            }
+            case 'ciFailed': return item.ci === 'FAILURE' || item.ci === 'ERROR';
+            case 'mentions': return item.reason === 'mention' || item.reason === 'team_mention';
+            default: return true;
+          }
+        };
+        const keep = (list) => filter === null ? list : list.filter((it) => inFilter(it, filter));
+        const fNotes = keep(items), fRev = keep(g.reviewRequests), fMine = keep(g.myPrs);
+
+        user.textContent = multi
+          ? g.hosts.map(({ host, user }) => user ? `${host} @${user}` : host).join(' · ')
+          : g.user ? '@' + g.user : '';
         bell.replaceChildren(rich(`🔔 ${g.notifications >= 50 ? '50+' : g.notifications}`));
-        rc.textContent = g.reviewRequests.length;
-        mc.textContent = g.myPrs.length;
-        const nRev = Math.min(g.reviewRequests.length || 1, Math.max(1, Math.floor(rows / 2)));
-        rev.replaceChildren(...(g.reviewRequests.length ? g.reviewRequests.slice(0, nRev).map((p) => prRow(p, false)) : [h('div', 'gh-pr', t('w.noReviews'))]));
-        mine.replaceChildren(...(g.myPrs.length ? g.myPrs.slice(0, Math.max(1, rows - nRev)).map((p) => prRow(p, true)) : [h('div', 'gh-pr', t('w.noPrs'))]));
-        err.textContent = g.error ? 'GitHub: ' + g.error : '';
+
+        // Section counts: the bell and the chips always show the totals; the section numbers show what is visible
+        // (the whole list is rendered and scrolls, so the visible count is the filtered count).
+        // With Notifications off the Mentions chip has nothing to filter: it stays a plain count,
+        // like the bell, and its chip press only the sections it can actually narrow.
+        nc.textContent = filter === null ? (g.notifications >= 50 ? '50+' : g.notifications) : fNotes.length;
+        rc.textContent = filter === null ? g.reviewRequests.length : fRev.length;
+        mc.textContent = filter === null ? g.myPrs.length : fMine.length;
+
+        const showNotes = fNotes.length > 0, showRev = fRev.length > 0, showMine = fMine.length > 0;
+        // A filtered-out section hides with its title; without a filter an empty section keeps its
+        // "nothing here" row — except the notifications one, which hides without rows as before.
+        noteSec.style.display = notes.style.display = (filter === null ? fNotes.length > 0 : showNotes) ? '' : 'none';
+        revSec.style.display = (filter !== null && !showRev) ? 'none' : '';
+        mineSec.style.display = (filter !== null && !showMine) ? 'none' : '';
+        notes.replaceChildren(...fNotes.map((n) => noteRow(n, multi)));
+        // A hidden section hides its rows too: a filtered-out list shows no "nothing here"
+        // row (the empty state covers a fully empty filter), while without a filter the
+        // placeholder keeps the section from collapsing to a bare title.
+        rev.replaceChildren(...(fRev.length ? fRev.map((p) => prRow(p, false, multi))
+          : (filter === null ? [h('div', 'gh-pr', t('w.noReviews'))] : [])));
+        mine.replaceChildren(...(fMine.length ? fMine.map((p) => prRow(p, true, multi))
+          : (filter === null ? [h('div', 'gh-pr', t('w.noPrs'))] : [])));
+        noMatch.style.display = filter !== null && !showNotes && !showRev && !showMine ? '' : 'none';
+
+        // The count behind the chip can cover more than the list holds (the agent sends the first
+        // 8 pull requests and 12 notifications per host): the hint shows when it does, and the
+        // empty state never reads as "nothing on GitHub" while the chip says otherwise.
+        const chipTotalOf = (f) => {
+          switch (f) {
+            case 'toReview': case 'myPrs': case 'needsMe': case 'ciFailed': case 'mentions': {
+              if (f === 'toReview') {
+                const tr = counters?.toReview;
+                return tr == null || tr.available === false ? null : (tr.me || 0) + (tr.team || 0);
+              }
+              if (f === 'myPrs') return counters?.myPrs;
+              if (f === 'needsMe') {
+                const nm = counters?.needsMe;
+                return nm == null || nm.changesRequested == null ? null : nm.changesRequested + (nm.unansweredThreads || 0);
+              }
+              return counters?.[f];
+            }
+            default: return null;
+          }
+        };
+        const chipTotal = chipTotalOf(filter);
+        const listTotal = filter === 'mentions' ? fNotes.length : fRev.length + fMine.length + fNotes.length;
+        // A null (unavailable, or an older agent) hides the hint; a smaller visible count shows it.
+        const partial = filter !== null && chipTotal != null && listTotal < chipTotal && listTotal > 0;
+        notInList.style.display = partial ? '' : 'none';
+        if (partial) notInList.querySelector('span').textContent =
+          tpv('{n} on GitHub, not in this list', { n: chipTotal });
 
         // Handle counters
         if (hasCounters) {
@@ -2500,7 +3064,22 @@ W.github = {
         } else {
           listsContainer.style.display = '';
         }
-      },
+
+        // The chip row's display is now resolved, so its height is exact; size the scroll area to the card's
+        // remaining space. When the layout is counters-only the container is hidden, so the height is moot.
+        // The card's height is set by the layout grid, so clientHeight is stable; the head's margin is part of it.
+        const headH = (box.querySelector('.w-head')?.offsetHeight || 30) + 8;
+        const errH = err.offsetHeight || 0;
+        const countersH = counterRow.offsetHeight || 0;
+        const listH = box.clientHeight - headH - countersH - errH - 8;
+        listsContainer.style.height = Math.max(40, listH) + 'px';
+        // The whole card stays as it is when no filter is on: the rows it shows are the layout's
+        // business (main.js), and only a filter turns the card into one scrolling list.
+        listsContainer.classList.toggle('filtered', filter !== null);
+      };
+    return {
+      update: render,
+      destroy() { calSize.disconnect(); },
     };
   },
 };
@@ -2508,7 +3087,7 @@ W.github = {
 W.processes = {
   needs: ['procs', 'state'],
   create(box, { o }) {
-    const canKill = o.allowKill !== false;
+    const canKill = o.allowKill === undefined || o.allowKill === true; // like the agent: a value that isn't true or false is off
     const byApp = o.groupByApp === true; // one row per app; the sheet lists its processes (#1659)
     let sort = currentProcessesSort();
     const sum = h('span', 'p-sum');
@@ -2645,11 +3224,11 @@ W.worldclock = {
     return {
       update() {
         // once a minute, and at once after ticks were missed (the page was not visible, the night screen was on)
-        const minute = Math.floor(Date.now() / 60000);
+        const minute = Math.floor(clockNow() / 60000);
         if (minute === shown) return;
         shown = minute;
-        const now = new Date();
-        const localUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+        const now = new Date(clockNow()), wall = wallNow();
+        const localUtc = Date.UTC(wall.getFullYear(), wall.getMonth(), wall.getDate(), wall.getHours(), wall.getMinutes());
         row.classList.toggle('vert', box.clientHeight > box.clientWidth * 1.1);
         row.classList.toggle('h12', hour12());
         for (const it of items) {
@@ -2659,7 +3238,7 @@ W.worldclock = {
           it.t.replaceChildren(hm, ap ? h('span', 'wc-ap', ' ' + ap) : '');
           const zoneUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
           const diffH = (zoneUtc - localUtc) / 3600000;
-          const dayDiff = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+          const dayDiff = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day) - Date.UTC(wall.getFullYear(), wall.getMonth(), wall.getDate())) / 86400000);
           const day = dayDiff > 0 ? t('time.tomorrow') : dayDiff < 0 ? t('time.yesterday') : t('time.today');
           it.s.textContent = diffH === 0 ? day : `${day}, ${diffH > 0 ? '+' : '−'}${Math.abs(diffH)}h`;
         }
@@ -2685,7 +3264,7 @@ W.calendar = {
     };
     const self = {
       update() {
-        const now = new Date();
+        const now = wallNow();
         const firstDay = weekStartDay();
         const key = now.toDateString() + '/' + firstDay + '/' + offset;
         if (key === shown) return;
@@ -2774,7 +3353,7 @@ const FOCUS_KEY = 'focus-history';
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 /** The last seven days, oldest first, today last (at noon, so a daylight-saving change can't skip or repeat a day). */
 function lastWeek() {
-  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  const noon = dayTime(); noon.setHours(12, 0, 0, 0);
   return Array.from({ length: 7 }, (_, i) => { const d = new Date(noon); d.setDate(noon.getDate() - 6 + i); return d; });
 }
 /** A Focus history widget the panel shows: on a page that is on, on its own or as a card of a Smart Stack that is on. */
@@ -2782,18 +3361,18 @@ function focusHistoryShown() {
   return (cfg.pages || []).some((p) => p.enabled !== false && (p.widgets || []).some((w) => w.type === 'focushistory'
     || (w.type === 'stack' && parseWidgets(w.options?.widgets).some((c) => c.type === 'focushistory'))));
 }
-/** The stored minutes of the last seven days only; days before them are dropped from storage too. */
+/** The stored minutes of the last seven days only; days before them are dropped from storage too, once today is known. */
 function focusWeek() {
-  const keep = new Set(lastWeek().map(dayKey)), old = store.get(FOCUS_KEY, null), hist = {};
+  const keep = new Set(lastWeek().map(dayKey)), all = !dayReady(), old = store.get(FOCUS_KEY, null), hist = {};
   if (!old || typeof old !== 'object') return hist;
-  for (const [k, v] of Object.entries(old)) if (keep.has(k)) hist[k] = +v || 0;
+  for (const [k, v] of Object.entries(old)) if (all || keep.has(k)) hist[k] = +v || 0;
   if (Object.keys(hist).length !== Object.keys(old).length) store.set(FOCUS_KEY, hist);
   return hist;
 }
-/** Adds a finished focus step to the day it ended, by the phone's clock. */
+/** Adds a finished focus step to the day it ended, by the computer's clock. */
 function addFocusMinutes(endedAt, minutes) {
-  const hist = focusWeek(), k = dayKey(new Date(endedAt));
-  if (!new Set(lastWeek().map(dayKey)).has(k)) return;
+  const hist = focusWeek(), k = dayKey(dayTime(endedAt));
+  if (dayReady() && !new Set(lastWeek().map(dayKey)).has(k)) return;
   hist[k] = (hist[k] || 0) + minutes;
   store.set(FOCUS_KEY, hist);
 }
@@ -2840,7 +3419,7 @@ W.pomodoro = {
     // a timer that waits for a tap is not shared with one that doesn't; without the option the key stays as before
     const sig = plan.map((s) => `${s.kind[0]}${s.ms / 60_000}`).join(' ') + `/${rounds}` + (tap ? '/tap' : '');
     const focusTotal = plan.filter((s) => s.kind === 'focus').length;
-    const today = new Date().toDateString();
+    const today = dayToday();
     let st = store.get(key, null);
     if (!st || typeof st !== 'object') st = { phase: 'focus', endsAt: null, left: plan[0].ms, count: 0, day: today };
     if (st.sig === undefined) {
@@ -2854,7 +3433,7 @@ W.pomodoro = {
       Object.assign(st, { step: 0, round: 0, endsAt: null, left: plan[0].ms, sig, saved: 0 });
     }
     if (!(st.step >= 0 && st.step < plan.length)) st.step = 0;
-    if (st.day !== today) { st.count = 0; st.day = today; }
+    if (today && st.day !== today) { if (st.day) st.count = 0; st.day = today; }
     // one timer per sequence: the first widget brings its state; after a reload the state saved last wins
     let shared = POMO.get(sig);
     if (!shared) POMO.set(sig, shared = { st, owners: 0 });
@@ -2901,8 +3480,8 @@ W.pomodoro = {
     };
     const render = () => {
       // "today" starts over at midnight also while the panel stays open
-      const day = new Date().toDateString();
-      if (st.day !== day) { st.count = 0; st.day = day; save(); }
+      const day = dayToday();
+      if (day && st.day !== day) { if (st.day) st.count = 0; st.day = day; save(); }
       if (st.endsAt && remaining() <= 0) {
         const was = plan[st.step].kind;
         const finished = advance(false);
@@ -3077,7 +3656,7 @@ W.countdown = {
     sub.textContent = new Date(target).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + fmtHM(new Date(target));
     return {
       update() {
-        let d = target - Date.now();
+        let d = target - wallNow().getTime();
         const past = d < 0;
         d = Math.abs(d);
         const days = Math.floor(d / 86400000), hrs = Math.floor((d % 86400000) / 3600000), mins = Math.floor((d % 3600000) / 60000), secs = Math.floor((d % 60000) / 1000);
@@ -3289,6 +3868,25 @@ W.command = {
   },
 };
 
+function linkYouTubeVideo(row, id) {
+  if (PREVIEW || !bridge?.openYouTubeVideo || typeof id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+  row.setAttribute('role', 'button');
+  row.tabIndex = 0;
+  row.classList.add('push-video');
+  row.dataset.videoId = id;
+  const open = (event) => {
+    if (!event.isTrusted) return;
+    haptic();
+    bridge.openYouTubeVideo(id);
+  };
+  row.addEventListener('click', open);
+  row.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) open(event);
+  });
+}
+
 W.push = {
   needs: ['push', 'tick'],
   create(box, { o }) {
@@ -3320,14 +3918,29 @@ W.push = {
       let body;
       if (style === 'list') {
         const items = v.items || (v.value != null ? [v.value] : []);
-        body = h('div', 'push-list', items.slice(0, 30).map((x) => {
+        body = h('div', 'push-list', items.slice(0, 30).map((x, i) => {
           if (x && typeof x === 'object') {
             const li = h('div', 'pl-i', h('span', 'pl-l', x.label ?? x.title ?? x.name ?? ''), h('span', 'pl-v', fmtValue(x.value ?? x.status ?? '')));
+            linkYouTubeVideo(li, v.items ? x.youtubeVideoId : item?.data?.youtubeVideoId);
+            // an entry that carries its own web address (the mail headers' Gmail link) opens it on the PC, but only
+            // when the widget's open option is on and the row is not already a video link: a tap must not start
+            // opening pages for people who have the widget today without asking for it
+            if (o.open === true && v.items && !li.classList.contains('push-video') && typeof x.url === 'string' && /^https?:/i.test(x.url)) {
+              li.classList.add('link');
+              li.onclick = () => {
+                haptic();
+                // the value's own time goes along: the agent refuses when the value was pushed again in between
+                openOnPc('/open/push?key=' + encodeURIComponent(key) + '&id=' + i + '&at=' + (item ? item.at : 0))
+                  .catch((e) => toast(e && e.message ? e.message : t('panel.pcNoAnswer'), 'err'));
+              };
+            }
             const lc = LEVEL_COLOR[x.level || levelOf({ value: x.value ?? x.status })];
             if (lc) li.style.setProperty('--lc', lc);
             return li;
           }
-          return h('div', 'pl-i', h('span', 'pl-l', fmtValue(x)));
+          const li = h('div', 'pl-i', h('span', 'pl-l', fmtValue(x)));
+          if (!v.items) linkYouTubeVideo(li, item?.data?.youtubeVideoId);
+          return li;
         }));
       } else if (style === 'gauge') {
         const min = v.min ?? (typeof o.min === 'number' ? o.min : 0), max = v.max ?? (typeof o.max === 'number' ? o.max : 100);
@@ -3345,8 +3958,17 @@ W.push = {
         const bar = body.querySelector('.track i');
         if (bar) bar.style.width = Math.max(0, Math.min(100, v.progress * 100)) + '%';
       }
+      if (style !== 'list') linkYouTubeVideo(body, item?.data?.youtubeVideoId);
       box.className = box.className.replace(/\bps-\w+/g, '') + ' ps-' + style;
+      // Follow the focused video across refreshes and reordering, never a different video in its slot.
+      const active = document.activeElement;
+      const videoId = box.contains(active) && active?.dataset?.videoId;
       box.replaceChildren(title, body);
+      if (videoId) {
+        const target = body.dataset.videoId === videoId ? body
+          : Array.from(body.querySelectorAll('.push-video')).find((row) => row.dataset.videoId === videoId);
+        target?.focus({ preventScroll: true });
+      }
     };
     return { update: render };
   },
@@ -3366,16 +3988,6 @@ const MQTT_REFUSED = {
   rate: () => tp('Too many taps. Try again in a moment.'),
   refused: () => tp('The broker did not take the message.'),
   value: () => t('panel.valueRefused'),
-};
-// whether a pushed value is on, as the agent reads it for a toggle (Shortcuts.PushIsOn); null while there is none
-const mqttOn = (item) => {
-  if (!item) return null;
-  let d = item.data;
-  if (d && typeof d === 'object' && !Array.isArray(d) && 'value' in d) d = d.value;
-  if (d === true) return true;
-  if (typeof d === 'number') return d !== 0;
-  if (typeof d === 'string') return d.length > 0 && !['0', 'false', 'off', 'no'].includes(d.toLowerCase());
-  return false;
 };
 W.mqtt = {
   needs: ['push', 'tick'],
@@ -3477,7 +4089,7 @@ W.mqtt = {
           p.go.textContent = tpv('Send {value}', { value: p.shown(p.pending ?? +p.input.value) });
           continue;
         }
-        const on = a.kind === 'toggle' ? mqttOn(item) : null;
+        const on = a.kind === 'toggle' ? pushIsOn(item) : null;
         p.row.classList.toggle('on', on === true);
         p.row.querySelector('.mq-as').textContent = armed === a.id ? tp('Tap again to send') : a.kind === 'toggle' ? (on == null ? '—' : fmtValue(on)) : '';
       }
@@ -3518,8 +4130,30 @@ W.inbox = {
     const hideWhenEmpty = emptyHider(ctx);
     const list = h('div', 'inbox');
     const clear = h('button', 'mini-btn', tp('Clear'));
-    clear.addEventListener('click', () => { haptic(); D.notes = []; store.set('notes', []); emit('notes'); });
-    box.append(h('div', 'w-title', en('Notifications'), clear), list);
+    clear.addEventListener('click', () => { haptic(); D.notes = []; notesChanged(); });
+    const count = h('span', 'ib-n');
+    box.append(h('div', 'w-title', h('span', null, en('Notifications'), count), clear), list);
+    const me = {};
+    if (ctx.o.tellUnread === true && ctx.page) noteTellers.set(me, ctx.page);
+    list.addEventListener('click', () => { if (!PREVIEW) markNotesRead(); });
+    // a new one counts as read once it has been in sight here for about three seconds: the ticks it was seen at are
+    // counted, one a second, so neither the time behind the night screen nor the next notification changes its count
+    const seenTicks = new WeakMap();
+    let lastSeen = -Infinity; // a page or a card that comes into view gets a tick of its own, which is no second in sight
+    const readInSight = () => {
+      const seen = !PREVIEW && !idle() && !nightOn && !dimmed && $('overview').hidden && $('approval').hidden && pages[curPage] === ctx.page && !box.closest('.stack-item:not(.active)');
+      if (!seen || performance.now() - lastSeen < 700) return;
+      lastSeen = performance.now();
+      const fresh = D.notes.filter((n) => n.isNew);
+      for (const n of fresh) seenTicks.set(n, (seenTicks.get(n) || 0) + 1);
+      markNotesRead(fresh.filter((n) => seenTicks.get(n) >= 4));
+    };
+    const paintNew = () => {
+      const n = PREVIEW ? 0 : D.notes.filter((x) => x.isNew).length;
+      count.textContent = n || '';
+      if (n) count.setAttribute('aria-label', t('w.notesUnread', { n })); else count.removeAttribute('aria-label');
+      for (const w of list.children) w.classList.toggle('ib-new', !!owner.get(w)?.isNew);
+    };
     // the notes whose text is shown in full; kept here, as the list is drawn anew on every change
     const expanded = new WeakSet();
     // which notification each row belongs to, so that a list drawn anew can find it again
@@ -3527,10 +4161,9 @@ W.inbox = {
     // one notification leaves the list and the saved ones are written again, as Clear does
     const removeNote = (n) => {
       D.notes = D.notes.filter((x) => x !== n);
-      store.set('notes', D.notes.filter((x) => !x.transient));
-      emit('notes');
+      notesChanged();
     };
-    const shade = (n) => LEVEL_COLOR[n.level] || 'var(--dim)';
+    const shade = (n) => noteColour(n) || 'var(--dim)';
     // the rows that are sliding out: drawn again at their end position until they are removed, never back in place
     const leaving = new WeakMap();
     // the row (with its dismiss button) slides out and is then removed; with reduced motion it is removed at once
@@ -3658,12 +4291,17 @@ W.inbox = {
       });
       return wrap;
     };
-    let shown = '';
+    let shown = '', drawn = null;
     return {
+      destroy: () => noteTellers.delete(me),
       update(kind) {
+        if (kind === 'tick') readInSight();
         const key = D.notes.length + ':' + (D.notes[0]?.at || 0) + ':' + Math.floor(Date.now() / 60000);
         if (key === shown && kind === 'tick') return;
+        // only read now: the rows stay as they are, also under a finger
+        if (key === shown && D.notes === drawn) { paintNew(); return; }
         shown = key;
+        drawn = D.notes;
         hideWhenEmpty(!D.notes.length);
         // keyboard focus: where it is now, by notification and by control (the row or its dismiss button)
         const cur = document.activeElement;
@@ -3671,6 +4309,7 @@ W.inbox = {
         const note = at >= 0 ? owner.get(list.children[at]) : undefined;
         const onDismiss = !!cur && cur.classList.contains('ib-x');
         list.replaceChildren(...(D.notes.length ? D.notes.map(row) : [h('div', 'empty', t('w.notifyEmpty'))]));
+        paintNew();
         // now that the rows are laid out, a row says whether it can expand
         for (const w of list.children) {
           const n = owner.get(w), e = w.querySelector?.('.ib-i');

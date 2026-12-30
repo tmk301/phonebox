@@ -15,6 +15,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request that changes documentation only skips the long jobs (#2430). Everything else runs them: any other
+  # file, a failure here, and every push to main, manual run and release. There this job looks at nothing, but still
+  # runs: a skipped job could make GitHub skip the jobs that come after it, up to the release's own.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2   # the merge commit and the branch it goes into
+      - id: detect
+        if: github.event_name == 'pull_request'
+        run: python3 tools/docs-only.py >> "$GITHUB_OUTPUT"
+
   metadata:
     name: Release metadata
     runs-on: ubuntu-latest
@@ -23,9 +40,13 @@ jobs:
       - run: |
           python3 tools/check-release.py
           python3 tools/test-winget-manifests.py
+          python3 tools/test-homebrew-cask.py
+          python3 tools/test-docs-only.py
 
   android:
     name: Android panel (APK)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,7 +54,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle   # the Gradle distribution and dependencies, so a download hiccup does not fail the build
+      # The Gradle distribution and dependencies. The version number is in build.gradle.kts, so a release changes the key:
+      # restore-keys then starts from the last cache and only what is new is downloaded. setup-java's own cache started
+      # from nothing, in the release run of all, and one refused download (429) stopped it.
+      - name: Cache Gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
       # Robolectric downloads its Android runtime jar from Maven Central when the unit tests start; a network hiccup there
       # failed the whole job several times. The jar is cached by Robolectric version (keep the key in step with build.gradle.kts).
       - name: Cache the Robolectric Android runtime
@@ -48,6 +79,10 @@ jobs:
           # one retry: the first run may still hit a network error while it downloads the Robolectric runtime
           ./gradlew lintDebug assembleDebug testDebugUnitTest --no-daemon --console=plain \
             || ./gradlew lintDebug assembleDebug testDebugUnitTest --no-daemon --console=plain
+      # as release.yml builds it, but signed with the debug key: the shrunk build is made nowhere else before a release
+      - name: The Google Play bundle
+        working-directory: android
+        run: ./gradlew bundlePlayRelease --no-daemon --console=plain
       - name: Stream lifecycle regression checks (real Kotlin, gated completion)
         run: python3 tools/test-agent-stream.py
       # after the Gradle build, like the step above: it compiles with the Kotlin compiler that build cached, on the JDK 17 set up here
@@ -56,10 +91,12 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phonebox-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/github/debug/app-github-debug.apk
 
   ui-shards:
     name: UI tests (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -85,7 +122,8 @@ jobs:
           UI_TEST_MANIFEST: ${{ runner.temp }}/ui-expected.json
       - name: Run the tests against the web demo
         working-directory: tools/ui-tests
-        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        # one worker per core of the runner; Playwright's own choice is half of them (#2631)
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=4
         env:
           CI: '1'
           UI_TEST_MANIFEST: ${{ runner.temp }}/ui-shard-${{ matrix.shard }}.json
@@ -104,23 +142,32 @@ jobs:
             ui-test-report/
             tools/ui-tests/test-results/
 
-  # Branch protection requires this exact check name, including when a shard fails.
+  # One check for all shards, under a name that stays the same. Skipped shards pass only when the changes job succeeded
+  # and said that the pull request changes documentation only.
   ui:
     name: UI tests (panel and settings in a browser)
-    needs: ui-shards
+    needs: [changes, ui-shards]
     if: always()
     runs-on: ubuntu-24.04
+    env:
+      SKIPPED: ${{ needs.ui-shards.result == 'skipped' && needs.changes.result == 'success' && needs.changes.outputs.docs_only == 'true' }}
     steps:
       - name: Require every shard to succeed
-        if: needs.ui-shards.result != 'success'
+        if: needs.ui-shards.result != 'success' && env.SKIPPED != 'true'
         run: exit 1
+      - name: Documentation only, no UI tests needed
+        if: env.SKIPPED == 'true'
+        run: echo "This pull request changes documentation only."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.SKIPPED != 'true'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.SKIPPED != 'true'
         with:
           pattern: ui-manifest-*
           merge-multiple: true
           path: ui-manifests
       - name: Check that every UI test ran in exactly one shard
+        if: env.SKIPPED != 'true'
         run: node tools/ui-tests/shard-manifest.js ui-manifests "${{ needs.ui-shards.outputs.count }}"
 
   dsh-plugin:
@@ -134,6 +181,8 @@ jobs:
 
   agent:
     name: Agent (${{ matrix.rid }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -150,13 +199,45 @@ jobs:
           dotnet-version: 10.0.x
           cache: true
           cache-dependency-path: agent/**/*.csproj
+      # Only win-x64 runs Android coverage. Cache just the Gradle distribution: a release
+      # changes the app version, but only a wrapper change needs another download.
+      - name: Cache Gradle distribution for Android coverage
+        if: matrix.rid == 'win-x64'
+        id: coverage-gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/wrapper/dists
+          key: coverage-wrapper-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties') }}
+      # Bootstrap only the wrapper on a cache miss. A broken connection here used to
+      # fail both Android and Python. Never retry a test or a coverage failure.
+      - name: Prepare Gradle for Android coverage
+        if: matrix.rid == 'win-x64' && steps.coverage-gradle.outputs.cache-hit != 'true'
+        working-directory: android
+        shell: pwsh
+        run: |
+          .\gradlew.bat --version 2>&1 | Tee-Object -Variable output
+          if ($LASTEXITCODE -ne 0) {
+            $log = $output -join "`n"
+            if ($log -notmatch 'Downloading https://' -or
+                $log -notmatch 'Remote host terminated the handshake|Connection reset|SocketTimeoutException|timed out|response code: (429|502|503|504)') {
+              exit $LASTEXITCODE
+            }
+            Write-Host 'Gradle distribution download interrupted. Retrying once.'
+            Start-Sleep -Seconds 5
+            .\gradlew.bat --version
+          }
+      # A test that hangs is stopped after 5 minutes and named in the log. Without that the job only stood still, up to
+      # GitHub's limit of six hours, and said nothing about the test.
+      # win-x64 runs the same tests once, in the coverage gate below.
       - name: Unit tests
-        run: dotnet test agent/PhoneBox.Agent.Tests --nologo
-      # Per-project coverage and its gate (tests/coverage.ps1): the agent, Android and the Python
+        if: matrix.rid != 'win-x64'
+        timeout-minutes: 30
+        run: dotnet test agent/PhoneBox.Agent.Tests --nologo --blame-hang-timeout 5m --blame-hang-dump-type none
+      # The agent's unit tests on win-x64, with per-project coverage and its gate (tests/coverage.ps1): the agent, Android and the Python
       # tools, each at the floor it stands on. The UI specs are not run here: the six UI jobs run
       # them sharded, and the whole suite on one worker does not fit this job's time.
       # A failed gate fails this job; the reports are kept either way.
-      - name: Coverage gate (agent, Android and Python tools)
+      - name: Unit tests and coverage gate (agent, Android and Python tools)
         if: matrix.rid == 'win-x64'
         shell: pwsh
         timeout-minutes: 45
@@ -185,6 +266,7 @@ jobs:
           ./tools/test-install-apk.ps1
           ./tools/test-windows-setup-phone.ps1
           ./tools/test-windows-source-publish.ps1
+          ./tools/test-windows-source-start.ps1
       - name: Unix installer regression checks with the system Bash
         if: runner.os != 'Windows'
         run: |
@@ -194,6 +276,16 @@ jobs:
       # the same build as the release (release.yml), so a pull request runs what ships
       - name: Publish agent (self-contained, single file)
         run: dotnet publish agent/PhoneBox.Agent -c Release -f ${{ matrix.tfm }} -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -o out --nologo
+      # A route the phone can reach says so where it is defined (PhoneRoutes.cs). The program lists its real routes and stops
+      # before it starts anything. In bash, which waits for the Windows program, a windowed one, too.
+      - name: Phone routes are marked
+        shell: bash
+        run: |
+          chmod +x out/PhoneBoxAgent* || true
+          code=0
+          out/PhoneBoxAgent --check-phone-routes > phone-routes.txt 2>&1 || code=$?
+          cat phone-routes.txt
+          test "$code" = 0 && grep -q 'all as the lists have them' phone-routes.txt
       # The release signs with PhoneBox's own certificate (#269); here the same action signs with a throwaway one, so
       # every change tests the step each release depends on, without a secret (pull requests from forks have none).
       - name: Throwaway signing certificate (macOS)
@@ -312,3 +404,25 @@ jobs:
   artifact-transfer:
     name: Artifact transfer contract
     uses: ./.github/workflows/artifact-contract.yml
+
+  # The one check main requires: every job above passed. A name of its own, since a skipped matrix job reports none of
+  # its matrix names, and a required check that never reports would hold a documentation change forever.
+  gate:
+    name: CI gate
+    needs: [changes, metadata, android, ui, dsh-plugin, agent, artifact-transfer]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - name: Require every job to succeed, or to be skipped for a documentation change
+        shell: python
+        run: |
+          import json, os, sys
+          needs = json.loads(os.environ['NEEDS'])
+          docs_only = needs['changes']['result'] == 'success' and needs['changes']['outputs'].get('docs_only') == 'true'
+          may_skip = {'android', 'agent'} if docs_only else set()
+          bad = {name: job['result'] for name, job in needs.items()
+                 if job['result'] != 'success' and not (job['result'] == 'skipped' and name in may_skip)}
+          print('docs only:', docs_only, '| results:', {name: job['result'] for name, job in needs.items()})
+          sys.exit(f'not passed: {bad}' if bad else 0)

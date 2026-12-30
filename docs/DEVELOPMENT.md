@@ -32,7 +32,7 @@ flowchart LR
 
 Contributions are welcome: read [CONTRIBUTING.md](../CONTRIBUTING.md) first (scope, the security model, privacy and tests).
 
-Use the .NET 10 SDK for the agent, JDK 17 and Android SDK Platform 35 for Android builds, and Python 3 plus
+Use the .NET 10 SDK for the agent, JDK 17 and Android SDK Platform 36 for Android builds, and Python 3 plus
 Node.js 22 for the browser tooling. The Gradle wrapper downloads Gradle automatically.
 
 Run the following commands from the repository root unless a working directory is shown.
@@ -79,11 +79,29 @@ cd android
 .\gradlew.bat lintDebug assembleDebug
 ```
 
+The app is built in two flavours with the same package name and signing key. `github` is the APK of the releases
+(`assembleGithubDebug`); `play` is for Google Play, can't update itself and can't read the contacts: `AppUpdate`,
+`REQUEST_INSTALL_PACKAGES` and `READ_CONTACTS` are only in `android/app/src/github`. Code that only one of them needs goes into its folder under `android/app/src`, or asks
+`BuildConfig.FROM_PLAY`. `assembleDebug`, `lintDebug` and `testDebugUnitTest` cover both.
+
 Run the Windows agent from the repository root:
 
 ```powershell
 dotnet run --project agent/PhoneBox.Agent -f net10.0-windows10.0.19041.0
 ```
+
+Or run it in the background, without keeping a terminal open:
+
+```powershell
+.\scripts\dev-agent.ps1         # start it (builds it the first time)
+.\scripts\dev-agent.ps1 build   # after a code change: stop, build, start
+.\scripts\dev-agent.ps1 restart
+.\scripts\dev-agent.ps1 stop
+```
+
+It stops only the agent built in this checkout, never an installed one. Arguments after the action go to the agent; see
+[Isolated agent runs](#isolated-agent-runs) for running it beside an installed PhoneBox. The script doesn't remember them:
+give them again with `restart` and `build`.
 
 
 On macOS or Linux, `./scripts/build.sh` turns a checkout into ready-to-run files in `dist/`: a `.dmg` (PhoneBox.app) on a Mac,

@@ -1,4 +1,5 @@
 """Validate the source metadata and catalog shipped in every release."""
+from html.parser import HTMLParser
 import json,re,pathlib,sys,xml.etree.ElementTree as ET
 sys.dont_write_bytecode=True
 import widget_catalog
@@ -78,17 +79,28 @@ def check_languages():
 
     packs = {p.name for p in www.glob('locale-*.js')}
     assert packs
+    # in the order they load: script tags, and in the panel the list of its loader (TEXTS)
+    def loaded_packs(page):
+        return re.findall(r'''^(?:<script (?:defer )?src="(?:\.\./panel/)?| +')(locale-[\w-]+\.js)(?:">|',$)''', page.read_text(encoding='utf-8'), re.M)
+
     for page in (www / 'index.html', agent / 'settings.html'):
-        loaded = re.findall(r'<script (?:defer )?src="(?:\.\./panel/)?(locale-[\w-]+\.js)">', page.read_text(encoding='utf-8'))
+        loaded = loaded_packs(page)
         assert len(loaded) == len(set(loaded)), page  # a pack must not be listed twice
         if page.name == 'index.html':
             # the panel loads its own language's pack from the loader above i18n.js and the rest right after it,
-            # so every pack must be named in the page: as a static tag, in the loader table or the kicker
+            # so every pack must be named in the page: in the loader's list or in its table
             loaded = set(loaded) | set(re.findall(r'locale-[\w-]+\.js', page.read_text(encoding='utf-8')))
         assert set(loaded) == packs, page
 
+    # a pack merged with pbNightMerge needs the pack that defines it before it, also on a page with a few packs only
+    for page in (www / 'index.html', *agent.glob('*.html')):
+        loaded = loaded_packs(page)
+        uses = [n for n in loaded if n != 'locale-zz-night.js' and 'pbNightMerge(' in (www / n).read_text(encoding='utf-8')]
+        assert not uses or 'locale-zz-night.js' in loaded[:loaded.index(uses[0])], (page.name, 'load locale-zz-night.js first')
+
     # Machine-translated packs once carried English left-overs and raw bytes (#358): "ясне" + "weather condition",
     # "冰<0xE9><0x9B><0xB9>", "синій" + "color", and empty values where English has text.
+    assert not re.search(r'(\w+)\[lang\] = \{ \.\.\.\(?\1\[lang\]', source), 'i18n.js: add to the dictionary with Object.assign, do not copy it'
     english = {}
     for m in re.finditer(r"^\s*'([\w.\-]+)':\s*'((?:[^'\\]|\\.)*)',?\s*$", source, re.M):
         english.setdefault(m.group(1), m.group(2))
@@ -97,8 +109,11 @@ def check_languages():
     parsed = {}
     for name in sorted(packs):
         text = (www / name).read_text(encoding='utf-8')
-        start = text.index('{', text.index('{', text.index('Object.assign')) + 1)
+        start = text.index('{', text.index('{', text.index('window.PhoneBoxLocaleData = ')) + 1)
         parsed[name] = json.loads(text[start:text.rindex('}') + 1])
+        # one merge for all packs, into the dictionaries as they are (locale-zz-night.js): a pack with its own that copied
+        # them made a slow phone start seconds later
+        assert re.findall(r'^\s*function (\w+)\(', text, re.M) == {'locale-zz-night.js': ['pbNightMerge'], 'locale-workbuddy.js': ['pbWorkBuddyMerge']}.get(name, []), (name, 'use pbNightMerge')
         english.update(parsed[name].get('en', {}).get('strings', {}))  # some English strings live in a pack
     for name, languages in parsed.items():
         for code, pack in languages.items():
@@ -122,4 +137,42 @@ def check_languages():
     print(f'PASS: {len(codes)} interface variants; Android, Windows, and README language lists and native placeholders')
 
 
+def check_themes():
+    www = root / 'android/app/src/main/assets/www'
+    text = (www / 'themes.js').read_text(encoding='utf-8')
+    themes = json.loads(text[text.index('[', text.index('window.PhoneBoxThemes = ')):text.rindex(']') + 1])
+    ids = [t['id'] for t in themes]
+    assert ids[0] == 'default' and len(set(ids)) == len(ids), ids
+    for theme in themes:
+        assert not theme.keys() - {'id', 'label', 'css', 'accent', 'base', 'lightSide', 'pagerFadeMs'}, theme
+        assert theme.get('base', 'default') in ids, theme
+    # every theme's style sheets are linked in the panel, and every theme style sheet belongs to a theme
+    css = [file for theme in themes for file in theme.get('css', [])]
+    class Page(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.css = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == 'link' and attrs.get('rel') == 'stylesheet':
+                self.css.append(attrs.get('href') or '')
+
+    page = Page()
+    page.feed((www / 'index.html').read_text(encoding='utf-8'))
+    linked = [href for href in page.css if re.fullmatch(r'theme-[\w-]+\.css', href)]
+    assert sorted(css) == sorted(linked) == sorted(p.name for p in www.glob('theme-*.css')), (css, linked)
+    # and every theme has an English name, in i18n.js or in a pack (tools/ui-tests/i18n.spec.js holds the other languages to it)
+    english = re.search(r'^    en: \{\n(.*?)^    [\w\'-]+: \{\n', (www / 'i18n.js').read_text(encoding='utf-8'), re.M | re.S)[1]
+    names = set(re.findall(r"^\s*'([\w.\-]+)': '[^']", english, re.M))
+    for pack in www.glob('locale-*.js'):
+        text = pack.read_text(encoding='utf-8')
+        data = json.loads(text[text.index('{', text.index('{', text.index('window.PhoneBoxLocaleData = ')) + 1):text.rindex('}') + 1])
+        names.update(key for key, name in data.get('en', {}).get('strings', {}).items() if name)
+    for theme in themes:
+        assert theme['label'] in names, theme
+    print(f'PASS: {len(themes)} themes with their style sheets and names')
+
+
 check_languages()
+check_themes()

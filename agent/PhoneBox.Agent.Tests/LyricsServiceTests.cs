@@ -17,11 +17,13 @@ public sealed class LyricsServiceTests : IDisposable
     public LyricsServiceTests() => Directory.CreateDirectory(_dir);
     public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
 
-    private ConfigStore Config(string widget, bool lookup = true)
+    private ConfigStore Config(string widget, bool lookup = true, bool traditional = false)
     {
-        var path = Path.Combine(_dir, $"{widget}-{lookup}.json");
+        var path = Path.Combine(_dir, $"{widget}-{lookup}-{traditional}.json");
         var on = lookup ? "true" : "false";
-        File.WriteAllText(path, $$$"""{"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"w","type":"{{{widget}}}","x":0,"y":0,"w":6,"h":4,"options":{"lookup":{{{on}}}}}]}]}""");
+        var trad = traditional ? "true" : "false";
+        var key = widget == "media" ? "lyrics" : "lookup";
+        File.WriteAllText(path, $$$"""{"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"w","type":"{{{widget}}}","x":0,"y":0,"w":6,"h":4,"options":{"{{{key}}}":{{{on}}},"traditional":{{{trad}}}}}]}]}""");
         return new ConfigStore(path);
     }
 
@@ -331,6 +333,88 @@ public sealed class LyricsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ASimplifiedTitleIsSearchedInTraditionalWhenLrclibHasOnlyThat()
+    {
+        // LRCLIB holds the song in Traditional script: the Simplified searches miss, then the Traditional form is tried
+        var lrclib = new Lrclib(req =>
+        {
+            var q = Uri.UnescapeDataString(req.RequestUri!.Query);
+            return q.Contains("track_name=頭髮", StringComparison.Ordinal) && q.Contains("artist_name=周杰倫", StringComparison.Ordinal)
+                ? Json(SearchHit)
+                : Json("[]");
+        });
+        using var lyrics = new LyricsService(Config("lyrics", traditional: true), NullLogger<LyricsService>.Instance, lrclib);
+        var result = await Ask(lyrics, Track("头发", "周杰伦"));
+        Assert.Equal("ok", result.Status);
+        Assert.Equal("头发", result.Title);
+        Assert.Equal("周杰伦", result.Artist);
+        Assert.Contains(lrclib.Asked, a => Uri.UnescapeDataString(a).Contains("track_name=頭髮"));
+        Assert.Contains(lrclib.Asked, a => Uri.UnescapeDataString(a).Contains("artist_name=周杰倫"));
+    }
+
+    [Fact]
+    public async Task TraditionalSearchesAreOffUntilTheWidgetTurnsThemOn()
+    {
+        // the option is off by default: the Simplified searches miss and nothing in Traditional is asked
+        var lrclib = new Lrclib(req =>
+        {
+            var q = Uri.UnescapeDataString(req.RequestUri!.Query);
+            return q.Contains("track_name=頭髮", StringComparison.Ordinal) ? Json(SearchHit) : Json("[]");
+        });
+        using var lyrics = new LyricsService(Config("lyrics"), NullLogger<LyricsService>.Instance, lrclib);
+        Assert.Equal("notfound", (await Ask(lyrics, Track("头发", "周杰伦"))).Status);
+        Assert.DoesNotContain(lrclib.Asked, a => Uri.UnescapeDataString(a).Contains("頭髮"));
+    }
+
+    [Fact]
+    public async Task TraditionalSearchesFollowTheMediaWidgetsOwnOptions()
+    {
+        var lrclib = new Lrclib(req =>
+        {
+            var q = Uri.UnescapeDataString(req.RequestUri!.Query);
+            return q.Contains("track_name=頭髮", StringComparison.Ordinal) ? Json(SearchHit) : Json("[]");
+        });
+        using var lyrics = new LyricsService(Config("media", traditional: true), NullLogger<LyricsService>.Instance, lrclib);
+        Assert.Equal("ok", (await Ask(lyrics, Track("头发", "周杰伦"))).Status);
+    }
+
+    [Fact]
+    public async Task ATraditionalAnswerDoesNotServeAWidgetWithTheOptionOff()
+    {
+        // the same song asked with the option on, then with it off: the cache key keeps them apart
+        var config = Path.Combine(_dir, "two-widgets.json");
+        File.WriteAllText(config, """{"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"on","type":"lyrics","x":0,"y":0,"w":6,"h":4,"options":{"lookup":true,"traditional":true}},{"id":"off","type":"lyrics","x":6,"y":0,"w":6,"h":4,"options":{"lookup":true,"traditional":false}}]}]}""");
+        var lrclib = new Lrclib(req =>
+        {
+            var q = Uri.UnescapeDataString(req.RequestUri!.Query);
+            return q.Contains("track_name=頭髮", StringComparison.Ordinal) ? Json(SearchHit) : Json("[]");
+        });
+        using var lyrics = new LyricsService(new ConfigStore(config), NullLogger<LyricsService>.Instance, lrclib);
+        Assert.Equal("ok", (await Ask(lyrics, Track("头发", "周杰伦"), "p/on")).Status);
+        Assert.Equal("notfound", (await Ask(lyrics, Track("头发", "周杰伦"), "p/off")).Status);
+    }
+
+    [Fact]
+    public void ChineseFormsCoverAmbiguousAndTaiwanCharacters()
+    {
+        Assert.Contains("頭髮", Chinese.Traditional("头发"));
+        Assert.Contains("後來", Chinese.Traditional("后来"));
+        Assert.Contains("裡面", Chinese.Traditional("里面"));
+        Assert.Contains("看著", Chinese.Traditional("看着"));
+        Assert.Equal(["Song"], Chinese.Traditional("Song"));
+    }
+
+    [Fact]
+    public async Task TraditionalFormsAreNotAskedForOtherLanguages()
+    {
+        // nothing in "Song" or "Artist" changes, so no extra request is made on a miss
+        var lrclib = new Lrclib(_ => Json("[]"));
+        using var lyrics = new LyricsService(Config("lyrics"), NullLogger<LyricsService>.Instance, lrclib);
+        Assert.Equal("notfound", (await Ask(lyrics, Track("Song", "Artist"))).Status);
+        Assert.Single(lrclib.Asked);
+    }
+
+    [Fact]
     public async Task ATitleWithBracketedExtrasIsSearchedWithoutThem()
     {
         var lrclib = new Lrclib(req =>
@@ -410,6 +494,116 @@ public sealed class LyricsServiceTests : IDisposable
         now += 61_000;
         await Ask(lyrics, Track("Song", "Artist"));
         Assert.Equal(2, calls);
+    }
+
+    [Theory]
+    [InlineData("", "https://lrclib.net")]
+    [InlineData(null, "https://lrclib.net")]
+    [InlineData(" https://lyrics.example.com/ ", "https://lyrics.example.com")]
+    [InlineData("https://lyrics.example.com:8443/lrc/", "https://lyrics.example.com:8443/lrc")]
+    [InlineData("https://lyrics.example.com/api/", "https://lyrics.example.com")]
+    [InlineData("http://lyrics.example.com", null)]
+    [InlineData("http://192.168.1.5:3300", null)]
+    [InlineData("https://me:secret@lyrics.example.com", null)]
+    [InlineData("https://lyrics.example.com/?key=1", null)]
+    [InlineData("https://lyrics.example.com/#x", null)]
+    [InlineData("lyrics.example.com", null)]
+    [InlineData("file:///C:/lyrics", null)]
+    public void OnlyAnHttpsAddressIsAServer(string? setting, string? server) => Assert.Equal(server, LyricsService.ServerOf(setting));
+
+    /// <summary>A config with the lookup on and <paramref name="server"/> as the user's own server, saved again on change.</summary>
+    private ConfigStore WithServer(string server)
+    {
+        var config = Config("lyrics");
+        SetServer(config, server);
+        return config;
+    }
+
+    private static void SetServer(ConfigStore config, string server) => Assert.Null(config.Save($$$"""
+        {"lyrics":{"server":"{{{server}}}"},"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"w","type":"lyrics","x":0,"y":0,"w":6,"h":4,"options":{"lookup":true}}]}]}
+        """));
+
+    [Fact]
+    public async Task TheUsersOwnServerIsAskedInsteadOfLrclib()
+    {
+        var asked = new List<string>();
+        var handler = new Lrclib(req =>
+        {
+            asked.Add(req.RequestUri!.GetLeftPart(UriPartial.Path));
+            return req.RequestUri.AbsolutePath.EndsWith("/api/get") ? Json("{}", HttpStatusCode.NotFound)
+                : Json("""[{"trackName":"Song","artistName":"Artist","duration":200,"syncedLyrics":"[00:01.00] a","plainLyrics":"a"}]""");
+        });
+        using var lyrics = new LyricsService(WithServer("https://lyrics.example.com/lrc/"), NullLogger<LyricsService>.Instance, handler);
+        var result = await Ask(lyrics, Track("Song", "Artist", "Album"));
+        Assert.Equal("ok", result.Status);
+        Assert.Equal("server", result.Source);
+        Assert.Equal(["https://lyrics.example.com/lrc/api/get", "https://lyrics.example.com/lrc/api/search"], asked);
+    }
+
+    [Fact]
+    public async Task AnAddressThatCannotBeUsedAsksNobody()
+    {
+        var lrclib = new Lrclib(_ => Json("[]"));
+        using var lyrics = new LyricsService(WithServer("http://lyrics.example.com"), NullLogger<LyricsService>.Instance, lrclib);
+        Assert.Equal("error", (await Ask(lyrics, Track("Song", "Artist"))).Status);
+        Assert.Empty(lrclib.Asked);
+    }
+
+    [Fact]
+    public async Task AnotherServerStartsWithoutTheAnswersAndThePauseOfTheOneBefore()
+    {
+        var hosts = new List<string>();
+        var handler = new Lrclib(req =>
+        {
+            hosts.Add(req.RequestUri!.Host);
+            return req.RequestUri.Host == "lrclib.net" ? Json("oops", HttpStatusCode.InternalServerError) : Json("[]");
+        });
+        var config = WithServer("");
+        using var lyrics = new LyricsService(config, NullLogger<LyricsService>.Instance, handler, () => 0);
+        Assert.Equal("error", (await Ask(lyrics, Track("Song", "Artist"))).Status);
+        SetServer(config, "https://lyrics.example.com");
+        Assert.Equal("notfound", (await Ask(lyrics, Track("Song", "Artist"))).Status);
+        Assert.Equal(["lrclib.net", "lyrics.example.com"], hosts);
+        SetServer(config, ""); // and its pause still stands when it is chosen again
+        Assert.Equal("error", (await Ask(lyrics, Track("Another", "Artist"))).Status);
+        Assert.Equal(2, hosts.Count);
+    }
+
+    [Fact]
+    public async Task ServersThatDifferInTheCaseOfTheirPathKeepTheirAnswersApart()
+    {
+        var lrclib = new Lrclib(_ => Json("[]"));
+        var config = WithServer("https://lyrics.example.com/A");
+        using var lyrics = new LyricsService(config, NullLogger<LyricsService>.Instance, lrclib);
+        await Ask(lyrics, Track("Song", "Artist"));
+        SetServer(config, "https://lyrics.example.com/a");
+        await Ask(lyrics, Track("Song", "Artist"));
+        Assert.Equal(["/A/api/search", "/a/api/search"], lrclib.Asked.Select(a => a.Split('?')[0]));
+    }
+
+    [Fact]
+    public async Task AnAddressThatIsTooLongIsNotCutIntoAUsableOne()
+    {
+        var lrclib = new Lrclib(_ => Json("[]"));
+        using var lyrics = new LyricsService(WithServer("https://lyrics.example.com/".PadRight(300, 'a') + "?x=1"), NullLogger<LyricsService>.Instance, lrclib);
+        Assert.Equal("error", (await Ask(lyrics, Track("Song", "Artist"))).Status);
+        Assert.Empty(lrclib.Asked);
+    }
+
+    [Fact]
+    public async Task AServerChangedDuringALookupGetsNoFurtherRequest()
+    {
+        var hosts = new List<string>();
+        ConfigStore config = WithServer("https://old.example.com");
+        var handler = new Lrclib(req =>
+        {
+            hosts.Add(req.RequestUri!.Host);
+            SetServer(config, "https://new.example.com");
+            return Json("{}", HttpStatusCode.NotFound); // the exact lookup: a search would follow
+        });
+        using var lyrics = new LyricsService(config, NullLogger<LyricsService>.Instance, handler);
+        await Ask(lyrics, Track("Song", "Artist", "Album"));
+        Assert.Equal(["old.example.com"], hosts);
     }
 
     [Fact]

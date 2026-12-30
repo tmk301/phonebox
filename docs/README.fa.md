@@ -35,7 +35,8 @@
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>آزمایش پیش‌نمایش زنده</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>دانلود</b></a>
+  <a href="#windows-installer"><b>دانلود برای Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>همه دانلودها</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="سه گوشی اندروید در حال نمایش صفحات خودکارسازی، خانه و برنامه‌ریز PhoneBox"></p>
@@ -57,7 +58,25 @@
 
 ### ۱. نصب ایجنت رایانه
 
-در Windows 10 یا 11 نسخه x64، این دستور را در PowerShell اجرا کنید.
+<a id="windows-installer"></a>
+
+#### نصب‌کننده Windows
+
+برای **Windows 10/11 x64**، بدون نیاز به ترمینال:
+
+1. [آخرین نسخه](https://github.com/ersinkoc/phonebox/releases/latest) را باز کنید و از بخش **Assets** فایل `PhoneBox-<version>-win-x64-setup.exe` را دانلود کنید.
+2. فایل را اجرا کنید. به دسترسی مدیر سیستم نیازی نیست. در پایان، گزینه **Start PhoneBox now** را فعال نگه دارید.
+3. برای باز کردن تنظیمات، روی نماد PhoneBox کنار ساعت دوبار کلیک کنید (نشانی پیش‌فرض <http://127.0.0.1:8765> است).
+
+> **ممکن است Windows هشدار نشان دهد:** نصب‌کننده هنوز امضای دیجیتال ندارد، بنابراین SmartScreen ممکن است هشدار دهد. اگر آن را از صفحه انتشار همین مخزن دانلود کرده‌اید، **اطلاعات بیشتر ← در هر صورت اجرا شود** (*More info → Run anyway*) را انتخاب کنید. اگر Smart App Control آن را مسدود کند، این گزینه وجود ندارد: این محافظت را روشن نگه دارید و [هشدارهای نصب](SETUP.md#quick-start) را ببینید.
+
+نصب‌کننده شامل adb نیست که برای اتصال **USB** لازم است: دستور `winget install Google.PlatformTools` را در ترمینال اجرا کنید یا از اسکریپت نصب زیر استفاده کنید که نصب آن را پیشنهاد می‌دهد. **Wi-Fi** بدون adb کار می‌کند.
+
+نصب‌کننده برنامه گوشی را هم نصب نمی‌کند: پس از اتصال گوشی با USB، در تنظیمات **عمومی ← نصب برنامه گوشی** را انتخاب کنید.
+
+#### اسکریپت نصب
+
+در Windows 10 یا 11 نسخه x64، یا Windows 11 نسخه ARM64، این دستور را در PowerShell اجرا کنید.
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -70,6 +89,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 نصب‌کننده چک‌سام نسخه را بررسی کرده و صفحه تنظیمات را باز می‌کند. همچنین می‌تواند برنامه گوشی را از طریق USB نصب کند. برای به‌روزرسانی یا تعمیر با حفظ تنظیمات و دستگاه‌های جفت‌شده، دوباره اجرا کنید.
+
+> **فقط دانلودهای رسمی:** PhoneBox رایگان است و فقط در [صفحه انتشار](https://github.com/ersinkoc/phonebox/releases) همین مخزن منتشر می‌شود و وب‌سایت دیگری ندارد. یک سایت تقلبی نسخه‌ای دستکاری‌شده از «PhoneBox» عرضه کرده است. اگر ایجنتی را از جای دیگری اجرا کرده‌اید، [SECURITY.md](../SECURITY.md#official-downloads) را بخوانید.
 
 ### ۲. اتصال گوشی
 

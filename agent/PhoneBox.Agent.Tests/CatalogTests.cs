@@ -9,6 +9,15 @@ public class CatalogTests
     private static string? Type(JsonElement entry) => entry.GetProperty("type").GetString();
 
     [Fact]
+    public void TheThemesAreThoseOfThePanelsList()
+    {
+        Assert.Equal("default", Catalog.Themes[0]);
+        Assert.Contains("paper", Catalog.Themes);
+        Assert.DoesNotContain("system", Catalog.Themes); // a choice in Settings, not a theme
+        Assert.Equal(Catalog.Themes.Count, Catalog.Themes.Distinct().Count());
+    }
+
+    [Fact]
     public void AFoldersEntriesTakeTheirPlacesInTheIndexAsWritten()
     {
         // one folder holds a family: its entries need not be next to each other, nor in the folder's order
@@ -42,6 +51,13 @@ public class CatalogTests
         Assert.Equal("Numpad", entries[at].GetProperty("name").GetString());
         Assert.Equal("control", entries[at].GetProperty("options")[0].GetProperty("key").GetString());
         Assert.Equal((2, 3), Catalog.MinSize("numpad"));
+    }
+
+    [Fact]
+    public void AiQuotasCanShrinkToTwoByTwoAndCodexBarKeepsItsMinimum()
+    {
+        Assert.Equal((2, 2), Catalog.MinSize("quotas"));
+        Assert.Equal((4, 3), Catalog.MinSize("codexbar"));
     }
 
     [Theory]

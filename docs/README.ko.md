@@ -35,7 +35,8 @@ USB 또는 Wi-Fi로 연결해 PC 상태, AI 코딩 세션, 음악을 확인하�
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>라이브 데모를 시도해 보세요</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>다운로드</b></a>
+  <a href="#windows-installer"><b>Windows용 다운로드</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>모든 다운로드</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox 3개의 Android 전화기에서 자동화, 홈 및 플래너 페이지를 보여주는 모습"></p>
@@ -57,7 +58,25 @@ Android 5.0 이상의 전화(Android 6 이상이 권장됨)와 지원되는 컴�
 
 ### 1. 데스크톱 에이전트 설치
 
-Windows 10/11 x64에서는 PowerShell에서 다음 명령을 실행합니다.
+<a id="windows-installer"></a>
+
+#### Windows 설치 프로그램
+
+**Windows 10/11 x64**용이며 터미널이 필요 없습니다.
+
+1. [최신 릴리스](https://github.com/ersinkoc/phonebox/releases/latest)를 열고 **Assets**에서 `PhoneBox-<version>-win-x64-setup.exe` 파일을 다운로드합니다.
+2. 파일을 실행합니다. 관리자 권한은 필요 없습니다. 마지막 화면에서 **Start PhoneBox now**를 선택된 상태로 둡니다.
+3. 시계 옆의 PhoneBox 아이콘을 두 번 클릭해 설정을 엽니다(기본 주소: <http://127.0.0.1:8765>).
+
+> **Windows에서 경고가 표시될 수 있습니다.** 설치 프로그램에 아직 서명이 없어 SmartScreen이 경고할 수 있습니다. 이 저장소의 릴리스 페이지에서 다운로드했다면 **추가 정보 → 실행**(*More info → Run anyway*)을 선택하세요. Smart App Control이 차단하면 이 선택지가 없습니다. 보호 기능을 켜 둔 채 [설치 경고](SETUP.md#quick-start)를 확인하세요.
+
+설치 프로그램에는 **USB** 연결에 필요한 adb가 들어 있지 않습니다. 터미널에서 `winget install Google.PlatformTools` 명령을 실행하거나, adb 설치를 제안하는 아래 설치 스크립트를 사용하세요. **Wi-Fi**는 adb 없이 작동합니다.
+
+설치 프로그램은 휴대전화 앱도 설치하지 않습니다. 휴대전화를 USB로 연결한 상태에서 설정의 **일반 → 핸드폰 앱 설치** 버튼을 누르세요.
+
+#### 설치 스크립트
+
+Windows 10/11 x64 또는 Windows 11 ARM64에서는 PowerShell에서 다음 명령을 실행합니다.
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -70,6 +89,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 설치 스크립트는 릴리스 체크섬을 확인하고 설정 페이지를 엽니다. USB로 휴대전화 앱을 설치할 수도 있습니다. 설정과 페어링을 유지하면서 업데이트하거나 복구하려면 스크립트를 다시 실행하세요.
+
+> **공식 다운로드만 사용하세요:** PhoneBox는 무료이며 이 저장소의 [릴리스 페이지](https://github.com/ersinkoc/phonebox/releases)에서만 배포됩니다. 다른 웹사이트는 없습니다. 모방 사이트가 변조된 "PhoneBox" 파일을 제공한 적이 있습니다. 다른 곳에서 받은 에이전트를 실행했다면 [SECURITY.md](../SECURITY.md#official-downloads)를 읽어 보세요.
 
 ### 2. 휴대폰 연결
 

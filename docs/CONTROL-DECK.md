@@ -12,7 +12,7 @@ This document tracks implementation and evidence; a catalog entry or demo is not
 | Music | Player selection, transport, seek, shuffle/repeat, playlists, queue/favorites, soundboard, sleep timer | Implemented; Spotify PKCE, disconnect, rate-limit and URI tests pass; actual Spotify account connection remains user setup |
 | Application controls | Running application dock, keys, macros, window layouts, desktops, projects/folders, snippets, presentations | Implemented with computer-configured bindings; foreground/window/presentation actions need the corresponding running application |
 | Display / system | Brightness, display profiles, power plans, work/focus profiles, lock/display off, sleep/hibernate/restart/shutdown | Implemented; destructive power actions require opt-in and a single-use hold nonce; power and display mutations not executed during active work |
-| OBS | Input mixer, scenes, source visibility, recording/streaming, replay buffer, transitions, virtual camera | Implemented; WebSocket fixture verifies native protocol requests and resource validation; browser mute interaction passes |
+| OBS | Input mixer (optionally only the named sources, in the order given; empty shows all, and hiding one changes nothing in OBS), scenes, source visibility, recording/streaming, replay buffer, transitions, virtual camera | Implemented; WebSocket fixture verifies native protocol requests and resource validation; browser mute interaction passes |
 | Meetings | Meeting shortcuts, Discord shortcuts, microphone/camera indicators, meeting profiles/timers | Implemented; timer persistence browser test passes; app shortcuts require user-specific bindings |
 | Development / automation | Build/test tasks, dev servers, services, Docker, GitHub workflows, scripts, Home Assistant scenes | Implemented, reusing existing Docker/HA widgets; owned-process stop test preserves unrelated processes; workflow dispatch and service mutations require configured targets |
 | Advanced audio / protocols | Application routing, external mixer, MIDI, OSC, PC-audio listening on the phone | Implemented with explicit dependencies/opt-ins; MIDI/OSC encoding tested; external hardware, Voicemeeter and listening playback require separate live validation |
@@ -51,14 +51,32 @@ preview data and catalog entries do not replace those checks.
    several seconds; refresh the list after discovery finishes. Unsupported monitor brightness displays as unavailable.
    On Linux the displays come from KDE Plasma (6.2 or later): the same ones and levels as its own brightness slider,
    through PowerDevil's `org.kde.ScreenBrightness` and `busctl`. Other desktops list none for now.
+   **Follow the room's light** in the widget's options lets the phone's light sensor set the level, between a lowest and
+   a highest one. It is off by default and works while a page with the widget is on the screen. The light has to stay
+   different for 15 seconds, then the level moves in steps of at most 15 %, 10 seconds apart. A level you set yourself
+   stays until the light changes clearly. Turn it on for one phone only. A phone without a light sensor, a browser and
+   the iPhone app give no reading, and the widget says so.
 4. Add a template or individual widgets under **Pages**, enable needed control permissions, then Save. Template
    creation does not install external applications or create executable bindings automatically.
 
 In the Media remote widget options, turn on **Hide widget title** to make more room for the track and playback controls.
+With no source selected, the remote follows the session that is playing, and stays on it when it is paused. A manually selected source takes precedence while available. A pinned remote stays on its player.
+
+Turn on **Playback position** in Media remote to see progress for tracks with a known duration.
+Drag the slider or use the arrow keys to seek in five-second steps when the player allows it.
+Narrow widgets omit the times and very short widgets
+keep the playback buttons in place of the bar.
 
 Turn on **Show media sources** in the Media remote widget options to put a source picker in its header.
 It shares the standalone **Media sources** selection. Tapping a badge selects a player. Playback continues in its current state. The picker hides for a pinned player or when fewer than two players are available.
 The Control Deck lists only one current player on Linux and macOS, so the picker currently appears only on Windows.
+The picker uses the installed application's icon when Windows can match the source. Its initial stays visible
+while the icon loads or if no icon is available.
+
+Turn on **Show artwork (may go online)** in Media remote to put the selected player's cover beside the track.
+It is off by default. On Windows the player's thumbnail provider may go online when asked for a cover.
+On Linux and macOS the remote reuses the current player's artwork from Now playing.
+Small remotes and tracks without a cover keep the text and controls.
 
 Audio profiles capture endpoint volumes/mutes, per-application volumes/mutes and all Windows default-device roles.
 Application levels match active application names rather than temporary session IDs; closed applications are skipped.
@@ -79,6 +97,7 @@ refuses the mute is retried and closed to push-to-talk until the mute lands. The
 (Settings › OBS) but not the OBS widget's control option. A physical webcam is not touched: turning one off on
 Windows takes admin rights or disabling its driver. The phone shows what happened to each part, and says
 **Camera not turned off** when OBS is not connected or did not stop the virtual camera.
+With **Hold to activate** on (off by default), both act only after a short hold, so a stray tap mutes nothing.
 
 The music sleep timer fades matching application sessions over its final thirty seconds, pauses the selected player,
 then restores volume. A manual volume adjustment takes ownership away from the fade. Players without a matching
@@ -99,6 +118,7 @@ manifests on Windows, not playlist webpages.
 | Virtual mixer | Install/start Voicemeeter and set the path to its matching 64-bit Remote DLL | Measured Strip/Bus gain and toggle values; missing engine/DLL displays unavailable. Third-party binaries are not bundled. |
 | MIDI | Choose an actual output port ID | Wire-order channel message bytes, e.g. `B0 07 {value}`. Values 0–127. Note pads send note-off after 120 ms. SysEx is excluded. |
 | OSC | Configure host:port and address such as `/volume` | Sends the binding's whole-number value as one float argument using network byte order. UDP delivery is not an acknowledgment from the receiving device. |
+| Streamer.bot | In Streamer.bot, start **Servers/Clients › HTTP Server** (turn on Auto Start to keep it on). Add a control of the kind `streamerbot`, press **Load Streamer.bot actions** and choose one; enter the port in **Device / port / branch** if it is not 7474. Then turn on **Allow Streamer.bot actions from the phone** in the options of the pad that shows it (off by default) | Shown by Macro pad and Script pad. The computer PhoneBox runs on only (`127.0.0.1`), without arguments. The phone sends the control's own ID, never Streamer.bot's, and the agent runs it (from an audio profile too) only while a pad on an enabled page shows it with that option on. A control without a label of its own takes the action's name, which the phone then shows. Success means Streamer.bot took the request, not that the action worked. An audio profile with an action that no pad allows changes nothing and says so. In an audio profile, a request without an answer ends the profile there as failed, with what came before it applied; the action may have run, so applying the profile again can run it twice. Streamer.bot's HTTP server has no password, so any program on this computer can use it too. |
 | GitHub workflows | Install/sign in to `gh`; configure owner/repo, workflow filename and optional ref | Dispatch success means accepted by GitHub CLI, not a completed workflow. |
 | Services | Configure the actual Windows service name and start/stop/restart | Reads real service state; restart waits for stop/start state transitions. Permission failures are reported. |
 | Docker / Home Assistant | Configure their existing integrations and widget control permissions | Existing container and entity/scene controls remain available; no duplicate daemon or account is introduced. |
@@ -117,9 +137,14 @@ then the playlist, then the song) and a heart for liked songs. Turn them off wit
 
 ### Spotify library
 
-The Spotify library widget (off until you add it) shows your playlists and your liked songs. Tap a playlist to see its
-tracks and **Play playlist** to start it; tap a track to play it inside that playlist, so the rest of the playlist follows.
-A liked song plays with the liked songs after it on the same page.
+The Spotify library widget (off until you add it) shows your playlists and liked songs. Tapping a track or **Play playlist**
+keeps the existing Spotify playback behavior. Optionally turn on **Show Spotify web search** to add a search field that
+opens Spotify's web page on the computer. Search works with Spotify Free and does not require the Spotify API connection;
+playlist browsing still needs that connection. PhoneBox reports that it requested the web page, not that playback started.
+
+Playlist browsing still uses Spotify sign-in and the playlist scopes below. The **Spotify queue** widget uses Spotify's
+Web API playback state and controls, which Spotify restricts to Premium; use **Media remote** for the local desktop player
+when using a Free account.
 
 - Access: the widget needs three more Spotify scopes, `playlist-read-private`, `playlist-read-collaborative` and
   `user-library-read`. They are asked for only while a Spotify library widget is on an enabled page, so an account
@@ -128,12 +153,11 @@ A liked song plays with the liked songs after it on the same page.
 - What reaches the phone: an id, a name, the artist (or the playlist's owner) and a cover from `i.scdn.co`, 50 items a
   page, at most 250 playlists and 500 tracks in a list. The agent reuses a page for a minute and keeps it in memory for
   up to 15 minutes for the play check below (less if the cache fills up or the account changes); nothing is written to
-  disk.
+  disk. Spotify web search opens `open.spotify.com` in the computer's default browser.
 - Playing: the phone sends back only ids. The agent plays a playlist or track only if it handed it out in the last
   15 minutes, for the account connected now.
 - Since February 2026 Spotify lists the tracks only of playlists you own or collaborate on. Other playlists (such as the
   ones made by Spotify) open with a note and can still be played as a whole.
-- No search yet.
 
 ### Plex (Caldera Amp)
 
@@ -146,7 +170,7 @@ Plex control needs a Plex Companion player such as Caldera Amp on this computer.
 - The agent talks to the server you entered and to the player address. It does not use `plex.tv` and does not start any program.
 - PhoneBox reads and controls Plex only while an enabled page shows a Plex queue or Plex playlists widget, or while you use the Plex section of the settings page. Hide the page and it stops on the next poll. The settings page sends a request only when you press **Check Plex connection** or **Load Plex playlists**, or when you open a Plex playlists widget's options and no list is loaded yet. These requests use the settings you saved: with unsaved Plex fields the page asks you to save first.
 - Caldera Amp listens on all network interfaces and accepts Plex Companion commands without a token. That is Caldera's own behavior, not PhoneBox's: anyone on your local network can control it. PhoneBox opens no port and does not pass the player's address on.
-- The queue widget shows the current track and the next 30. Covers, the rating button and a generic music source are not part of this step.
+- The queue widget shows the current track, with previous, play / pause and next (**Player buttons**, on by default), and the next 30. A button your player says it can't take right now is greyed out. Covers, the rating button and a generic music source are not part of this step.
 
 Tasks and development servers use executable shortcut IDs. Only processes launched by that binding are stopped;
 output is bounded to the latest 64 KiB and readable only from desktop settings. Task timeout is thirty minutes;
@@ -224,6 +248,11 @@ The agent keeps uploads under `icons/outputs` in the settings folder and removes
 
 Listening is an explicit desktop opt-in and a user-started phone action. It streams default-output loopback PCM to the
 phone (on Linux, on PipeWire only, the default output through `pw-cat`, or its monitor through `parec` when `pw-cat` is not installed, cannot start or stops before it sends any sound, or the default output keeps changing while the agent looks it up; without `parec` the phone is then told that listening is unavailable (503); as 16-bit stereo; silence is not sent), stops when its widget leaves view, and allows at most two listeners. A Listen widget with **Keep playing on other pages** on (off by default) instead keeps playing while another page is shown — still stopping when the panel is hidden — and the panel shows a 🎧 sign while it plays: tap the sign or any Listen button to stop. The media (Now Playing) widget can carry the same button in its volume row with its **Listen to PC audio** option on (the agent then authorizes that widget by name only with the option on, and its own **Keep playing on other pages** option decides the same way). The agent streams only to a phone that shows a Listen to PC audio widget on an enabled page, and a slow phone gets the newest audio (old packets are dropped) rather than a growing delay. On Linux the opt-in is its own switch (`controls.linuxListening`, off by default), and KDE Plasma's tray shows the capture as microphone use. Enabling it does not reroute other apps.
+With **Start again by itself after an interruption** on (off by default, on both widgets) a stream that was playing and
+ended without you goes on when it can: after the network dropped, the computer or the agent restarted, the phone went from
+USB to Wi-Fi or back, or the computer's default output changed. The panel tries again after 1, 2, 5, 10 and then every 30
+seconds, at once when the computer is back, and shows that it waits; a tap on the button or the sign ends it. It never
+starts sound you did not start since the panel was opened, and it stops for good when the computer refuses it.
 On Windows, **Settings › Control Deck › Output to listen to** can pick another playback device, for example a virtual
 cable (VB-Cable's `CABLE Input`) that applications play into, so their sound reaches the phone without the PC's
 speakers. If the chosen output is not there when listening starts, nothing is sent: the agent does not fall back to

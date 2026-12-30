@@ -35,7 +35,8 @@
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Спробувати демонстрацію</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Звантажити</b></a>
+  <a href="#windows-installer"><b>Звантажити для Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Усі завантаження</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox показує автоматизацію, домашню сторінку та сторінки планувальника на трьох телефонах Android"></p>
@@ -57,7 +58,25 @@
 
 ### 1. Встановити агента стільниці
 
-У Windows 10/11 x64 виконайте цю команду в PowerShell.
+<a id="windows-installer"></a>
+
+#### Встановлювач для Windows
+
+Для **Windows 10/11 x64**, без термінала:
+
+1. Відкрийте [останній випуск](https://github.com/ersinkoc/phonebox/releases/latest) і в розділі **Assets** звантажте `PhoneBox-<version>-win-x64-setup.exe`.
+2. Запустіть його. Права адміністратора не потрібні. Наприкінці залиште позначку **Start PhoneBox now**.
+3. Двічі клацніть піктограму PhoneBox біля годинника, щоб відкрити налаштування (типово <http://127.0.0.1:8765>).
+
+> **Windows може показати попередження:** встановлювач ще не підписано, тому SmartScreen може попередити про нього. Якщо ви звантажили його зі сторінки випусків цього репозиторію, виберіть **Докладніше → Усе одно запустити** (*More info → Run anyway*). Якщо його блокує Smart App Control, такого вибору немає: не вимикайте захист і перегляньте [попередження щодо встановлення](SETUP.md#quick-start).
+
+Встановлювач не містить adb, потрібного для з'єднання через **USB**: виконайте `winget install Google.PlatformTools` у терміналі або скористайтеся сценарієм встановлення нижче, який запропонує його встановити. **Wi-Fi** працює без adb.
+
+Застосунок на телефон встановлювач також не встановлює: під'єднавши телефон через USB, виберіть у налаштуваннях **Загальні → Встановити програму телефону**.
+
+#### Сценарій встановлення
+
+У Windows 10/11 x64 або Windows 11 ARM64 виконайте цю команду в PowerShell.
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -70,6 +89,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 Сценарій встановлення перевіряє контрольну суму випуску та відкриває налаштування. Він також може встановити застосунок на телефон через USB. Запустіть його ще раз для оновлення або відновлення зі збереженням налаштувань і сполучень.
+
+> **Лише офіційні завантаження:** PhoneBox безкоштовний і публікується лише на [сторінці випусків](https://github.com/ersinkoc/phonebox/releases) цього репозиторію. Іншого сайту він не має. Сайт-підробка пропонував змінений файл «PhoneBox». Якщо ви запускали агент з іншого джерела, прочитайте [SECURITY.md](../SECURITY.md#official-downloads).
 
 ### 2. З' єднати телефон
 

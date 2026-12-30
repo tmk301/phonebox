@@ -36,7 +36,8 @@ Windows, Linux ve macOS. Root, PhoneBox hesabı veya bulut hizmeti gerekmez.</p>
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Canlı demoyu dene</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>İndir</b></a> ·
+  <a href="#windows-installer"><b>Windows için indir</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Tüm indirmeler</b></a> ·
   <a href="#hızlı-başlangıç"><b>Hızlı başlangıç</b></a>
 </p>
 
@@ -51,7 +52,7 @@ Windows, Linux ve macOS. Root, PhoneBox hesabı veya bulut hizmeti gerekmez.</p>
 <p align="center"><img src="hero-0.6.png" width="900" alt="Otomasyon, ana sayfa ve planlayıcı sayfalarını gösteren üç telefonda PhoneBox"><br>
 <sub>Demo verileriyle örnek düzenler.</sub></p>
 
-PhoneBox, tam ekran bir **Android uygulamasını** küçük bir **masaüstü ajanıyla** eşleştirir. Tarayıcı tabanlı görsel düzenleyicide panelinizi oluşturun: **140+ widget**, **31 şablon**, çoklu sayfalar ve canlı önizleme. Birden fazla telefonu kendi düzenleriyle bağlayın veya tek bir telefonu eşleştirilmiş bilgisayarlar arasında değiştirin.
+PhoneBox, tam ekran bir **Android uygulamasını** küçük bir **masaüstü ajanıyla** eşleştirir. Tarayıcı tabanlı görsel düzenleyicide panelinizi oluşturun: **170+ widget**, **35+ şablon**, çoklu sayfalar ve canlı önizleme. Birden fazla telefonu kendi düzenleriyle bağlayın veya tek bir telefonu eşleştirilmiş bilgisayarlar arasında değiştirin.
 
 ## Neler yapabilirsiniz?
 
@@ -74,7 +75,25 @@ Model, zamanlama ve token ayrıntıları için bir yapay zekâ oturumuna dokunun
 
 ### 1. Masaüstü ajanını kurun
 
-**Windows 10/11 x64** — normal bir PowerShell penceresine yapıştırın:
+<a id="windows-installer"></a>
+
+#### Windows yükleyicisi
+
+**Windows 10/11 x64** için, terminal kullanmadan:
+
+1. [En son sürümü](https://github.com/ersinkoc/phonebox/releases/latest) açın ve **Assets** altından `PhoneBox-<version>-win-x64-setup.exe` dosyasını indirin.
+2. Dosyayı çalıştırın. Yönetici hakları gerekmez. Sonda **Start PhoneBox now** kutusunu işaretli bırakın.
+3. Ayarları açmak için saatin yanındaki PhoneBox simgesine çift tıklayın (varsayılan adres: <http://127.0.0.1:8765>).
+
+> **Windows bir uyarı gösterebilir:** yükleyici henüz imzalı değildir, bu yüzden SmartScreen uyarabilir. Dosyayı bu deponun sürümler sayfasından indirdiyseniz **Ek bilgi → Yine de çalıştır** (*More info → Run anyway*) seçeneğini kullanın. Smart App Control engellerse bu seçenek yoktur: korumayı açık tutun ve [kurulum uyarılarına](SETUP.md#quick-start) bakın.
+
+Yükleyici, **USB** bağlantısı için gereken adb'yi içermez: bir terminalde `winget install Google.PlatformTools` komutunu çalıştırın veya adb'yi kurmayı öneren aşağıdaki kurulum betiğini kullanın. **Wi-Fi** adb olmadan çalışır.
+
+Yükleyici telefon uygulamasını da yüklemez: telefon USB ile bağlıyken ayarlarda **Genel → Telefon uygulamasını yükle** seçeneğini kullanın.
+
+#### Kurulum betiği
+
+**Windows 10/11 x64 veya Windows 11 ARM64** — normal bir PowerShell penceresine yapıştırın:
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -92,6 +111,8 @@ Kurulum en son sürümü indirir, SHA-256 sağlama toplamını doğrular, eksik 
 
 Çalıştırmadan önce betikleri inceleyin: [Windows](../setup.ps1) · [Linux/macOS](../setup.sh).
 [Kurulum kılavuzu](SETUP.md) seçenekleri, bağımlılıkları, kurulum yollarını, sorun gidermeyi ve kaldırmayı kapsar.
+
+> **Yalnızca resmî indirmeler:** PhoneBox ücretsizdir ve yalnızca bu deponun [sürümler sayfasında](https://github.com/ersinkoc/phonebox/releases) yayımlanır. Başka bir web sitesi yoktur. Taklit bir site, değiştirilmiş bir "PhoneBox" indirmesi sundu. Başka bir yerden alınmış bir ajan çalıştırdıysanız [SECURITY.md](../SECURITY.md#official-downloads) dosyasını okuyun.
 
 ### 2. Telefonu bağlayın
 
@@ -125,7 +146,7 @@ Ekran görüntüleri demo verileri kullanır. [Şablon galerisi ve widget'lara g
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
-| Sürüm derlemeleri | x64 | x64 / ARM64, glibc | Apple Silicon / Intel |
+| Sürüm derlemeleri | x64 / ARM64 (Windows 11) | x64 / ARM64, glibc | Apple Silicon / Intel |
 | CPU, RAM, diskler, ağ, işlemler | ✓ | ✓ | ✓ |
 | GPU verisi | Windows sayaçları; `nvidia-smi` ile NVIDIA; LibreHardwareMonitor ile ek sensörler | NVIDIA / AMD; Intel saat hızı | macOS tarafından sunulduğunda Apple Silicon |
 | Medya | Sistem medya oturumları | `playerctl` | `nowplaying-cli`; Spotify / Music yedeği |

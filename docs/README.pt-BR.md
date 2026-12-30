@@ -35,7 +35,8 @@ Estatísticas do PC, sessões de programação com IA, música e controles por t
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Experimente a demonstração ao vivo</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Baixar</b></a>
+  <a href="#windows-installer"><b>Baixar para Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Todos os downloads</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox mostrando as páginas de automação, home e planner em três telefones Android"></p>
@@ -57,7 +58,25 @@ Use um telefone Android 5.0 ou posterior (recomenda-se o Android 6 ou posterior)
 
 ### 1. Instalar o agente de desktop
 
-No Windows 10/11 x64, execute o comando abaixo no PowerShell.
+<a id="windows-installer"></a>
+
+#### Instalador para Windows
+
+Para **Windows 10/11 x64**, sem terminal:
+
+1. Abra a [versão mais recente](https://github.com/ersinkoc/phonebox/releases/latest) e, em **Assets**, baixe `PhoneBox-<version>-win-x64-setup.exe`.
+2. Execute-o. Não é preciso ter direitos de administrador. No final, deixe **Start PhoneBox now** marcado.
+3. Clique duas vezes no ícone do PhoneBox perto do relógio para abrir as configurações (por padrão, <http://127.0.0.1:8765>).
+
+> **O Windows pode mostrar um aviso:** o instalador ainda não é assinado, então o SmartScreen pode alertar você. Se você o baixou da página de versões deste repositório, escolha **Mais informações → Executar assim mesmo** (*More info → Run anyway*). Se o Smart App Control o bloquear, essa opção não existe: mantenha a proteção ativada e veja os [avisos de instalação](SETUP.md#quick-start).
+
+O instalador não inclui o adb, necessário para a conexão **USB**: execute `winget install Google.PlatformTools` em um terminal ou use o script de instalação abaixo, que oferece instalá-lo. O **Wi-Fi** funciona sem adb.
+
+O instalador também não instala o aplicativo no celular: com o celular conectado via USB, escolha **Geral → Instalar app no telefone** nas configurações.
+
+#### Script de instalação
+
+No Windows 10/11 x64 ou no Windows 11 ARM64, execute o comando abaixo no PowerShell.
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -70,6 +89,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 O instalador verifica a soma de verificação da versão e abre a página de configurações. Ele também pode instalar o aplicativo do celular via USB. Execute-o novamente para atualizar ou reparar a instalação, mantendo configurações e pareamentos.
+
+> **Somente downloads oficiais:** O PhoneBox é gratuito e só é publicado na [página de versões](https://github.com/ersinkoc/phonebox/releases) deste repositório. Ele não tem outro site. Um site imitador ofereceu um download modificado do "PhoneBox". Se você executou um agente de outra origem, consulte [SECURITY.md](../SECURITY.md#official-downloads).
 
 ### 2. Conecte o telefone
 

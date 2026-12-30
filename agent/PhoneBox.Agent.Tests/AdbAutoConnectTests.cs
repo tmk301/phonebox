@@ -206,6 +206,22 @@ public sealed class AdbAutoConnectTests : IDisposable
     }
 
     [Fact]
+    public async Task AnEmptySerialReadDisconnectsWithoutBlacklistingTheAddress()
+    {
+        var auto = Make();
+        auto.Remember(Hw, null, Home);
+        _phones[Home] = ""; // transient empty getprop (e.g. device offline right after connect)
+        await Round(auto);
+        Assert.Contains($"disconnect {Home}", _calls);
+        Assert.Equal(LinkState.Reconnecting, auto.StateOf(Hw));
+
+        _phones[Home] = Hw;
+        _now += AdbAutoConnect.MaxRetryMs;
+        await Round(auto);
+        Assert.Equal(LinkState.Connected, auto.StateOf(Hw));
+    }
+
+    [Fact]
     public async Task APhoneThatRefusesThisComputerIsAnAuthenticationFailureTriedOnlyRarely()
     {
         var auto = Make();
@@ -508,9 +524,9 @@ public sealed class AdbAutoConnectTests : IDisposable
     public void ReconnectingIsOptIn()
     {
         Assert.False(new AgentConfig().WifiAdb.AutoConnect);
-        foreach (var name in new[] { "config.default.json", "config.default.macos.json", "config.default.linux.json" })
+        foreach (var name in new[] { "windows", "macos", "linux" })
         {
-            using var stream = AppPaths.Resource(name)!;
+            using var stream = DefaultSettings.Open(name);
             using var doc = JsonDocument.Parse(stream, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             Assert.False(doc.RootElement.GetProperty("wifiAdb").GetProperty("autoConnect").GetBoolean());
         }

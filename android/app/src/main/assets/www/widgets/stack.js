@@ -1,10 +1,11 @@
-import { h, haptic, t, tp } from '../main.js';
+import { boxKind, h, haptic, t, tp } from '../main.js';
 import { W, widgetDef, isPluginType, typeClass } from '../registry.js';
 
 // Only a Custom HTML card with its own page code, or a plugin's card, can ask for attention: one that shows a web address
 // (the same test as widgets/pc.js) has no way to, so "only when it asks" would hide it for good. An imported page may carry
-// that mix.
-const canAsk = (type, options) => (String(type).trim() === 'html'
+// that mix. Now playing asks by itself while something plays, but only when it is marked so: its card always moving to the
+// front would stop the rotation of every stack that has one.
+const canAsk = (type, options) => String(type).trim() === 'media' || (String(type).trim() === 'html'
   && !(typeof options?.url === 'string' && /^https?:\/\/[^\s]+$/i.test(options.url.trim())))
   || isPluginType(String(type).trim());
 
@@ -99,7 +100,7 @@ W.stack = {
       itemEl.setAttribute('aria-hidden', String(i !== currentIndex));
       itemEl.inert = i !== currentIndex;
       const child = { item, inst: {}, needs: [], always: false, el: itemEl, asking: false };
-      const subBox = h('div', `w w-${typeClass(item.type)}${def?.bare ? ' bare' : ' card'}`);
+      const subBox = h('div', `w w-${typeClass(item.type)}${boxKind(def, item.options)}`);
       PhoneBoxAppearance.widget(subBox, ctx.appearance, ctx.w.appearance);
       // a shadow chosen in Appearance is the stack's frame, drawn on its own card: on the card inside it would draw a second
       // one (#2201). "false" stays, which the depth theme reads for the keys and rows inside
@@ -115,7 +116,7 @@ W.stack = {
         box: subBox,
         at: ctx.at,
         // a card asks to be shown while it has something to say, and lets go when it is done (#1491)
-        attention: (on) => setAttention(child, on === true),
+        attention: item.type === 'media' && !item.attentionOnly ? undefined : (on) => setAttention(child, on === true),
       };
 
       let inst = {};
@@ -327,15 +328,22 @@ W.stack = {
       if (!swiping) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
-      startT = Date.now();
+      startT = e.timeStamp; // when the finger did it, not when a busy page got to it
     }, { passive: true });
+
+    // With the pages below each other, a list in a card that has nothing to scroll would hand the same swipe to the pager
+    // (a scroller allows up and down again inside pan-x): the page stays, only the card changes.
+    wrap.addEventListener('touchmove', (e) => {
+      if (!swiping || !e.cancelable || !document.body.classList.contains('pages-vertical')) return;
+      if (Math.abs(e.touches[0].clientY - startY) > Math.abs(e.touches[0].clientX - startX)) e.preventDefault();
+    }, { passive: false });
 
     wrap.addEventListener('touchend', (e) => {
       if (!swiping || !e.changedTouches || e.changedTouches.length !== 1) return;
       swiping = false;
       const dx = e.changedTouches[0].clientX - startX;
       const dy = e.changedTouches[0].clientY - startY;
-      const dt = Date.now() - startT;
+      const dt = e.timeStamp - startT;
 
       if (dt < 600) {
         if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
@@ -370,9 +378,10 @@ W.stack = {
           try { child.inst.theme?.(); } catch (e) { console.warn(child.item.type, e); }
         }
       },
-      // a child that fills the screen (a Pet) keeps the stack updated whichever page is current (main.js: pinned)
-      pinned() {
-        return children.some((child) => { try { return child.inst?.pinned?.() === true; } catch (_) { return false; } });
+      // a child that fills the screen (a Pet) keeps the stack updated whichever page is current (main.js: pinned),
+      // but only with the data that child needs: its other cards are hidden, and nothing is read for them
+      pinned(kind) {
+        return children.some((child) => { try { return (!kind || child.needs.includes(kind)) && child.inst?.pinned?.() === true; } catch (_) { return false; } });
       },
       /**
        * Handles periodic tick and widget data updates for the stack and its children.

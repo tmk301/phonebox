@@ -36,7 +36,8 @@
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>在线演示</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>下载</b></a> ·
+  <a href="#windows-installer"><b>下载 Windows 版</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>所有下载</b></a> ·
   <a href="#快速开始"><b>快速开始</b></a>
 </p>
 
@@ -51,7 +52,7 @@
 <p align="center"><img src="hero-0.6.png" width="900" alt="三部手机上的 PhoneBox 示例"><br>
 <sub>使用演示数据的示例布局。</sub></p>
 
-PhoneBox 将全屏 **Android 应用**与轻量级**桌面代理**配对。通过浏览器可视化编辑器打造专属面板：**140+ 个小组件**、**31 个模板**、多页面以及实时预览。
+PhoneBox 将全屏 **Android 应用**与轻量级**桌面代理**配对。通过浏览器可视化编辑器打造专属面板：**170+ 个小组件**、**35+ 个模板**、多页面以及实时预览。
 
 ## 主要功能
 
@@ -67,7 +68,25 @@ PhoneBox 将全屏 **Android 应用**与轻量级**桌面代理**配对。通过
 
 ### 1. 安装桌面代理
 
-**Windows 10/11 x64**（PowerShell）：
+<a id="windows-installer"></a>
+
+#### Windows 安装程序
+
+适用于 **Windows 10/11 x64**，无需终端：
+
+1. 打开[最新版本](https://github.com/ersinkoc/phonebox/releases/latest)，在 **Assets** 下下载 `PhoneBox-<version>-win-x64-setup.exe`。
+2. 运行该文件，无需管理员权限。最后请保持勾选 **Start PhoneBox now**。
+3. 双击时钟旁的 PhoneBox 图标打开设置（默认地址为 <http://127.0.0.1:8765>）。
+
+> **Windows 可能会显示警告：** 安装程序尚未签名，因此 SmartScreen 可能会发出警告。如果是从本仓库的发布页面下载的，请选择**更多信息 → 仍要运行**（*More info → Run anyway*）。如果被 Smart App Control 阻止，则没有此选项：请保持该保护开启，并查看[安装警告](SETUP.md#quick-start)。
+
+安装程序不包含 **USB** 连接所需的 adb：请在终端中运行 `winget install Google.PlatformTools`，或使用下方的安装脚本，它会提示安装 adb。**Wi-Fi** 连接不需要 adb。
+
+安装程序也不会安装手机应用：通过 USB 连接手机后，请在设置中选择 **常规 → 安装手机应用**。
+
+#### 安装脚本
+
+**Windows 10/11 x64 或 Windows 11 ARM64**（PowerShell）：
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -80,6 +99,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 安装完成后会自动打开设置页面 <http://127.0.0.1:8765>。详见[安装指南](SETUP.md)。
+
+> **仅限官方下载：** PhoneBox 免费，且只在本仓库的[发布页面](https://github.com/ersinkoc/phonebox/releases)发布，没有其他网站。曾有仿冒网站提供被篡改的“PhoneBox”下载。如果您运行过从其他地方获取的代理程序，请阅读 [SECURITY.md](../SECURITY.md#official-downloads)。
 
 ### 2. 连接手机
 

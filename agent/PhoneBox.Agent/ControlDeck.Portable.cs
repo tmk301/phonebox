@@ -63,13 +63,24 @@ internal sealed class PortableDeckNative(
     public bool CanRouteApplications => pulse is not null && (pulse.HasAnswered || pulse.Read() is not null);
     public int? RouteApplication(string application, string deviceId, CancellationToken ct = default) =>
         pulse?.Route(application, deviceId, ct);
+    public int? RouteStreams(IReadOnlyCollection<(string Id, int Pid)> streams, string deviceId, CancellationToken ct = default) =>
+        pulse?.RouteStreams(streams, deviceId, ct);
     /// <summary>KDE Plasma's displays (PowerDevil's brightness service); none elsewhere.</summary>
     public IReadOnlyList<DeckMonitor> Monitors() => brightness?.List() ?? [];
     public bool Brightness(string id, int value) => brightness?.Set(id, value) ?? false;
     public IReadOnlyList<DeckItem> PowerPlans() => [];
     public Task<bool> PlatformAction(string kind, string target, string? argument, int value, CancellationToken ct) => Task.FromResult(false);
-    public Task<IReadOnlyList<DeckMedia>> Media(CancellationToken ct) => Task.FromResult<IReadOnlyList<DeckMedia>>(media.Snapshot() is { } m
-        ? [new("current", m.App, m.Title, m.Playing, m.PosMs, m.DurMs, m.CanSeek, false, false, false, "None")] : []);
+    public Task<IReadOnlyList<DeckMedia>> Media(CancellationToken ct) => PanelMedia(ct, false);
+    public Task<IReadOnlyList<DeckMedia>> PanelMedia(CancellationToken ct, bool artwork)
+    {
+        var (m, art) = media.SnapshotWithArtwork();
+        return Task.FromResult<IReadOnlyList<DeckMedia>>(m is null ? [] :
+        [new("current", m.App, m.Title, m.Playing, m.PosMs, m.DurMs, m.CanSeek, false, false, false, "None")
+        {
+            Cover = artwork && m.ArtId != 0 && art is not null
+                ? new(m.Artist, m.Album, _ => Task.FromResult<byte[]?>(art.Bytes), m.ArtId) : null
+        }]);
+    }
     public Task<bool> MediaAction(string id, string action, long value, CancellationToken ct) =>
         id != "current" ? Task.FromResult(false) : action == "pause" ? media.PauseAsync() : media.Control(action, value);
     public Task<bool> PauseCurrentMedia(CancellationToken ct) => media.PauseAsync();

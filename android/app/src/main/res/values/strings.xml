@@ -38,6 +38,8 @@
     <string name="bridge_send_too_large">Too long to send (the limit is 64 KiB)</string>
     <string name="bridge_notifications_switch">Show notifications on the Mac</string>
     <string name="bridge_notifications_help">Calls, messages and app notifications appear on the Mac with their text. Choose individual apps or turn on All apps. Turn on phone notifications in the Mac’s Phone bridge settings too.</string>
+    <string name="bridge_battery_switch">Share this phone’s battery</string>
+    <string name="bridge_battery_help">Send the level and charging status to the selected computer for its Device batteries widget, about every 15 minutes.</string>
     <string name="bridge_media_switch">Show the phone’s music in Now playing</string>
     <string name="bridge_media_help">The song playing on this phone appears in the Now playing widget when the computer plays nothing, and the widget’s buttons control it. It never leaves the phone. Needs notification access.</string>
     <string name="bridge_badges_switch">Show notification badges in the Apps widget</string>
@@ -69,6 +71,9 @@
          The result comes first: Android 12 and later show a text toast in two lines at most. -->
     <string name="safe_graphics_software">PhoneBox now draws the panel in software, which can be slower: it crashed again with the effects off, probably because of this phone\'s graphics driver. You can change this under Graphics in the page overview.</string>
     <string name="conn_direct_wifi_standby">Let the display sleep when the Wi-Fi agent stops answering</string>
+    <string name="conn_local_weather">Follow this phone for weather</string>
+    <string name="conn_local_weather_hint">While the panel is open, send approximate coordinates to Open-Meteo for forecasts. If location is unavailable, use the saved city.</string>
+    <string name="weather_here">Current location</string>
     <string name="bridge_players_title">Player order</string>
     <string name="bridge_players_help">Choose the order of the player icons shown in Now playing. You can also hold and drag an icon on the panel.</string>
     <string name="bridge_players_empty">No media players found on this phone.</string>

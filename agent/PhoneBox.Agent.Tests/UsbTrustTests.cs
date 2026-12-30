@@ -255,15 +255,26 @@ public sealed class UsbTrustTests : IDisposable
         Assert.True(trust.GraceOpen);
     }
 
+    [Fact]
+    public void AnInvalidSerialIsNeverTrustedDuringTheGraceWindow()
+    {
+        var store = Store("{\"trustedUsbSerials\":[]}");
+        var trust = Trust(store, () => 1_000);
+        var tooLong = new string('X', UsbTrust.MaxSerialLength + 1);
+        trust.StartGrace();
+        Assert.Equal(["GOOD"], trust.Filter(["GOOD", tooLong, "bad serial"], store.Get()));
+        Assert.Equal(["GOOD"], store.Get().TrustedUsbSerials);
+    }
+
     // ---------------------------------------------------------------- the defaults and the installer write the key
 
     [Theory]
-    [InlineData("config.default.json")]
-    [InlineData("config.default.macos.json")]
-    [InlineData("config.default.linux.json")]
+    [InlineData("windows")]
+    [InlineData("macos")]
+    [InlineData("linux")]
     public void EveryDefaultSettingsFileHasTheList(string resource)
     {
-        using var stream = typeof(AgentConfig).Assembly.GetManifestResourceStream(resource)!;
+        using var stream = DefaultSettings.Open(resource);
         var text = new StreamReader(stream).ReadToEnd();
         if (resource.Contains("linux")) text = LinuxDefaultShortcuts.Filter(text, _ => false);
         var list = Assert.IsType<JsonArray>(JsonNode.Parse(text, null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!["trustedUsbSerials"]);

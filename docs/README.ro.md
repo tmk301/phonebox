@@ -36,7 +36,8 @@ Windows, Linux și macOS. Fără root, fără cont PhoneBox și fără serviciu 
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Încearcă demo-ul interactiv</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Descarcă</b></a> ·
+  <a href="#windows-installer"><b>Descarcă pentru Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Toate descărcările</b></a> ·
   <a href="#pornire-rapidă"><b>Pornire rapidă</b></a>
 </p>
 
@@ -52,7 +53,7 @@ Windows, Linux și macOS. Fără root, fără cont PhoneBox și fără serviciu 
 <sub>Exemple de layout-uri cu date demo.</sub></p>
 
 PhoneBox combină o **aplicație Android** pe tot ecranul cu un mic **agent desktop**. Îți construiești panoul într-un
-editor vizual din browser: **peste 140 de widgeturi**, **31 de șabloane**, mai multe pagini și previzualizare în timp real. Conectează mai multe
+editor vizual din browser: **peste 170 de widgeturi**, **peste 35 de șabloane**, mai multe pagini și previzualizare în timp real. Conectează mai multe
 telefoane, fiecare cu propriul layout, sau comută un telefon între mai multe computere asociate.
 
 ## Ce poți face
@@ -82,6 +83,24 @@ să instalezi mediul de rulare.
 
 ### 1. Instalează agentul desktop
 
+<a id="windows-installer"></a>
+
+#### Program de instalare pentru Windows
+
+Pentru **Windows 10/11 x64**, fără terminal:
+
+1. Deschide [ultima versiune](https://github.com/ersinkoc/phonebox/releases/latest) și, la **Assets**, descarcă `PhoneBox-<version>-win-x64-setup.exe`.
+2. Rulează-l. Nu are nevoie de drepturi de administrator. La final, lasă bifat **Start PhoneBox now**.
+3. Dă dublu clic pe pictograma PhoneBox de lângă ceas pentru a deschide setările (implicit <http://127.0.0.1:8765>).
+
+> **Windows poate afișa un avertisment:** programul de instalare nu este încă semnat, așa că SmartScreen te poate avertiza. Dacă l-ai descărcat de pe pagina de versiuni a acestui depozit, alege **Mai multe informații → Se execută oricum** (*More info → Run anyway*). Dacă îl blochează Smart App Control, această opțiune nu există: păstrează protecția activată și vezi [avertismentele de instalare](SETUP.md#quick-start).
+
+Programul de instalare nu include adb, necesar pentru conexiunea **USB**: rulează `winget install Google.PlatformTools` într-un terminal sau folosește scriptul de instalare de mai jos, care se oferă să îl instaleze. Prin **Wi-Fi** nu ai nevoie de adb.
+
+Programul de instalare nu instalează nici aplicația pe telefon: cu telefonul conectat prin USB, alege **General → Instalează aplicația pe telefon** în setări.
+
+#### Script de instalare
+
 **Windows 10/11 x64 sau Windows 11 ARM64** — lipește într-o fereastră PowerShell obișnuită:
 
 ```powershell
@@ -104,6 +123,8 @@ Rulează din nou instalarea pentru a actualiza sau repara instalarea; setările 
 
 Citește scripturile înainte să le rulezi: [Windows](../setup.ps1) · [Linux/macOS](../setup.sh).
 [Ghidul de instalare](SETUP.md) acoperă opțiunile, dependențele, căile de instalare, depanarea și dezinstalarea.
+
+> **Doar descărcări oficiale:** PhoneBox este gratuit și se publică numai pe [pagina de versiuni](https://github.com/ersinkoc/phonebox/releases) a acestui depozit. Nu are alt site web. Un site imitator a oferit o descărcare „PhoneBox” modificată. Dacă ai rulat un agent din altă parte, citește [SECURITY.md](../SECURITY.md#official-downloads).
 
 ### 2. Conectează telefonul
 
@@ -217,7 +238,7 @@ Citește [detaliile de securitate](GUIDE.md#security--privacy). Pentru a raporta
 Agentul folosește **.NET 10**; aplicația Android folosește **Kotlin și un WebView** cu widgeturi în JavaScript simplu.
 Aplicația iOS opțională este SwiftUI + `WKWebView` și refolosește resursele panoului Android; vezi
 [ios/PhoneBox/README.md](../ios/PhoneBox/README.md).
-Pentru build-uri Android, instalează **JDK 17** și **Android SDK Platform 35** (SDK-ul cu care este compilată aplicația; aplicația
+Pentru build-uri Android, instalează **JDK 17** și **Android SDK Platform 36** (SDK-ul cu care este compilată aplicația; aplicația
 în sine rulează pe Android 5.0, API 21, și mai nou).
 Previzualizează panoul și editorul din sursă cu Python 3, folosind date simulate:
 

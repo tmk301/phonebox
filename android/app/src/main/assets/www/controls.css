@@ -10,7 +10,7 @@
 }
 .deck-mic-mute-only .deck-mic-mute-toggle[aria-pressed=false] { color: var(--ok); }
 .deck-mic-mute-only .deck-mic-mute-toggle[aria-pressed=true] { color: var(--err); background: transparent; }
-.deck-mic-mute-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.deck-mic-mute-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }.deck-mic-mute-toggle.pb-focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .deck-mic-mute-icon { display: flex; }
 .deck-mic-mute-icon svg { width: clamp(18px, 32cqmin, 42px); height: clamp(18px, 32cqmin, 42px); }
 .deck-mic-mute-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -71,7 +71,7 @@ html.beat-3 .radio-eq i:nth-child(1),html.beat-2 .radio-eq i:nth-child(2),html.b
 
 /* Trackpad */
 .deck-trackpad{flex:1;display:flex;flex-direction:row;position:relative;background:#ffffff08;border:1px solid #ffffff14;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none;cursor:crosshair;overflow:hidden;min-height:0}
-.deck-trackpad:active,.deck-trackpad:focus,.deck-trackpad:focus-visible{border-color:#ffffff14;outline:none;box-shadow:none}
+.deck-trackpad:active,.deck-trackpad:focus{border-color:#ffffff14;outline:none;box-shadow:none}.deck-trackpad:focus-visible{border-color:#ffffff14;outline:none;box-shadow:none}.deck-trackpad.pb-focus-visible{border-color:#ffffff14;outline:none;box-shadow:none}
 .deck-trackpad.has-scroll-left{flex-direction:row-reverse}
 .deck-trackpad-surface{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:0;min-width:0;touch-action:none;pointer-events:none}
 .deck-trackpad-hint{font-size:11.5px;color:var(--muted,#94a3b8);text-align:center;pointer-events:none;opacity:.8;padding:0 12px;line-height:1.4}
@@ -81,7 +81,7 @@ html.beat-3 .radio-eq i:nth-child(1),html.beat-2 .radio-eq i:nth-child(2),html.b
 .deck-trackpad-bar.is-scrolling{background:rgba(255,255,255,.08)}
 .deck-trackpad-bar-icon{font-size:13px;color:var(--muted,#94a3b8);opacity:.45;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px}
 .deck-channel-foot{flex-direction:column;justify-content:center}.deck-mute{width:38px;min-width:38px;padding:7px;display:inline-flex;align-items:center;justify-content:center}.deck-mute svg{width:20px;height:20px}
-.deck-mic-big{container-type:size}.deck-mic-big>.w-title{text-transform:uppercase}.deck-mic-big-list{overflow:hidden}.deck-mic-big-content{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;padding:2px}.deck-mic-big-controls{display:flex;align-items:stretch;justify-content:space-between;gap:6px;flex:1;min-height:0}.deck-mic-big-fader{display:flex;flex:0 0 22%;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:24px;min-height:0}.deck-mic-big-slider{writing-mode:vertical-lr;direction:rtl;flex:1;height:100%;min-height:0;width:32px;max-width:100%;touch-action:none}.deck-mic-big-fader .deck-value{font-size:clamp(12px,4cqw,20px);line-height:1}.deck-mic-big-no-value .deck-mic-big-fader .deck-value{display:none}.deck-mic-big-no-value .deck-mic-big-fader{flex-basis:30%}.deck-mic-big-value-left .deck-mic-big-fader{flex-direction:row;gap:4px}.deck-mic-big-value-left .deck-mic-big-fader .deck-value{order:-1;white-space:nowrap}.deck-mic-big-value-left .deck-mic-big-slider{flex:0 0 32px;height:100%;width:32px}.deck-mic-big .deck-mic-big-mute,.deck-mic-big .deck-mic-big-mute:active{display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border:1px solid #ffffff20;border-radius:22px;background:transparent}.deck-mic-big .deck-mic-big-mute[aria-pressed=true]{border-color:var(--accent,#60a5fa);background:transparent}.deck-mic-big .deck-mic-big-mute:focus-visible{outline:2px solid var(--accent,#60a5fa);outline-offset:2px}.deck-mic-big-mute svg{width:20px;height:20px;flex:none}.deck-mic-big-content>.deck-meter{flex:none}
+.deck-mic-big{container-type:size}.deck-mic-big>.w-title{text-transform:uppercase}.deck-mic-big-list{overflow:hidden}.deck-mic-big-content{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;padding:2px}.deck-mic-big-controls{display:flex;align-items:stretch;justify-content:space-between;gap:6px;flex:1;min-height:0}.deck-mic-big-fader{display:flex;flex:0 0 22%;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:24px;min-height:0}.deck-mic-big-slider{writing-mode:vertical-lr;direction:rtl;flex:1;height:100%;min-height:0;width:32px;max-width:100%;touch-action:none}.deck-mic-big-fader .deck-value{font-size:clamp(12px,4cqw,20px);line-height:1}.deck-mic-big-no-value .deck-mic-big-fader .deck-value{display:none}.deck-mic-big-no-value .deck-mic-big-fader{flex-basis:30%}.deck-mic-big-value-left .deck-mic-big-fader{flex-direction:row;gap:4px}.deck-mic-big-value-left .deck-mic-big-fader .deck-value{order:-1;white-space:nowrap}.deck-mic-big-value-left .deck-mic-big-slider{flex:0 0 32px;height:100%;width:32px}.deck-mic-big .deck-mic-big-mute,.deck-mic-big .deck-mic-big-mute:active{display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border:1px solid #ffffff20;border-radius:22px;background:transparent}.deck-mic-big .deck-mic-big-mute[aria-pressed=true]{border-color:var(--accent,#60a5fa);background:transparent}.deck-mic-big .deck-mic-big-mute:focus-visible{outline:2px solid var(--accent,#60a5fa);outline-offset:2px}.deck-mic-big .deck-mic-big-mute.pb-focus-visible{outline:2px solid var(--accent,#60a5fa);outline-offset:2px}.deck-mic-big-mute svg{width:20px;height:20px;flex:none}.deck-mic-big-content>.deck-meter{flex:none}
 .control-deck .deck-mic-big-fader{min-width:32px}.control-deck input.deck-mic-big-slider{width:32px;min-width:32px;max-width:none;align-self:center;direction:rtl}.deck-mic-big-value-left .deck-mic-big-slider{flex:0 0 32px}
 input.deck-mic-big-slider::-webkit-slider-runnable-track{width:8px}input.deck-mic-big-slider::-webkit-slider-thumb{width:16px;height:16px;margin:0 0 0 -5px}
 input.deck-mic-big-slider::-moz-range-track{width:8px}input.deck-mic-big-slider::-moz-range-thumb{width:16px;height:16px;margin-left:-5px}
@@ -91,8 +91,8 @@ input.deck-mic-big-slider::-moz-range-track{width:8px}input.deck-mic-big-slider:
 .deck-output-icon > span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .deck-chooser-vertical .deck-output-icon { flex-direction: row; gap: 8px; flex: none; }
 @container (max-height: 126px) {
-  .deck-chooser-vertical:has(.deck-output-icon) { gap: 4px; }
-  .deck-chooser-vertical:has(.deck-output-icon) .deck-button { min-height: 28px; padding: 3px 6px; font-size: 13px; }
+  .deck-chooser-vertical.deck-has-icons { gap: 4px; }
+  .deck-chooser-vertical.deck-has-icons .deck-button { min-height: 28px; padding: 3px 6px; font-size: 13px; }
   .deck-chooser-vertical .deck-output-icon > img, .deck-chooser-vertical .deck-output-icon > .ico { width: 20px; height: 20px; }
 }
 @container (max-width: 200px) {
@@ -105,25 +105,78 @@ input.deck-mic-big-slider::-moz-range-track{width:8px}input.deck-mic-big-slider:
 [dir="rtl"] .deck-vmeter .deck-meter-v{left:auto;right:8px}.deck-meter-v i{background:linear-gradient(0deg,#34d399 0 79%,#facc15 81% 94%,#fb7185 96%);clip-path:inset(100% 0 0 0)}.deck-meter-v b{position:absolute;left:-1px;right:-1px;height:2px;background:#f8fafc;bottom:0;transition:bottom .15s linear}.deck-muted .deck-meter-v b{opacity:.25}
 .deck-eq{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}.deck-eq-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.deck-eq-head .deck-caption{flex:1;min-width:0}.deck-eq-bands{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;flex:1;min-height:0}.deck-eq-band{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;min-width:0}.deck-eq-band .deck-slider,[dir="rtl"] .deck-eq-band input.deck-slider{writing-mode:vertical-lr;direction:rtl;flex:1;height:auto;min-height:60px;width:28px}.deck-eq-band .deck-value{font-size:10.5px;font-variant-numeric:tabular-nums}.deck-eq-hz{font-size:10.5px;opacity:.75}
 
+.deck-cover-row{display:flex;align-items:center;gap:12px;min-width:0;min-height:0;flex:1;overflow:hidden}
+.deck-cover-row>img{max-width:34%;max-height:100%;object-fit:contain;flex:none;border-radius:10px}
+.deck-cover-text{min-width:0;flex:1}
+.deck-cover-text>.deck-caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
 /* The picker occupies the title row only while a source can be chosen. */
+.deck-inline-sources>.deck-button>img{display:block;width:18px;height:18px;object-fit:contain;margin:auto;pointer-events:none}
 .deck-media-header{display:flex;flex:none;align-items:center;gap:4px;min-width:0}
 .deck-media-header>.w-title{min-width:0;text-overflow:ellipsis}
 .deck-inline-sources{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;flex:none;max-width:100%;margin-inline-start:auto}
 .deck-inline-sources>.deck-button{flex:none;min-width:36px;min-height:32px;padding:0 4px;font-size:12px;font-weight:700}
 .w-media-remote:has(>.deck-media-header){gap:3px}
+.w-media-remote.with-progress{gap:3px}
+.deck-progress:not([hidden]){display:flex;align-items:center;gap:10px;flex:none;direction:ltr}
+.deck-progress>.deck-slider{flex:1;width:0;margin:0;touch-action:none}
+.deck-progress>.deck-value{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+@container (max-height:135px){
+  .with-progress>.deck-caption{display:none}
+  .with-progress>.deck-toolbar>.deck-button{min-height:26px;padding-block-start:0;padding-block-end:0}
+  .with-progress>.deck-track{font-size:13px}
+}
+@container (max-width:180px){.deck-progress>.deck-value{display:none}}
+@container (max-height:95px){.with-progress>.deck-progress{display:none}}
+/* Slim strip layout: one row — transport, position, volume — no tile chrome, no title. */
+.remote-strip-mode{flex-direction:row;align-items:center;gap:8px;padding:4px 10px}
+/* The hardware's glass: the strip reads as the bar itself — dark glass with rounded ends, a thin
+   bezel and a faint sheen — in every theme, because the bar above the keys looks the same by
+   day and by night. */
+.remote-strip-mode{
+  background:linear-gradient(180deg,#333338 0%,#1a1a1e 46%,#26262b 100%);
+  border:1px solid #00000070;
+  border-radius:11px;
+  box-shadow:inset 0 1px 0 #ffffff1c, inset 0 -1px 0 #00000066, 0 1px 3px #00000055;
+  /* the bar above the keys keeps light controls on black glass in daylight as at night: the strip
+     pins its own ink and accent so a light theme's dark controls never land on the glass */
+  color:#e6e6ea;
+  --muted:#a7a7b0;
+  --accent:#60a5fa;
+}
+/* The themes paint the buttons and slider thumbs from --widget-control-default-rgb on the widget
+   box, which a light theme turns black — and the derived slider variables are substituted on that
+   box before any child can override them. The strip's own controls therefore carry literal light
+   ink, so the glass keeps its hardware read in every theme. */
+.remote-strip-mode .deck-button{color:#e6e6ea;--widget-control-default-rgb:235,235,240}
+.remote-strip-mode .deck-slider{
+  --widget-slider-thumb:rgba(235,235,240,1);
+  --widget-slider-fill:rgba(235,235,240,.32);
+  --widget-slider-track:rgba(235,235,240,.16);
+  --widget-slider-solid:rgb(235,235,240);
+}
+.remote-strip-mode>.deck-track,.remote-strip-mode>.deck-caption{display:none}
+.remote-strip-mode>.deck-toolbar{flex:none;gap:2px;order:0}
+.remote-strip-mode>.deck-toolbar>.deck-button{min-height:30px;padding:4px 6px;background:transparent;border-color:transparent}
+.remote-strip-mode.with-progress>.deck-progress{display:flex;flex:1;min-width:80px;order:1}
+.remote-strip-mode>.deck-slider{flex:none;width:96px;order:2}
+/* At the widths the widget allows, the strip gives up parts in order — volume, then the readout,
+   then the position slider — so transport always fits what the tile permits. */
+@container (max-width:340px){.remote-strip-mode>.deck-slider{display:none}}
+@container (max-width:280px){.remote-strip-mode>.deck-progress>.deck-value{display:none}}
+@container (max-width:230px){.remote-strip-mode .deck-progress:not([hidden]){display:none}}
 @container (max-width:150px){
   .deck-media-header>.w-title{display:none}
   .deck-inline-sources>.deck-button{min-width:30px;min-height:24px}
   .w-media-remote>.w-title{display:block;text-overflow:ellipsis}
   /* Match the picker row's compact spacing when the heading is shown on its own. */
-  .w-media-remote>.w-title:not([hidden])~:is(.deck-track,.deck-caption,.deck-toolbar){margin-block-start:-5px}
+  .w-media-remote>.w-title:not([hidden])~.deck-track,.w-media-remote>.w-title:not([hidden])~.deck-caption,.w-media-remote>.w-title:not([hidden])~.deck-toolbar{margin-block-start:-5px}
   .w-media-remote>.deck-track{font-size:13px;line-height:1.2}
   .w-media-remote>.deck-caption{font-size:10px;line-height:1.1}
   .w-media-remote>.deck-toolbar{gap:3px}
   .w-media-remote>.deck-toolbar>.deck-button{flex:1;min-width:0;min-height:26px;padding:0}
 }
 /* Spotify library (#1283) */
-.spl-tabs{display:flex;gap:6px;margin-bottom:6px;flex:none}.spl-tabs .deck-button{flex:1;min-height:34px;padding:5px 8px}.spl-back{gap:6px}.spl-arrow{font-size:22px;line-height:1;width:16px;flex:none}.control-deck .deck-button.spl-more{min-height:38px;flex:none}
+.spl-search{display:flex;gap:6px;margin-bottom:6px;flex:none}.spl-search-input{min-width:0;flex:1;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);padding:7px 9px;font:inherit}.spl-search-button{flex:none;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent,#fff);padding:7px 10px;font:inherit}.spl-tabs{display:flex;gap:6px;margin-bottom:6px;flex:none}.spl-tabs .deck-button{flex:1;min-height:34px;padding:5px 8px}.spl-back{gap:6px}.spl-arrow{font-size:22px;line-height:1;width:16px;flex:none}.control-deck .deck-button.spl-more{min-height:38px;flex:none}
 [dir="rtl"] .radio-carousel,[dir="rtl"] .deck-trackpad{direction:ltr}
 [dir="rtl"] .radio-carousel .radio-card,[dir="rtl"] .deck-trackpad-surface{direction:rtl}
 /* Phone queue (#1638): the track the phone plays now, in the accent colour; the button to the phone's music switch */
@@ -137,7 +190,7 @@ input.deck-mic-big-slider::-moz-range-track{width:8px}input.deck-mic-big-slider:
 body[data-theme="white"] .dev-on .dev-state{color:#047857}body[data-theme="white"] .dev-servers .dev-act.is-start{color:#047857;border-color:rgba(4,120,87,.4)}body[data-theme="white"] .dev-servers .dev-act.is-stop{color:#be123c;border-color:rgba(190,18,60,.4)}
 html[data-theme="neumorphism"] .dev-servers .dev-card,html[data-theme="neumorphism"] .dev-servers .dev-act{border-color:transparent}html[data-theme="neumorphism"] .dev-servers .dev-card.is-on{box-shadow:var(--neu-inset-sm)}
 .dev-servers .deck-button[aria-disabled="true"]{opacity:.4;cursor:default}
-.dev-servers .deck-button:focus-visible{outline:2px solid var(--accent,#fff);outline-offset:-3px}
+.dev-servers .deck-button:focus-visible{outline:2px solid var(--accent,#fff);outline-offset:-3px}.dev-servers .deck-button.pb-focus-visible{outline:2px solid var(--accent,#fff);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){.dev-busy .dev-dot{animation:none}}
 .deck-app-output-head{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;width:100%}
 .deck-app-output{min-width:0;max-width:50%;min-height:28px;padding:3px 5px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -163,3 +216,4 @@ html[data-theme="neumorphism"] .dev-servers .dev-card,html[data-theme="neumorphi
   .listen-body>.w-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .listen-volume>.ico{display:none}
 }
+

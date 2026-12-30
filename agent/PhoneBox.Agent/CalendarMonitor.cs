@@ -1,10 +1,34 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 
 namespace PhoneBox.Agent;
 
 public sealed record CalendarEvent(string Title, long Start, long End, bool AllDay, string? Location, string Calendar, string Color)
 {
+    /// <summary>
+    /// The event's own page when its ICS carries one (the holiday feeds do); it stays on this computer: the phone
+    /// sends the event's opaque <see cref="Id"/> back and the agent opens the address that names. Null for events
+    /// whose ICS has no URL (a personal Google export): the agent then refuses the open and says so.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Url { get; init; }
+
+    /// <summary>
+    /// An opaque id for this event (a hash of the feed, the start and the title): what the phone sends back when a
+    /// widget allows opening, and what the agent refuses once it is no longer in its list. Stable across refreshes,
+    /// so a tap between two renders opens the event that was under the finger.
+    /// </summary>
+    public string Id => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        Encoding.UTF8.GetBytes(Source + '\u0000' + Start + '\u0000' + Title + '\u0000' + AllDay)))[..16];
+
+    /// <summary>
+    /// True when a tap on this event can open its page on this computer: the event carries an http or https address
+    /// and a widget on an enabled page allows opening. The phone makes a row tappable on this, so a row without a
+    /// page is not tappable at all.
+    /// </summary>
+    public bool CanOpen { get; init; }
+
     /// <summary>
     /// Which feed the event came from, for telling events apart when two feeds share a name (or have none): a hash of
     /// the feed's address, so the address itself never shows. Internal, so it stays out of what the phone receives.
@@ -21,13 +45,14 @@ public sealed record CalendarSnapshot(IReadOnlyList<CalendarEvent> Events, long 
 /// Upcoming events from iCalendar (ICS) feeds — Google's "secret address in iCal format", Outlook's published
 /// calendar link, iCloud public calendars, any CalDAV server's export — and, on a Mac, from the calendars of this Mac's
 /// Calendar app ("mac-calendar:" addresses, read by <see cref="IMacCalendars"/>). Fetched every 10 minutes; the URLs stay on
-/// this computer (they are secrets), the phone only gets the events of the next two weeks.
+/// this computer (they are secrets), the phone gets events for two weeks by default, or up to a month when an Agenda requests it.
 /// Recurring events are expanded for the usual rules (daily / weekly / monthly / yearly, INTERVAL, COUNT, UNTIL,
-/// BYDAY, EXDATE, moved occurrences via RECURRENCE-ID).
+/// BYDAY, EXDATE, RDATE, moved occurrences via RECURRENCE-ID).
 /// </summary>
 public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor> log, IMacCalendars? mac = null) : BackgroundService
 {
-    private const int DaysAhead = 14;
+    private const int DefaultDaysAhead = 14;
+    private const int MaxDaysAhead = 31;
     /// <summary>
     /// More room than a news feed gets: Google's secret iCal address sends the calendar's whole history, not only the
     /// upcoming events (a busy calendar from 2018 passes 10 MB, #2244), while the cap still bounds a hostile or broken answer.
@@ -40,6 +65,7 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
     private const string Accept = "text/calendar, */*;q=0.1";
     private volatile CalendarSnapshot _snap = new([], 0, []);
     private string _sourcesKey = "";
+    private int _daysAhead;
 
     /// <summary>Test seam: the HTTP handler behind the fetches (the real ones refuse loopback, and private addresses except for local hosts).</summary>
     internal HttpMessageHandler? Handler { get; init; }
@@ -52,6 +78,41 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
         : _public ??= new HttpClient(Handler ?? FeedHttp.CreateHandler(allowPrivate: false), disposeHandler: Handler is null) { Timeout = Timeout.InfiniteTimeSpan };
 
     public CalendarSnapshot Snapshot() => _snap;
+
+    /// <summary>
+    /// What the phone gets: each event says whether a tap can open its page. Worked out for each request, not when the
+    /// feeds are read, so that switching a widget's option shows at once.
+    /// </summary>
+    public CalendarSnapshot ForPhone()
+    {
+        var snap = _snap;
+        return OpenAllowed() ? snap with { Events = snap.Events.Select(e => e with { CanOpen = HasWebAddress(e.Url) }).ToList() } : snap;
+    }
+
+    /// <summary>Opening an event's page starts the browser on this computer, like the feeds' "open".</summary>
+    internal Action<Uri> Opener { get; init; } = FeedMonitor.OpenInBrowser;
+
+    /// <summary>Whether a widget on an enabled page allows opening events on this computer (the widget's option).</summary>
+    public bool OpenAllowed() => config.Get().Widgets(enabledPagesOnly: true)
+        .Any(w => w.Type is "agenda" or "nextup" && w.Bool("open") == true);
+
+    /// <summary>Opens the event the phone names by its opaque id; an id that is no longer in the list is refused.</summary>
+    public string? Open(string id)
+    {
+        if (!OpenAllowed()) return "Opening events on the computer is off for this widget";
+        var events = Snapshot().Events;
+        if (string.IsNullOrEmpty(id) || events.FirstOrDefault(e => e.Id == id) is not { } ev) return "That event is no longer in the list";
+        if (!HasWebAddress(ev.Url)) return "That event has no web address of its own";
+        try { Opener(new Uri(ev.Url!)); }
+        catch (Exception ex) { log.LogWarning("calendar: could not open the event page: {Msg}", ex.Message); return "Could not open it on the computer"; }
+        log.LogInformation("calendar event opened from the phone");
+        return null;
+    }
+
+    /// <summary>True when the address is an absolute http or https one: what an event's own page can be.</summary>
+    internal static bool HasWebAddress(string? url) =>
+        url is { } u && Uri.TryCreate(u, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     public override void Dispose()
     {
@@ -96,28 +157,47 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
         var wakes = Wake.Count;
         while (!ct.IsCancellationRequested)
         {
-            var sources = config.Get().Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList();
+            var cfg = config.Get();
+            var sources = cfg.Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList();
+            var daysAhead = RequestedDaysAhead(cfg);
             var key = string.Join("|", sources.Select(s => s.Url + s.Name + s.Color));
-            // every 10 minutes, right after the calendars change, and on /api/refresh
-            if (key != _sourcesKey || DateTime.UtcNow >= next || Wake.Count != wakes)
+            // every 10 minutes, right after the calendars or the requested window change, and on /api/refresh
+            if (key != _sourcesKey || daysAhead != _daysAhead || DateTime.UtcNow >= next || Wake.Count != wakes)
             {
                 _sourcesKey = key;
+                _daysAhead = daysAhead;
                 wakes = Wake.Count;
-                await Refresh(sources, ct);
+                await RefreshWindow(sources, daysAhead, ct);
                 next = DateTime.UtcNow.AddMinutes(10);
             }
             await Wake.Delay(TimeSpan.FromSeconds(3), ct);
         }
     }
 
+    /// <summary>Keep the ordinary two-week window unless an enabled Agenda (including Smart Stack cards) asks for more.</summary>
+    internal static int RequestedDaysAhead(AgentConfig cfg)
+    {
+        var daysAhead = DefaultDaysAhead;
+        foreach (var widget in cfg.Widgets(enabledPagesOnly: true).Where(w => w.Type == "agenda"))
+        {
+            if (widget.Opt("days") is { ValueKind: JsonValueKind.Number } option && option.TryGetDouble(out var days) && double.IsFinite(days))
+                daysAhead = Math.Max(daysAhead, (int)Math.Ceiling(Math.Clamp(days, DefaultDaysAhead, MaxDaysAhead)));
+        }
+        return daysAhead;
+    }
+
     private readonly Dictionary<string, List<CalendarEvent>> _lastGood = [];
 
-    internal async Task Refresh(List<CalendarSource> sources, CancellationToken ct)
+    internal Task Refresh(List<CalendarSource> sources, CancellationToken ct) => RefreshWindow(sources, RequestedDaysAhead(config.Get()), ct);
+
+    private async Task RefreshWindow(List<CalendarSource> sources, int daysAhead, CancellationToken ct)
     {
         var events = new List<CalendarEvent>();
         var errors = new List<string>();
         var from = DateTime.UtcNow.Date.AddDays(-1);
-        var to = from.AddDays(DaysAhead + 1);
+        // A longer widget uses local days; allow a day at the far end for phones west of UTC.
+        // Keep the original UTC window for people who haven't chosen an extended Agenda.
+        var to = from.AddDays(daysAhead + (daysAhead > DefaultDaysAhead ? 2 : 1));
         // the calendars of this Mac are read together, in one run of the calendar reader
         var macSources = sources.Where(s => MacCalendarSource.IdOf(s.Url) is not null).ToList();
         MacCalendarEvents? macEvents = null;
@@ -172,7 +252,9 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
             }
         }
         foreach (var gone in _lastGood.Keys.Except(sources.Select(s => s.Url)).ToList()) _lastGood.Remove(gone);
-        _snap = new(events.OrderBy(e => e.Start).ThenBy(e => e.Title).ToList(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), errors);
+        // A failed feed can retain a previously longer window; don't send those extra events after the setting is reduced.
+        var toMs = new DateTimeOffset(to).ToUnixTimeMilliseconds();
+        _snap = new(events.Where(e => e.Start < toMs).OrderBy(e => e.Start).ThenBy(e => e.Title).ToList(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), errors);
         if (sources.Count > 0) log.LogInformation("calendars: {Count} events{Errors}", events.Count, errors.Count > 0 ? "; " + string.Join("; ", errors) : "");
     }
 
@@ -251,22 +333,25 @@ public static class Ics
     private sealed class Prop(string name, Dictionary<string, string> pars, string value)
     {
         public string Name = name; public Dictionary<string, string> Params = pars; public string Value = value;
+        /// <summary>The zone its TZID names; null without one, or when neither this computer nor the feed knows it.</summary>
+        public TimeZoneInfo? Zone;
     }
 
     public static IEnumerable<CalendarEvent> Parse(string text, DateTime fromUtc, DateTime toUtc) => Parse(text, fromUtc, toUtc, TimeZoneInfo.Local);
 
-    /// <param name="local">The zone of floating times and of TZIDs this computer does not know (the computer's own zone).</param>
+    /// <param name="local">The zone of floating times and of TZIDs that neither this computer nor the feed knows (the computer's own zone).</param>
     internal static IEnumerable<CalendarEvent> Parse(string text, DateTime fromUtc, DateTime toUtc, TimeZoneInfo local, CancellationToken ct = default)
     {
         var events = new List<List<Prop>>();
         List<Prop>? cur = null;
         var nestedDepth = 0;
+        var feedZones = new FeedZones();
         foreach (var line in Unfold(text))
         {
             ct.ThrowIfCancellationRequested();
             if (line.Equals("BEGIN:VEVENT", StringComparison.OrdinalIgnoreCase)) { cur = []; nestedDepth = 0; continue; }
             if (line.Equals("END:VEVENT", StringComparison.OrdinalIgnoreCase)) { if (cur is not null) events.Add(cur); cur = null; continue; }
-            if (cur is null) continue;
+            if (cur is null) { feedZones.Read(line); continue; }
             // VALARM can have its own DURATION and other event-like properties.
             if (line.StartsWith("BEGIN:", StringComparison.OrdinalIgnoreCase)) { nestedDepth++; continue; }
             if (line.StartsWith("END:", StringComparison.OrdinalIgnoreCase)) { nestedDepth = Math.Max(0, nestedDepth - 1); continue; }
@@ -274,15 +359,29 @@ public static class Ics
             var p = ParseLine(line);
             if (p is not null) cur.Add(p);
         }
+        // only now: a feed may define its zones after the events that use them
+        foreach (var e in events)
+        {
+            ct.ThrowIfCancellationRequested();
+            foreach (var p in e)
+                if (p.Params.TryGetValue("TZID", out var tz)) p.Zone = FindZone(tz) ?? feedZones.Find(tz);
+        }
 
         // moved or cancelled occurrences of recurring events: UID + original start
         var overrides = new HashSet<(string, long)>();
+        // without a TZID of its own, the original start is on the clock its series starts on
+        var seriesZones = new Dictionary<string, TimeZoneInfo?>();
+        foreach (var e in events.Where(e => e.All(p => p.Name != "RECURRENCE-ID")))
+            if (e.FirstOrDefault(p => p.Name == "UID")?.Value is { } id && e.FirstOrDefault(p => p.Name == "DTSTART") is var first)
+                seriesZones.TryAdd(id, first?.Value.Trim().EndsWith('Z') == true ? TimeZoneInfo.Utc : first?.Zone);
         foreach (var e in events)
         {
             ct.ThrowIfCancellationRequested();
             var rid = e.FirstOrDefault(p => p.Name == "RECURRENCE-ID");
             var uid = e.FirstOrDefault(p => p.Name == "UID")?.Value;
-            if (rid is not null && uid is not null && ToUtc(rid, out _, local) is { } r) overrides.Add((uid, r.Ticks));
+            if (rid is null || uid is null) continue;
+            if (!rid.Params.ContainsKey("TZID")) rid.Zone = seriesZones.GetValueOrDefault(uid);
+            if (ToUtc(rid, out _, local) is { } r) overrides.Add((uid, r.Ticks));
         }
 
         var result = new List<CalendarEvent>();
@@ -296,38 +395,58 @@ public static class Ics
             var remainingTicks = DateTime.MaxValue.Ticks - start.Ticks;
             var end = dtEnd is not null && ToUtc(dtEnd, out _, local) is { } en ? en
                 : e.FirstOrDefault(p => p.Name == "DURATION") is { } dur && TryDuration(dur.Value, out var d)
-                    && d.Ticks >= -start.Ticks && d.Ticks <= remainingTicks ? start + d
-                : allDay ? start.AddTicks(Math.Min(TimeSpan.TicksPerDay, remainingTicks)) : start;
+                    && d.Ticks >= -start.Ticks && d.Ticks <= remainingTicks ? start + d : start;
+            // An all-day event with no end, or one on the day it starts as some feeds write it, lasts that day.
+            if (allDay && end <= start) end = start.AddTicks(Math.Min(TimeSpan.TicksPerDay, remainingTicks));
             var length = end - start;
             var title = Unescape(e.FirstOrDefault(p => p.Name == "SUMMARY")?.Value ?? "(no title)");
             var location = e.FirstOrDefault(p => p.Name == "LOCATION")?.Value is { Length: > 0 } loc ? Unescape(loc) : null;
             var uid = e.FirstOrDefault(p => p.Name == "UID")?.Value ?? "";
+            var url = e.FirstOrDefault(p => p.Name == "URL")?.Value;
             var rrule = e.FirstOrDefault(p => p.Name == "RRULE")?.Value;
             var isOverride = e.Any(p => p.Name == "RECURRENCE-ID");
+            // dates added to the series one by one (RDATE), with or without a rule
+            var added = isOverride ? [] : e.Where(p => p.Name == "RDATE").ToList();
 
             IEnumerable<DateTime> starts = [start];
-            if (rrule is not null && !isOverride)
+            IEnumerable<(DateTime Start, TimeSpan Length)> extra = [];
+            if ((rrule is not null || added.Count > 0) && !isOverride)
             {
-                var exdates = new HashSet<long>(e.Where(p => p.Name == "EXDATE")
-                    .SelectMany(p => p.Value.Split(',').Select(v => ToUtc(new Prop("EXDATE", p.Params, v), out _, local)))
-                    .Where(x => x is not null).Select(x => x!.Value.Ticks));
-                // a local start (floating, or a TZID this computer does not know) keeps its wall-clock time in the
+                // a local start (floating, or a TZID nobody knows) keeps its wall-clock time in the
                 // computer's zone, like ToUtc reads it; only a UTC start ("...Z") repeats in UTC
-                var zone = dtStart.Value.Trim().EndsWith('Z') ? null
-                    : (dtStart.Params.TryGetValue("TZID", out var tz) ? FindZone(tz) : null) ?? local;
+                var zone = dtStart.Value.Trim().EndsWith('Z') ? null : dtStart.Zone ?? local;
+                var clock = zone ?? TimeZoneInfo.Utc; // of an added or left-out time that names no zone
+                var exdates = new HashSet<long>(e.Where(p => p.Name == "EXDATE")
+                    .SelectMany(p => p.Value.Split(',').Select(v => ToUtc(new Prop("EXDATE", p.Params, v) { Zone = p.Params.ContainsKey("TZID") ? p.Zone : clock }, out _, local)))
+                    .Where(x => x is not null).Select(x => x!.Value.Ticks));
+                bool Takes(DateTime s) => !exdates.Contains(s.Ticks) && !overrides.Contains((uid, s.Ticks));
+                extra = added.SelectMany(p => p.Value.Split(',').Select(v => AddedDate(v, p, clock, allDay, length, local)))
+                    .Where(x => x is not null).Select(x => x!.Value).Where(x => Takes(x.Start));
                 // Older occurrences may still overlap the window; fast-forward from their earliest possible start.
                 var earliestStart = fromUtc.AddTicks(-Math.Min(fromUtc.Ticks, Math.Max(0, length.Ticks)));
-                starts = Expand(start, rrule, zone, allDay, earliestStart, toUtc, local, ct)
-                    .Where(s => !exdates.Contains(s.Ticks) && !overrides.Contains((uid, s.Ticks)));
+                // the clock time of the series: a first start skipped by a clock change moves alone, not the later ones with it
+                var wall = allDay || zone is null ? start : DateTime.ParseExact(dtStart.Value.Trim(), "yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture);
+                starts = (rrule is null ? starts : Expand(start, wall, rrule, zone, allDay, earliestStart, toUtc, local, ct)).Where(Takes);
+            }
+            var listed = new HashSet<long>(); // an added date the rule gives too is one occurrence
+            void Add(DateTime s, TimeSpan lasts)
+            {
+                var f = s + lasts;
+                // noted even when it is over: the rule's own, longer occurrence must not take its place
+                if (!listed.Add(s.Ticks) || (f <= fromUtc && !(lasts == TimeSpan.Zero && s >= fromUtc))) return;
+                result.Add(new CalendarEvent(title, Ms(s), Ms(f), allDay, location, "", "") { Url = string.IsNullOrWhiteSpace(url) ? null : url });
+            }
+            foreach (var (s, lasts) in extra)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (s < toUtc && lasts.Ticks >= -s.Ticks && lasts.Ticks <= DateTime.MaxValue.Ticks - s.Ticks) Add(s, lasts);
             }
             try
             {
                 foreach (var s in starts)
                 {
-                    var f = s + length;
-                    if (f <= fromUtc && !(length == TimeSpan.Zero && s >= fromUtc)) continue;
                     if (s >= toUtc) break;
-                    result.Add(new CalendarEvent(title, Ms(s), Ms(f), allDay, location, "", ""));
+                    Add(s, length);
                 }
             }
             catch (ArgumentOutOfRangeException)
@@ -339,10 +458,25 @@ public static class Ics
         return result;
     }
 
+    /// <summary>
+    /// One value of an RDATE: a date or a time like the series' own start, or a period ("start/end" or "start/duration")
+    /// that lasts as long as it says. Null for one that can't be read, or a date in a series with a time of day.
+    /// </summary>
+    private static (DateTime Start, TimeSpan Length)? AddedDate(string value, Prop p, TimeZoneInfo seriesZone, bool allDay, TimeSpan length, TimeZoneInfo local)
+    {
+        var zone = p.Params.ContainsKey("TZID") ? p.Zone : seriesZone;
+        DateTime? Read(string v, out bool day) => ToUtc(new Prop(p.Name, p.Params, v) { Zone = zone }, out day, local);
+        var parts = value.Split('/', 2);
+        if (Read(parts[0], out var isDay) is not { } start || isDay != allDay) return null;
+        if (parts.Length == 1) return (start, length);
+        if (TryDuration(parts[1].Trim(), out var d)) return d < TimeSpan.Zero ? null : (start, d);
+        return Read(parts[1], out var endsOnDay) is { } end && endsOnDay == allDay && end >= start ? (start, end - start) : null;
+    }
+
     private static long Ms(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
 
     /// <summary>Occurrence starts (UTC) of a recurring event; wall-clock times stay put across DST changes.</summary>
-    private static IEnumerable<DateTime> Expand(DateTime firstUtc, string rrule, TimeZoneInfo? zone, bool allDay, DateTime fromUtc, DateTime toUtc, TimeZoneInfo localZone, CancellationToken ct)
+    private static IEnumerable<DateTime> Expand(DateTime firstUtc, DateTime local, string rrule, TimeZoneInfo? zone, bool allDay, DateTime fromUtc, DateTime toUtc, TimeZoneInfo localZone, CancellationToken ct)
     {
         var r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var part in rrule.Split(';'))
@@ -358,7 +492,15 @@ public static class Ics
         var freq = r.GetValueOrDefault("FREQ", "").ToUpperInvariant();
         var interval = int.TryParse(r.GetValueOrDefault("INTERVAL"), out var iv) && iv > 0 ? iv : 1;
         var count = int.TryParse(r.GetValueOrDefault("COUNT"), out var c) ? c : int.MaxValue;
-        DateTime? until = r.TryGetValue("UNTIL", out var u) && ToUtc(new Prop("UNTIL", [], u), out _, localZone) is { } ut ? ut : null;
+        // UNTIL can be a plain date on an event with a time of day (Google Calendar writes some): that day is the last one, on the event's own clock
+        var untilIsDate = false;
+        DateTime? until = null;
+        if (r.TryGetValue("UNTIL", out var u))
+        {
+            // without a Z it is a time on the event's own clock, not on this computer's; of an all-day event only its date counts
+            var dateOnly = allDay && !u.TrimEnd().EndsWith('Z');
+            until = ToUtc(new Prop("UNTIL", dateOnly ? new() { ["VALUE"] = "DATE" } : [], u) { Zone = zone }, out untilIsDate, localZone);
+        }
         // each list holds a value once, and every value no period has becomes one that matches nothing (the 0th, the 54th
         // weekday): a rule listing them by the million would otherwise keep one period busy for hours, between two looks at
         // the cancellation token. They are not dropped, as an empty list means no filter and would repeat every day.
@@ -371,7 +513,6 @@ public static class Ics
             && !r.ContainsKey("BYWEEKNO") && !r.ContainsKey("BYYEARDAY");
 
         // work in the event's local wall-clock time
-        var local = allDay || zone is null ? firstUtc : TimeZoneInfo.ConvertTimeFromUtc(firstUtc, zone);
         DateTime ToUtcTime(DateTime l) => allDay || zone is null ? l : SafeToUtc(l, zone);
 
         // without COUNT, skip the periods long before the window (a daily stand-up that started years ago)
@@ -423,7 +564,7 @@ public static class Ics
                 any = true;
                 if (l < local) continue;
                 var utc = ToUtcTime(l);
-                if (until is not null && utc > until) yield break;
+                if (until is not null && (untilIsDate ? l.Date : utc) > until) yield break;
                 if (utc >= toUtc) yield break;
                 if (++emitted > count) yield break;
                 yield return utc;
@@ -515,14 +656,16 @@ public static class Ics
         var utc = v.EndsWith('Z');
         if (!DateTime.TryParseExact(v.TrimEnd('Z'), "yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) return null;
         if (utc) return DateTime.SpecifyKind(t, DateTimeKind.Utc);
-        var zone = p.Params.TryGetValue("TZID", out var tz) ? FindZone(tz) : null;
-        return SafeToUtc(t, zone ?? local ?? TimeZoneInfo.Local);
+        return SafeToUtc(t, p.Zone ?? local ?? TimeZoneInfo.Local);
     }
 
     private static DateTime SafeToUtc(DateTime local, TimeZoneInfo zone)
     {
         local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        if (zone.IsInvalidTime(local)) local = local.AddHours(1); // skipped by a DST change
+        // skipped by a DST change: read with the offset just before it, which moves it by the whole gap, also one longer than an hour
+        var before = local;
+        while (zone.IsInvalidTime(before)) before = before.AddMinutes(-15);
+        if (before != local) return DateTime.SpecifyKind(local - zone.GetUtcOffset(before), DateTimeKind.Utc);
         // iCalendar selects the earlier instant when the same wall-clock time occurs twice.
         if (zone.IsAmbiguousTime(local))
             return new DateTimeOffset(local, zone.GetAmbiguousTimeOffsets(local).Max()).UtcDateTime;
@@ -541,6 +684,90 @@ public static class Ics
             // "/mozilla.org/20050126_1/Europe/Tallinn" and similar prefixes are tried by their last two parts
             z = WindowsZones.Find(id) ?? WindowsZones.Find(string.Join('/', id.Split('/').TakeLast(2)));
             return Zones[id] = z;
+        }
+    }
+
+    /// <summary>
+    /// The time zones a feed defines itself (VTIMEZONE), for the TZIDs this computer does not know: Exchange
+    /// writes "Customized Time Zone" or "tzone://Microsoft/Utc" and puts the offsets only in there.
+    /// </summary>
+    private sealed class FeedZones
+    {
+        private readonly Dictionary<string, TimeZoneInfo> _zones = new(StringComparer.OrdinalIgnoreCase);
+        private List<List<Prop>>? _parts; // of the VTIMEZONE being read: its own lines, then those of each STANDARD and DAYLIGHT
+
+        public TimeZoneInfo? Find(string id) => _zones.GetValueOrDefault(id.Trim());
+
+        /// <summary>Takes the next line outside the events.</summary>
+        public void Read(string line)
+        {
+            if (line.Equals("BEGIN:VTIMEZONE", StringComparison.OrdinalIgnoreCase)) _parts = [];
+            if (_parts is null || ParseLine(line) is not { } p) return;
+            if (p.Name == "BEGIN") _parts.Add([p]);
+            else if (!line.Equals("END:VTIMEZONE", StringComparison.OrdinalIgnoreCase)) _parts[^1].Add(p);
+            else
+            {
+                var id = Unescape(Value(_parts[0], "TZID"));
+                if (Build(id, _parts[1..]) is { } zone) _zones[id] = zone;
+                _parts = null;
+            }
+        }
+
+        /// <summary>
+        /// One offset all year, or the newest yearly pair of changes ("the last Sunday of March"). Null for anything else:
+        /// its times are then read in the computer's zone, like those of a TZID the feed does not define.
+        /// </summary>
+        private static TimeZoneInfo? Build(string id, List<List<Prop>> parts)
+        {
+            var offsets = parts.Select(Offset).Distinct().ToList();
+            if (offsets.Count == 0 || offsets.Contains(null)) return null;
+            try
+            {
+                if (offsets.Count == 1) return TimeZoneInfo.CreateCustomTimeZone(id, offsets[0]!.Value, id, id);
+                var daylight = parts.Where(IsDaylight).MaxBy(Start);
+                var standard = parts.Where(p => !IsDaylight(p)).MaxBy(Start);
+                if (standard is null || daylight is null || Change(standard) is not { } toStandard || Change(daylight) is not { } toDaylight) return null;
+                // changes listed by date since then (Morocco's pause for Ramadan) don't fit in a yearly pair
+                var since = new[] { Value(standard, "DTSTART"), Value(daylight, "DTSTART") }.Min(StringComparer.Ordinal);
+                if (parts.SelectMany(p => p).Where(p => p.Name == "RDATE").SelectMany(p => p.Value.Split(','))
+                    .Any(d => string.CompareOrdinal(d.Trim(), since) > 0)) return null;
+                var offset = Offset(standard)!.Value;
+                // not in the years 1 and 9999: next to a change there, a time in UTC can be one no DateTime can hold
+                var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(new DateTime(2, 1, 1), new DateTime(9998, 12, 31),
+                    Offset(daylight)!.Value - offset, toDaylight, toStandard);
+                return TimeZoneInfo.CreateCustomTimeZone(id, offset, id, id, id, [rule]);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidTimeZoneException)
+            {
+                return null; // an offset or a rule no zone can have
+            }
+        }
+
+        private static bool IsDaylight(List<Prop> part) => part[0].Value.Trim().Equals("DAYLIGHT", StringComparison.OrdinalIgnoreCase);
+
+        private static string Value(List<Prop> part, string name) => part.FirstOrDefault(p => p.Name == name)?.Value.Trim() ?? "";
+
+        /// <summary>When a part took effect, on the clock before the change.</summary>
+        private static DateTime? Start(List<Prop> part) =>
+            DateTime.TryParseExact(Value(part, "DTSTART"), "yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : null;
+
+        /// <summary>TZOFFSETTO: "+0530", "-0800". One with seconds is read too, but no TimeZoneInfo can have it, so <see cref="Build"/> gives up.</summary>
+        private static TimeSpan? Offset(List<Prop> part)
+        {
+            var v = Value(part, "TZOFFSETTO");
+            return v.Length > 0 && v[0] is '+' or '-' && TimeSpan.TryParseExact(v[1..], ["hhmm", "hhmmss"], CultureInfo.InvariantCulture, out var t)
+                ? v[0] == '-' ? -t : t : null;
+        }
+
+        /// <summary>A part's yearly change, for a rule that still runs and names a month and its nth or last weekday.</summary>
+        private static TimeZoneInfo.TransitionTime? Change(List<Prop> part)
+        {
+            var rule = Value(part, "RRULE").ToUpperInvariant().Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Where(r => r != "INTERVAL=1" && !r.StartsWith("WKST=", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
+            if (rule is not [var byDay, var byMonth, "FREQ=YEARLY"] || !byDay.StartsWith("BYDAY=", StringComparison.Ordinal)
+                || !byMonth.StartsWith("BYMONTH=", StringComparison.Ordinal) || !int.TryParse(byMonth[8..], out var month)
+                || ParseDay(byDay[6..]) is not { Item1: -1 or (>= 1 and <= 4) } day || Start(part) is not { } start) return null;
+            return TimeZoneInfo.TransitionTime.CreateFloatingDateRule(DateTime.MinValue + start.TimeOfDay, month, day.Item1 == -1 ? 5 : day.Item1, day.Item2);
         }
     }
 

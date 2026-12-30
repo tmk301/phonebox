@@ -39,6 +39,8 @@
     <string name="bridge_send_unknown">Немає відповіді від Mac: можливо, текст дійшов. Перевірте на Mac, перш ніж надсилати знову.</string>
     <string name="bridge_notifications_switch">Показувати сповіщення на Mac</string>
     <string name="bridge_notifications_help">Виклики, повідомлення та сповіщення застосунків відображаються на Mac разом із текстом. Виберіть окремі застосунки або ввімкніть «Усі застосунки». Увімкніть сповіщення з телефона також у налаштуваннях мосту на Mac.</string>
+    <string name="bridge_battery_switch">Надсилати дані про батарею цього телефона</string>
+    <string name="bridge_battery_help">Приблизно кожні 15 хвилин надсилає рівень заряду та стан заряджання на вибраний комп’ютер для віджета «Батареї пристроїв».</string>
     <string name="bridge_media_switch">Показувати музику телефона в «Зараз грає»</string>
     <string name="bridge_media_help">Пісня, що грає на цьому телефоні, з’являється у віджеті «Зараз грає», коли комп’ютер нічого не відтворює, а кнопки віджета керують нею. Вона ніколи не залишає телефон. Потрібен доступ до сповіщень.</string>
     <string name="bridge_badges_switch">Показувати значки сповіщень у віджеті «Програми»</string>
@@ -65,4 +67,7 @@
     <string name="bridge_players_reset">Скинути порядок</string>
     <string name="bridge_players_up">Перемістити %1$s вище</string>
     <string name="bridge_players_down">Перемістити %1$s нижче</string>
+    <string name="conn_local_weather">Погода за місцем перебування телефону</string>
+    <string name="conn_local_weather_hint">Поки панель відкрита, приблизні координати надсилаються до Open-Meteo. Якщо їх немає, використовується збережене місто.</string>
+    <string name="weather_here">Поточне місцезнаходження</string>
 </resources>

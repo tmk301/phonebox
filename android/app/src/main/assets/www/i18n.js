@@ -38,7 +38,7 @@
     en: {
       's.phoneMic.title': 'Phone mic',
       's.phoneMic.enable': 'Use the phone\'s microphone as a computer microphone',
-      's.phoneMic.hint': 'The phone\'s mic plays into a virtual cable such as VB-CABLE; apps pick the cable\'s other end (CABLE Output) as their microphone. Set up checks for the cable, downloads scrcpy-server 5.0.1 from GitHub if it is missing, and turns the mic on. The phone must be on USB. More options: Advanced › JSON (phoneMic).',
+      's.phoneMic.hint': 'The phone\'s mic plays into a virtual cable such as VB-CABLE; apps pick the cable\'s other end (CABLE Output) as their microphone. Set up checks for the cable, downloads scrcpy-server 5.0.1 from GitHub if it is missing, and turns the mic on. The phone must be on USB. It needs Android 11 or later. More options: Advanced › JSON (phoneMic).',
       's.phoneMic.setup': 'Set up',
       's.phoneMic.settingUp': 'Setting up…',
       's.phoneMic.saveFirst': 'Save or revert your other changes first, then press Set up.',
@@ -445,6 +445,7 @@
       'w.checklist.save': 'Save',
       'w.checklist.cancel': 'Cancel',
       'w.checklist.done': 'Done',
+      'w.checklist.streak': 'Days in a row: {n}',
       'w.checklist.changed': 'The list was changed elsewhere',
       'w.checklist.failed': 'Could not save the change',
       'w.measuring': 'Measuring…',
@@ -627,6 +628,7 @@
       's.display.theme.graphite': 'Graphite',
       's.display.theme.white': 'White',
       's.display.eInk': 'E-ink screen',
+      's.display.eInkContrast': 'High contrast (White theme)',
       's.ap.widgetSettingsTab': 'Settings',
       's.ap.widgetAppearanceTab': 'Appearance',
       's.act.tab': 'Actions',
@@ -822,6 +824,7 @@
       's.opencode.hint': 'OpenCode permission prompts and agent questions reach the phone while its background service is running. Off until you turn it on here. Allow always saves the requested pattern for the project, so it arms only after a short countdown.',
       's.opencode.askOnPhone': 'Ask on the phone',
       's.opencode.sessions': 'Show OpenCode sessions',
+      's.opencode.chat': 'Let the phone send a prompt to an OpenCode session (off by default; the prompt rides a JSON body, about 16 KB)',
       's.opencode.countdown': 'Seconds before Allow always can be pressed (0 = at once)',
       's.opencode.watchWsl': 'Also watch OpenCode in WSL (stopped distros are never started for this)',
       's.approvals.cursor': 'Cursor',
@@ -879,6 +882,7 @@
 's.approvals.dshSessions': 'Show DSH sessions on the AI sessions widget',
 's.approvals.dshTitles': 'Show DSH session titles on the phone (DSH draws them from your first prompt)',
       's.approvals.dshHome': 'DSH home folder (empty = DSH_HOME, else ~/.dsh)',
+      's.approvals.dshConversation': 'Show the conversation on the phone (the session log holds your prompts and replies)',
       's.claude.timeout': 'Seconds to answer before the terminal takes over',
       's.quotas.title': 'AI quotas & CodexBar',
       's.quotas.codexLive': 'Read live Codex quotas with the Codex CLI',
@@ -1369,7 +1373,7 @@
       "s.display.widgetFill": "Widget arka plan dolgusu",
       's.phoneMic.title': 'Telefon mikrofonu',
       's.phoneMic.enable': 'Telefonun mikrofonunu bilgisayar mikrofonu olarak kullan',
-      's.phoneMic.hint': 'Telefonun mikrofon sesi VB-CABLE gibi sanal bir kabloya aktarılır; uygulamalar kablonun diğer ucunu (CABLE Output) mikrofon olarak seçer. Kur, kabloyu denetler, eksikse scrcpy-server 5.0.1\'i GitHub\'dan indirir ve mikrofonu açar. Telefon USB ile bağlı olmalı. Diğer seçenekler: Gelişmiş › JSON (phoneMic).',
+      's.phoneMic.hint': 'Telefonun mikrofon sesi VB-CABLE gibi sanal bir kabloya aktarılır; uygulamalar kablonun diğer ucunu (CABLE Output) mikrofon olarak seçer. Kur, kabloyu denetler, eksikse scrcpy-server 5.0.1\'i GitHub\'dan indirir ve mikrofonu açar. Telefon USB ile bağlı olmalı. Android 11 veya üstü gerekir. Diğer seçenekler: Gelişmiş › JSON (phoneMic).',
       's.phoneMic.setup': 'Kur',
       's.phoneMic.settingUp': 'Kuruluyor…',
       's.phoneMic.saveFirst': 'Önce diğer değişikliklerinizi kaydedin ya da geri alın, sonra Kur\'a basın.',
@@ -1970,6 +1974,7 @@
       's.approvals.dshSessions': 'DSH oturumlarını yapay zekâ oturumları bileşeninde göster',
       's.approvals.dshTitles': 'DSH oturum başlıklarını telefonda göster (DSH bunları ilk isteminizden üretir)',
       's.approvals.dshHome': 'DSH ana klasörü (boş = DSH_HOME, değilse ~/.dsh)',
+      's.approvals.dshConversation': 'Konuşmayı telefonda göster (oturum günlüğü istemlerinizi ve yanıtları saklar)',
       's.quotas.title': 'AI kotaları & CodexBar',
       's.quotas.codexLive': 'Codex CLI ile canlı Codex kotalarını oku',
       's.quotas.grokCli': 'Grok Build kotalarını Grok CLI ile oku',
@@ -2067,7 +2072,7 @@
       's.idx.nav': 'Einstellungen',
       's.phoneMic.title': 'Telefonmikrofon',
       's.phoneMic.enable': 'Das Mikrofon des Telefons als Computermikrofon verwenden',
-      's.phoneMic.hint': 'Das Mikrofon des Telefons wird in ein virtuelles Kabel wie VB-CABLE abgespielt; Apps wählen das andere Ende des Kabels (CABLE Output) als Mikrofon. Einrichten prüft das Kabel, lädt scrcpy-server 5.0.1 von GitHub, falls er fehlt, und schaltet das Mikrofon ein. Das Telefon muss per USB verbunden sein. Weitere Optionen: Erweitert › JSON (phoneMic).',
+      's.phoneMic.hint': 'Das Mikrofon des Telefons wird in ein virtuelles Kabel wie VB-CABLE abgespielt; Apps wählen das andere Ende des Kabels (CABLE Output) als Mikrofon. Einrichten prüft das Kabel, lädt scrcpy-server 5.0.1 von GitHub, falls er fehlt, und schaltet das Mikrofon ein. Das Telefon muss per USB verbunden sein. Android 11 oder neuer ist nötig. Weitere Optionen: Erweitert › JSON (phoneMic).',
       's.phoneMic.setup': 'Einrichten',
       's.phoneMic.settingUp': 'Wird eingerichtet…',
       's.phoneMic.saveFirst': 'Speichern oder verwerfen Sie zuerst Ihre anderen Änderungen und drücken Sie dann Einrichten.',
@@ -2612,6 +2617,7 @@
       's.opencode.hint': 'OpenCode-Berechtigungsanfragen und Agent-Fragen erreichen das Telefon, während der Hintergrunddienst läuft. Aus, bis Sie es hier einschalten. „Immer erlauben“ speichert das angefragte Muster für das Projekt, darum wird der Knopf erst nach kurzem Countdown freigeschaltet.',
       's.opencode.askOnPhone': 'Auf dem Telefon fragen',
       's.opencode.sessions': 'OpenCode-Sitzungen zeigen',
+      's.opencode.chat': 'Dem Telefon erlauben, eine Eingabe an eine OpenCode-Sitzung zu senden (standardmäßig aus; die Eingabe läuft als JSON-Body, etwa 16 KB)',
       's.opencode.shareSessionTitles': 'OpenCode-Sitzungstitel auf dem Telefon zeigen (OpenCode leitet sie aus dem Gespräch ab)',
       's.opencode.shareConversation': 'OpenCode-Gespräch auf dem Telefon zeigen (letzte Eingaben und Antworten des lokalen Dienstes)',
       's.opencode.watchWsl': 'OpenCode auch in WSL beobachten (gestoppte Distributionen werden dafür nie gestartet)',
@@ -2645,6 +2651,7 @@
       's.approvals.dshSessions': 'DSH-Sitzungen im KI-Sitzungen-Widget zeigen',
       's.approvals.dshTitles': 'DSH-Sitzungstitel auf dem Telefon zeigen (DSH leitet sie aus Ihrer ersten Eingabe ab)',
       's.approvals.dshHome': 'DSH-Hauptordner (leer = DSH_HOME, sonst ~/.dsh)',
+      's.approvals.dshConversation': 'Die Unterhaltung auf dem Telefon zeigen (das Sitzungsprotokoll enthält Ihre Eingaben und Antworten)',
       's.quotas.title': 'KI-Kontingente & CodexBar',
       's.quotas.codexLive': 'Live-Codex-Kontingente mit der Codex-CLI lesen',
       's.quotas.grokCli': 'Grok-Build-Kontingente mit der Grok-CLI lesen',
@@ -2742,7 +2749,7 @@
       's.idx.nav': 'Paramètres',
       's.phoneMic.title': 'Micro du téléphone',
       's.phoneMic.enable': 'Utiliser le micro du téléphone comme micro de l\'ordinateur',
-      's.phoneMic.hint': 'Le son du micro du téléphone est envoyé dans un câble virtuel comme VB-CABLE ; les applications choisissent l\'autre extrémité du câble (CABLE Output) comme micro. Configurer vérifie le câble, télécharge scrcpy-server 5.0.1 depuis GitHub s\'il manque et active le micro. Le téléphone doit être branché en USB. Autres options : Avancé › JSON (phoneMic).',
+      's.phoneMic.hint': 'Le son du micro du téléphone est envoyé dans un câble virtuel comme VB-CABLE ; les applications choisissent l\'autre extrémité du câble (CABLE Output) comme micro. Configurer vérifie le câble, télécharge scrcpy-server 5.0.1 depuis GitHub s\'il manque et active le micro. Le téléphone doit être branché en USB. Android 11 ou plus récent est nécessaire. Autres options : Avancé › JSON (phoneMic).',
       's.phoneMic.setup': 'Configurer',
       's.phoneMic.settingUp': 'Configuration…',
       's.phoneMic.saveFirst': 'Enregistrez ou annulez d\'abord vos autres modifications, puis appuyez sur Configurer.',
@@ -3287,6 +3294,7 @@
       's.opencode.hint': 'Les demandes d\'autorisation d\'OpenCode et les questions des agents arrivent sur le téléphone pendant que son service d\'arrière-plan tourne. Désactivé jusqu\'à ce que vous l\'activiez ici. « Toujours autoriser » enregistre le motif demandé pour le projet, aussi le bouton ne s\'arme qu\'après un court compte à rebours.',
       's.opencode.askOnPhone': 'Demander sur le téléphone',
       's.opencode.sessions': 'Afficher les sessions OpenCode',
+      's.opencode.chat': 'Permettre au téléphone d\'envoyer une invite à une session OpenCode (désactivé par défaut ; l\'invite voyage dans un corps JSON, environ 16 Ko)',
       's.opencode.shareSessionTitles': 'Afficher les titres de sessions OpenCode sur le téléphone (OpenCode les tire de la conversation)',
       's.opencode.shareConversation': 'Afficher la conversation OpenCode sur le téléphone (dernières demandes et réponses du service local)',
       's.opencode.watchWsl': 'Surveiller aussi OpenCode dans WSL (les distributions arrêtées ne sont jamais démarrées pour cela)',
@@ -3320,6 +3328,7 @@
       's.approvals.dshSessions': 'Afficher les sessions DSH dans le widget des sessions IA',
       's.approvals.dshTitles': 'Afficher les titres des sessions DSH sur le téléphone (DSH les tire de votre première demande)',
       's.approvals.dshHome': 'Dossier principal de DSH (vide = DSH_HOME, sinon ~/.dsh)',
+      's.approvals.dshConversation': 'Afficher la conversation sur le téléphone (le journal de session contient vos demandes et les réponses)',
       's.quotas.title': 'Quotas IA & CodexBar',
       's.quotas.codexLive': 'Lire les quotas Codex en direct avec la CLI Codex',
       's.quotas.grokCli': 'Lire les quotas Grok Build avec la CLI Grok',
@@ -3417,7 +3426,7 @@
       's.idx.nav': 'Ajustes',
       's.phoneMic.title': 'Micrófono del teléfono',
       's.phoneMic.enable': 'Usar el micrófono del teléfono como micrófono del ordenador',
-      's.phoneMic.hint': 'El micrófono del teléfono se reproduce en un cable virtual como VB-CABLE; las aplicaciones eligen el otro extremo del cable (CABLE Output) como micrófono. Configurar comprueba el cable, descarga scrcpy-server 5.0.1 de GitHub si falta y activa el micrófono. El teléfono debe estar conectado por USB. Más opciones: Avanzado › JSON (phoneMic).',
+      's.phoneMic.hint': 'El micrófono del teléfono se reproduce en un cable virtual como VB-CABLE; las aplicaciones eligen el otro extremo del cable (CABLE Output) como micrófono. Configurar comprueba el cable, descarga scrcpy-server 5.0.1 de GitHub si falta y activa el micrófono. El teléfono debe estar conectado por USB. Necesita Android 11 o posterior. Más opciones: Avanzado › JSON (phoneMic).',
       's.phoneMic.setup': 'Configurar',
       's.phoneMic.settingUp': 'Configurando…',
       's.phoneMic.saveFirst': 'Guarda o revierte primero tus otros cambios y luego pulsa Configurar.',
@@ -3962,6 +3971,7 @@
       's.opencode.hint': 'Las solicitudes de permiso de OpenCode y las preguntas de los agentes llegan al teléfono mientras su servicio en segundo plano esté en ejecución. Apagado hasta que lo actives aquí. Permitir siempre guarda el patrón solicitado para el proyecto, por eso el botón se activa tras una cuenta atrás corta.',
       's.opencode.askOnPhone': 'Preguntar en el teléfono',
       's.opencode.sessions': 'Mostrar las sesiones de OpenCode',
+      's.opencode.chat': 'Permitir que el teléfono envíe un prompt a una sesión de OpenCode (desactivado de serie; el prompt viaja en un cuerpo JSON, unos 16 KB)',
       's.opencode.shareSessionTitles': 'Mostrar los títulos de las sesiones de OpenCode en el teléfono (OpenCode los saca de la conversación)',
       's.opencode.shareConversation': 'Mostrar la conversación de OpenCode en el teléfono (últimas consultas y respuestas del servicio local)',
       's.opencode.watchWsl': 'Vigilar también OpenCode en WSL (las distribuciones apagadas nunca se inician para esto)',
@@ -3995,6 +4005,7 @@
       's.approvals.dshSessions': 'Mostrar las sesiones de DSH en el widget de sesiones de IA',
       's.approvals.dshTitles': 'Mostrar los títulos de las sesiones de DSH en el teléfono (DSH los crea a partir de tu primera petición)',
       's.approvals.dshHome': 'Carpeta principal de DSH (vacío = DSH_HOME, si no ~/.dsh)',
+      's.approvals.dshConversation': 'Mostrar la conversación en el teléfono (el registro de la sesión guarda tus peticiones y las respuestas)',
       's.quotas.title': 'Cuotas IA & CodexBar',
       's.quotas.codexLive': 'Leer cuotas de Codex en vivo con la CLI de Codex',
       's.quotas.grokCli': 'Leer cuotas de Grok Build con la CLI de Grok',
@@ -4092,7 +4103,7 @@
       's.idx.nav': 'Impostazioni',
       's.phoneMic.title': 'Microfono del telefono',
       's.phoneMic.enable': 'Usa il microfono del telefono come microfono del computer',
-      's.phoneMic.hint': 'Il microfono del telefono viene riprodotto in un cavo virtuale come VB-CABLE; le app scelgono l\'altra estremità del cavo (CABLE Output) come microfono. Configura controlla il cavo, scarica scrcpy-server 5.0.1 da GitHub se manca e attiva il microfono. Il telefono deve essere collegato via USB. Altre opzioni: Avanzate › JSON (phoneMic).',
+      's.phoneMic.hint': 'Il microfono del telefono viene riprodotto in un cavo virtuale come VB-CABLE; le app scelgono l\'altra estremità del cavo (CABLE Output) come microfono. Configura controlla il cavo, scarica scrcpy-server 5.0.1 da GitHub se manca e attiva il microfono. Il telefono deve essere collegato via USB. Serve Android 11 o successivo. Altre opzioni: Avanzate › JSON (phoneMic).',
       's.phoneMic.setup': 'Configura',
       's.phoneMic.settingUp': 'Configurazione…',
       's.phoneMic.saveFirst': 'Salva o annulla prima le altre modifiche, poi premi Configura.',
@@ -4637,6 +4648,7 @@
       's.opencode.hint': 'Le richieste di permesso di OpenCode e le domande degli agenti arrivano sul telefono mentre il servizio in background è in esecuzione. Spento finché non lo attivi qui. Consenti sempre salva il pattern richiesto per il progetto, per questo il pulsante si attiva solo dopo un breve countdown.',
       's.opencode.askOnPhone': 'Chiedi sul telefono',
       's.opencode.sessions': 'Mostra le sessioni OpenCode',
+      's.opencode.chat': 'Consenti al telefono di inviare un prompt a una sessione OpenCode (disattivata per difetto; il prompt viaggia in un corpo JSON, circa 16 KB)',
       's.opencode.shareSessionTitles': 'Mostra i titoli delle sessioni OpenCode sul telefono (OpenCode li ricava dalla conversazione)',
       's.opencode.shareConversation': 'Mostra la conversazione di OpenCode sul telefono (ultime richieste e risposte del servizio locale)',
       's.opencode.watchWsl': 'Controlla anche OpenCode in WSL (le distribuzioni fermate non vengono mai avviate per farlo)',
@@ -4670,6 +4682,7 @@
       's.approvals.dshSessions': 'Mostra le sessioni DSH nel widget delle sessioni IA',
       's.approvals.dshTitles': 'Mostra i titoli delle sessioni DSH sul telefono (DSH li ricava dalla tua prima richiesta)',
       's.approvals.dshHome': 'Cartella principale di DSH (vuoto = DSH_HOME, altrimenti ~/.dsh)',
+      's.approvals.dshConversation': 'Mostra la conversazione sul telefono (il registro della sessione contiene le tue richieste e le risposte)',
       's.quotas.title': 'Quote IA & CodexBar',
       's.quotas.codexLive': 'Leggi le quote Codex in tempo reale con la CLI Codex',
       's.quotas.grokCli': 'Leggi le quote Grok Build con la CLI Grok',
@@ -4767,7 +4780,7 @@
       's.idx.nav': 'Configurações',
       's.phoneMic.title': 'Microfone do telemóvel',
       's.phoneMic.enable': 'Usar o microfone do telemóvel como microfone do computador',
-      's.phoneMic.hint': 'O microfone do telemóvel é reproduzido num cabo virtual como o VB-CABLE; as aplicações escolhem a outra ponta do cabo (CABLE Output) como microfone. Configurar verifica o cabo, transfere o scrcpy-server 5.0.1 do GitHub se faltar e liga o microfone. O telemóvel tem de estar ligado por USB. Mais opções: Avançado › JSON (phoneMic).',
+      's.phoneMic.hint': 'O microfone do telemóvel é reproduzido num cabo virtual como o VB-CABLE; as aplicações escolhem a outra ponta do cabo (CABLE Output) como microfone. Configurar verifica o cabo, transfere o scrcpy-server 5.0.1 do GitHub se faltar e liga o microfone. O telemóvel tem de estar ligado por USB. Precisa do Android 11 ou posterior. Mais opções: Avançado › JSON (phoneMic).',
       's.phoneMic.setup': 'Configurar',
       's.phoneMic.settingUp': 'A configurar…',
       's.phoneMic.saveFirst': 'Guarde ou reverta primeiro as outras alterações e depois carregue em Configurar.',
@@ -5312,6 +5325,7 @@
       's.opencode.hint': 'Os pedidos de permissão do OpenCode e as perguntas dos agentes chegam ao telefone enquanto o serviço de fundo estiver a correr. Desligado até ser ativado aqui. Permitir sempre guarda o padrão pedido para o projeto, por isso o botão só fica ativo após uma contagem decrescente curta.',
       's.opencode.askOnPhone': 'Perguntar no telefone',
       's.opencode.sessions': 'Mostrar as sessões OpenCode',
+      's.opencode.chat': 'Permitir que o telefone envie um prompt a uma sessão do OpenCode (desativada por predefinição; o prompt viaja num corpo JSON, cerca de 16 KB)',
       's.opencode.shareSessionTitles': 'Mostrar os títulos das sessões OpenCode no telefone (o OpenCode tira-os da conversa)',
       's.opencode.shareConversation': 'Mostrar a conversa do OpenCode no telemóvel (últimos pedidos e respostas do serviço local)',
       's.opencode.watchWsl': 'Vigiar também o OpenCode em WSL (as distribuições paradas nunca são iniciadas para isso)',
@@ -5345,6 +5359,7 @@
       's.approvals.dshSessions': 'Mostrar sessões do DSH no widget de sessões de IA',
       's.approvals.dshTitles': 'Mostrar no telemóvel os títulos das sessões do DSH (o DSH cria-os a partir do seu primeiro pedido)',
       's.approvals.dshHome': 'Pasta inicial do DSH (vazio = DSH_HOME, senão ~/.dsh)',
+      's.approvals.dshConversation': 'Mostrar a conversa no telemóvel (o registo da sessão guarda os seus pedidos e as respostas)',
       's.quotas.title': 'Quotas IA & CodexBar',
       's.quotas.codexLive': 'Ler quotas Codex em tempo real com a CLI Codex',
       's.quotas.grokCli': 'Ler quotas Grok Build com a CLI Grok',
@@ -5431,7 +5446,7 @@
       's.idx.nav': 'Configurações',
       's.phoneMic.title': 'Microfone do celular',
       's.phoneMic.enable': 'Usar o microfone do celular como microfone do computador',
-      's.phoneMic.hint': 'O microfone do celular toca em um cabo virtual como o VB-CABLE; os apps escolhem a outra ponta do cabo (CABLE Output) como microfone. Configurar verifica o cabo, baixa o scrcpy-server 5.0.1 do GitHub se estiver faltando e liga o microfone. O celular precisa estar no USB. Mais opções: Avançado › JSON (phoneMic).',
+      's.phoneMic.hint': 'O microfone do celular toca em um cabo virtual como o VB-CABLE; os apps escolhem a outra ponta do cabo (CABLE Output) como microfone. Configurar verifica o cabo, baixa o scrcpy-server 5.0.1 do GitHub se estiver faltando e liga o microfone. O celular precisa estar no USB. Precisa do Android 11 ou mais recente. Mais opções: Avançado › JSON (phoneMic).',
       's.phoneMic.setup': 'Configurar',
       's.phoneMic.settingUp': 'Configurando…',
       's.phoneMic.saveFirst': 'Salve ou desfaça antes suas outras alterações e depois toque em Configurar.',
@@ -5948,6 +5963,7 @@
       's.opencode.hint': 'Os pedidos de permissão do OpenCode e as perguntas dos agentes chegam ao telefone enquanto o serviço de fundo estiver em execução. Fica desligado até ser ativado aqui. Permitir sempre guarda o padrão pedido para o projeto, por isso o botão só fica ativo após uma contagem decrescente curta.',
       's.opencode.askOnPhone': 'Perguntar no telefone',
       's.opencode.sessions': 'Mostrar as sessões do OpenCode',
+      's.opencode.chat': 'Permitir que o telefone envie um prompt para uma sessão do OpenCode (desativada por padrão; o prompt vai em um corpo JSON, cerca de 16 KB)',
       's.opencode.shareSessionTitles': 'Mostrar os títulos das sessões do OpenCode no telefone (o OpenCode tira-os da conversa)',
       's.opencode.shareConversation': 'Mostrar a conversa do OpenCode no celular (últimas solicitações e respostas do serviço local)',
       's.opencode.watchWsl': 'Vigiar também o OpenCode em WSL (as distribuições paradas nunca são iniciadas para isso)',
@@ -5983,6 +5999,7 @@
       's.approvals.dshSessions': 'Mostrar sessões do DSH no widget de sessões de IA',
       's.approvals.dshTitles': 'Mostrar no telefone os títulos das sessões do DSH (o DSH os cria a partir do seu primeiro pedido)',
       's.approvals.dshHome': 'Pasta inicial do DSH (vazio = DSH_HOME, senão ~/.dsh)',
+      's.approvals.dshConversation': 'Mostrar a conversa no telefone (o log da sessão guarda os seus pedidos e as respostas)',
       's.quotas.title': 'Cotas de IA & CodexBar',
       's.conn.title': 'Conexão do telefone',
       's.conn.phoneToUse': 'Telefone para usar',
@@ -6662,7 +6679,7 @@
       's.idx.nav': 'Instellingen',
       's.phoneMic.title': 'Telefoonmicrofoon',
       's.phoneMic.enable': 'De microfoon van de telefoon als computermicrofoon gebruiken',
-      's.phoneMic.hint': 'De microfoon van de telefoon speelt af in een virtuele kabel zoals VB-CABLE; apps kiezen het andere eind van de kabel (CABLE Output) als microfoon. Instellen controleert de kabel, downloadt scrcpy-server 5.0.1 van GitHub als die ontbreekt en zet de microfoon aan. De telefoon moet via USB verbonden zijn. Meer opties: Geavanceerd › JSON (phoneMic).',
+      's.phoneMic.hint': 'De microfoon van de telefoon speelt af in een virtuele kabel zoals VB-CABLE; apps kiezen het andere eind van de kabel (CABLE Output) als microfoon. Instellen controleert de kabel, downloadt scrcpy-server 5.0.1 van GitHub als die ontbreekt en zet de microfoon aan. De telefoon moet via USB verbonden zijn. Android 11 of nieuwer is nodig. Meer opties: Geavanceerd › JSON (phoneMic).',
       's.phoneMic.setup': 'Instellen',
       's.phoneMic.settingUp': 'Bezig met instellen…',
       's.phoneMic.saveFirst': 'Sla eerst je andere wijzigingen op of draai ze terug en druk dan op Instellen.',
@@ -7207,6 +7224,7 @@
       's.opencode.hint': 'OpenCode-machtigingsverzoeken en agentvragen bereiken de telefoon terwijl de achtergronddienst draait. Uit tot je het hier aanzet. Altijd toestaan slaat het gevraagde patroon voor het project op, daarom wordt de knop pas na een korte aftelling actief.',
       's.opencode.askOnPhone': 'Vraag op de telefoon',
       's.opencode.sessions': 'OpenCode-sessies tonen',
+      's.opencode.chat': 'Sta het telefoon toe om een prompt naar een OpenCode-sessie te sturen (standaard uit; de prompt gaat in een JSON-body, ongeveer 16 KB)',
       's.opencode.shareSessionTitles': 'OpenCode-sessietitels op de telefoon tonen (OpenCode haalt ze uit het gesprek)',
       's.opencode.shareConversation': 'OpenCode-gesprek op de telefoon tonen (recente vragen en antwoorden van de lokale service)',
       's.opencode.watchWsl': 'Ook OpenCode in WSL volgen (gestopte distro\'s worden hiervoor nooit gestart)',
@@ -7240,6 +7258,7 @@
       's.approvals.dshSessions': 'DSH-sessies tonen in de widget voor AI-sessies',
       's.approvals.dshTitles': 'DSH-sessietitels op de telefoon tonen (DSH maakt ze van je eerste opdracht)',
       's.approvals.dshHome': 'DSH-hoofdmap (leeg = DSH_HOME, anders ~/.dsh)',
+      's.approvals.dshConversation': 'Het gesprek op de telefoon tonen (het sessielog bevat je opdrachten en de antwoorden)',
       's.quotas.title': 'AI-quota & CodexBar',
       's.quotas.codexLive': 'Live Codex-quota lezen met de Codex-CLI',
       's.quotas.grokCli': 'Grok Build-quota lezen met de Grok-CLI',
@@ -7338,7 +7357,7 @@
       's.idx.nav': 'Ustawienia',
       's.phoneMic.title': 'Mikrofon telefonu',
       's.phoneMic.enable': 'Używaj mikrofonu telefonu jako mikrofonu komputera',
-      's.phoneMic.hint': 'Mikrofon telefonu jest odtwarzany do wirtualnego kabla, takiego jak VB-CABLE; aplikacje wybierają drugi koniec kabla (CABLE Output) jako mikrofon. Konfiguruj sprawdza kabel, pobiera scrcpy-server 5.0.1 z GitHuba, jeśli go brakuje, i włącza mikrofon. Telefon musi być podłączony przez USB. Więcej opcji: Zaawansowane › JSON (phoneMic).',
+      's.phoneMic.hint': 'Mikrofon telefonu jest odtwarzany do wirtualnego kabla, takiego jak VB-CABLE; aplikacje wybierają drugi koniec kabla (CABLE Output) jako mikrofon. Konfiguruj sprawdza kabel, pobiera scrcpy-server 5.0.1 z GitHuba, jeśli go brakuje, i włącza mikrofon. Telefon musi być podłączony przez USB. Potrzebny jest Android 11 lub nowszy. Więcej opcji: Zaawansowane › JSON (phoneMic).',
       's.phoneMic.setup': 'Konfiguruj',
       's.phoneMic.settingUp': 'Konfigurowanie…',
       's.phoneMic.saveFirst': 'Najpierw zapisz lub cofnij pozostałe zmiany, a potem naciśnij Konfiguruj.',
@@ -7883,6 +7902,7 @@
       's.opencode.hint': 'Prośby o uprawnienia OpenCode i pytania agentów docierają do telefonu, dopóki działa jego usługa w tle. Wyłączone, dopóki nie włączysz tego tutaj. Zawsze zezwalaj zapisuje żądany wzorzec dla projektu, dlatego przycisk odblokowuje się dopiero po krótkim odliczaniu.',
       's.opencode.askOnPhone': 'Pytaj na telefonie',
       's.opencode.sessions': 'Pokazuj sesje OpenCode',
+      's.opencode.chat': 'Pozwól telefonowi wysłać podpowiedź do sesji OpenCode (domyślnie wyłączone; podpowiedź jedzie ciałem JSON, około 16 KB)',
       's.opencode.shareSessionTitles': 'Pokazuj tytuły sesji OpenCode na telefonie (OpenCode tworzy je z rozmowy)',
       's.opencode.shareConversation': 'Pokazuj rozmowę OpenCode na telefonie (ostatnie pytania i odpowiedzi z lokalnej usługi)',
       's.opencode.watchWsl': 'Obserwuj także OpenCode w WSL (zatrzymane dystrybucje nie są dla tego uruchamiane)',
@@ -7916,6 +7936,7 @@
       's.approvals.dshSessions': 'Pokazuj sesje DSH w widżecie sesji AI',
       's.approvals.dshTitles': 'Pokazuj tytuły sesji DSH na telefonie (DSH tworzy je z twojego pierwszego polecenia)',
       's.approvals.dshHome': 'Folder główny DSH (puste = DSH_HOME, inaczej ~/.dsh)',
+      's.approvals.dshConversation': 'Pokazuj rozmowę na telefonie (dziennik sesji zawiera twoje polecenia i odpowiedzi)',
       's.quotas.title': 'Limity AI & CodexBar',
       's.quotas.codexLive': 'Odczytuj bieżące limity Codex przez CLI Codex',
       's.quotas.grokCli': 'Odczytuj limity Grok Build przez CLI Grok',
@@ -8003,7 +8024,7 @@
       's.idx.nav': 'Настройки',
       's.phoneMic.title': 'Микрофон телефона',
       's.phoneMic.enable': 'Использовать микрофон телефона как микрофон компьютера',
-      's.phoneMic.hint': 'Звук с микрофона телефона воспроизводится в виртуальный кабель, например VB-CABLE; приложения выбирают другой конец кабеля (CABLE Output) как микрофон. «Настроить» проверяет кабель, скачивает scrcpy-server 5.0.1 с GitHub, если его нет, и включает микрофон. Телефон должен быть подключён по USB. Другие параметры: Дополнительно › JSON (phoneMic).',
+      's.phoneMic.hint': 'Звук с микрофона телефона воспроизводится в виртуальный кабель, например VB-CABLE; приложения выбирают другой конец кабеля (CABLE Output) как микрофон. «Настроить» проверяет кабель, скачивает scrcpy-server 5.0.1 с GitHub, если его нет, и включает микрофон. Телефон должен быть подключён по USB. Нужен Android 11 или новее. Другие параметры: Дополнительно › JSON (phoneMic).',
       's.phoneMic.setup': 'Настроить',
       's.phoneMic.settingUp': 'Настройка…',
       's.phoneMic.saveFirst': 'Сначала сохраните или отмените другие изменения, затем нажмите «Настроить».',
@@ -8562,6 +8583,7 @@
       's.opencode.hint': 'Запросы разрешений и вопросы агента OpenCode приходят на телефон, пока работает его фоновая служба. Выключено, пока вы не включите здесь. «Разрешать всегда» сохраняет запрошенный шаблон для проекта, поэтому эта кнопка становится активной только после короткого отсчёта.',
       's.opencode.askOnPhone': 'Спрашивать на телефоне',
       's.opencode.sessions': 'Показывать сеансы OpenCode',
+      's.opencode.chat': 'Разрешить телефону отправлять запрос в сеанс OpenCode (по умолчанию выключено; запрос едет в JSON-теле, около 16 КБ)',
       's.opencode.shareSessionTitles': 'Показывать названия сеансов OpenCode на телефоне (OpenCode берёт их из переписки)',
       's.opencode.shareConversation': 'Показывать переписку OpenCode на телефоне (последние запросы и ответы локальной службы)',
       's.opencode.watchWsl': 'Следить и за OpenCode в WSL (остановленные дистрибутивы для этого не запускаются)',
@@ -8595,6 +8617,7 @@
       's.approvals.dshSessions': 'Показывать сеансы DSH в виджете сеансов ИИ',
       's.approvals.dshTitles': 'Показывать заголовки сеансов DSH на телефоне (DSH создаёт их из вашего первого запроса)',
       's.approvals.dshHome': 'Основная папка DSH (пусто = DSH_HOME, иначе ~/.dsh)',
+      's.approvals.dshConversation': 'Показывать разговор на телефоне (журнал сеанса хранит ваши запросы и ответы)',
       's.quotas.title': 'Квоты ИИ и CodexBar',
       's.quotas.codexLive': 'Получать актуальные квоты Codex через Codex CLI',
       's.quotas.grokCli': 'Получать квоты Grok Build через Grok CLI',
@@ -8693,7 +8716,7 @@
       's.idx.nav': 'Ρυθμίσεις',
       's.phoneMic.title': 'Μικρόφωνο τηλεφώνου',
       's.phoneMic.enable': 'Χρήση του μικροφώνου του τηλεφώνου ως μικρόφωνο του υπολογιστή',
-      's.phoneMic.hint': 'Το μικρόφωνο του τηλεφώνου αναπαράγεται σε ένα εικονικό καλώδιο όπως το VB-CABLE· οι εφαρμογές επιλέγουν την άλλη άκρη του καλωδίου (CABLE Output) ως μικρόφωνο. Η Ρύθμιση ελέγχει το καλώδιο, κατεβάζει το scrcpy-server 5.0.1 από το GitHub αν λείπει και ενεργοποιεί το μικρόφωνο. Το τηλέφωνο πρέπει να είναι συνδεδεμένο με USB. Περισσότερες επιλογές: Για προχωρημένους › JSON (phoneMic).',
+      's.phoneMic.hint': 'Το μικρόφωνο του τηλεφώνου αναπαράγεται σε ένα εικονικό καλώδιο όπως το VB-CABLE· οι εφαρμογές επιλέγουν την άλλη άκρη του καλωδίου (CABLE Output) ως μικρόφωνο. Η Ρύθμιση ελέγχει το καλώδιο, κατεβάζει το scrcpy-server 5.0.1 από το GitHub αν λείπει και ενεργοποιεί το μικρόφωνο. Το τηλέφωνο πρέπει να είναι συνδεδεμένο με USB. Χρειάζεται Android 11 ή νεότερο. Περισσότερες επιλογές: Για προχωρημένους › JSON (phoneMic).',
       's.phoneMic.setup': 'Ρύθμιση',
       's.phoneMic.settingUp': 'Γίνεται ρύθμιση…',
       's.phoneMic.saveFirst': 'Αποθηκεύστε ή αναιρέστε πρώτα τις άλλες αλλαγές σας και μετά πατήστε Ρύθμιση.',
@@ -9306,6 +9329,7 @@
       's.approvals.dshSessions': 'Εμφάνιση συνεδριών DSH στο widget συνεδριών AI',
       's.approvals.dshTitles': 'Εμφάνιση τίτλων συνεδριών DSH στο τηλέφωνο (το DSH τους φτιάχνει από το πρώτο σας αίτημα)',
       's.approvals.dshHome': 'Φάκελος αρχικού καταλόγου DSH (κενό = DSH_HOME, αλλιώς ~/.dsh)',
+      's.approvals.dshConversation': 'Εμφάνιση της συνομιλίας στο τηλέφωνο (το αρχείο συνεδρίας κρατά τα αιτήματα και τις απαντήσεις σας)',
       's.claude.timeout': 'Δευτερόλεπτα για να απαντήσεις πριν αναλάβει το τερματικό',
       's.quotas.title': 'Όρια AI & CodexBar',
       's.quotas.codexLive': 'Ανάγνωση ζωντανών ορίων Codex με το Codex CLI',
@@ -9857,6 +9881,7 @@
       's.opencode.hint': 'Τα αιτήματα άδειας του OpenCode και οι ερωτήσεις των agents φτάνουν στο τηλέφωνο ενώ τρέχει η υπηρεσία παρασκηνίου. Μένει ανενεργό μέχρι να το ενεργοποιήσετε εδώ. Το «Να επιτρέπεται πάντα» αποθηκεύει το ζητούμενο μοτίβο για το project, γι αυτό το κουμπί ενεργοποιείται μετά από λίγα δευτερόλεπτα.',
       's.opencode.askOnPhone': 'Ρώτα στο τηλέφωνο',
       's.opencode.sessions': 'Εμφάνιση συνεδριών OpenCode',
+      's.opencode.chat': 'Να επιτρέπεται στο τηλέφωνο να στέλνει ένα prompt σε μια συνεδρία OpenCode (ανενεργό από προεπιλογή; το prompt ταξιδεύει σε ένα JSON σώμα, περίπου 16 KB)',
       's.opencode.countdown': 'Δευτερόλεπτα πριν μπορεί να πατηθεί το «Να επιτρέπεται πάντα» (0 = αμέσως)',
       's.opencode.watchWsl': 'Παρακολούθηση και του OpenCode μέσα σε WSL (οι απενεργοποιημένες διανομές δεν εκκινούνται γι αυτό)',
       's.approvals.cursor': 'Cursor',
@@ -9903,7 +9928,7 @@
       's.idx.unset': 'Chưa đặt',
       's.phoneMic.title': 'Mic điện thoại',
       's.phoneMic.enable': 'Dùng micro của điện thoại làm micro cho máy tính',
-      's.phoneMic.hint': 'Tiếng từ mic điện thoại được phát vào một cáp ảo như VB-CABLE; các ứng dụng chọn đầu kia của cáp (CABLE Output) làm micro. Nút Cài đặt kiểm tra cáp ảo, tải scrcpy-server 5.0.1 từ GitHub nếu chưa có, rồi bật mic. Điện thoại phải cắm qua USB. Tùy chọn khác: Nâng cao › JSON (phoneMic).',
+      's.phoneMic.hint': 'Tiếng từ mic điện thoại được phát vào một cáp ảo như VB-CABLE; các ứng dụng chọn đầu kia của cáp (CABLE Output) làm micro. Nút Cài đặt kiểm tra cáp ảo, tải scrcpy-server 5.0.1 từ GitHub nếu chưa có, rồi bật mic. Điện thoại phải cắm qua USB. Cần Android 11 trở lên. Tùy chọn khác: Nâng cao › JSON (phoneMic).',
       's.phoneMic.setup': 'Cài đặt',
       's.phoneMic.settingUp': 'Đang cài đặt…',
       's.phoneMic.saveFirst': 'Hãy lưu hoặc hoàn tác các thay đổi khác trước, rồi bấm Cài đặt.',
@@ -10602,6 +10627,7 @@
       's.opencode.hint': 'Lời nhắc cấp quyền của OpenCode và các câu hỏi của agent hiển thị trên điện thoại khi dịch vụ nền của nó đang chạy. Tắt cho đến khi bạn bật tại đây. Luôn cho phép lưu mẫu được yêu cầu cho dự án, nên nút chỉ được bấm sau vài giây đếm ngược.',
       's.opencode.askOnPhone': 'Hỏi trên điện thoại',
       's.opencode.sessions': 'Hiện các phiên OpenCode',
+      's.opencode.chat': 'Cho phép điện thoại gửi một yêu cầu đến một phiên OpenCode (tắt mặc định; yêu cầu đi trong một thân JSON, khoảng 16 KB)',
       's.opencode.countdown': 'Số giây trước khi có thể bấm Luôn cho phép (0 = ngay)',
       's.opencode.watchWsl': 'Cũng theo dõi OpenCode trong WSL (không bao giờ khởi động distro đang tắt vì việc này)',
       's.approvals.cursor': 'Cursor',
@@ -10658,6 +10684,7 @@
       's.approvals.dshSessions': 'Hiện các phiên DSH trong widget phiên AI',
       's.approvals.dshTitles': 'Hiện tiêu đề phiên DSH trên điện thoại (DSH tạo chúng từ yêu cầu đầu tiên của bạn)',
       's.approvals.dshHome': 'Thư mục chính của DSH (trống = DSH_HOME, nếu không thì ~/.dsh)',
+      's.approvals.dshConversation': 'Hiện cuộc trò chuyện trên điện thoại (nhật ký phiên chứa yêu cầu và câu trả lời của bạn)',
       's.claude.timeout': 'Số giây để trả lời trước khi terminal tiếp quản',
       's.quotas.title': 'Hạn mức AI & CodexBar',
       's.quotas.codexLive': 'Đọc hạn mức Codex trực tiếp bằng Codex CLI',
@@ -11145,7 +11172,7 @@
       's.idx.nav': '设置',
       's.phoneMic.title': '手机麦克风',
       's.phoneMic.enable': '将手机的麦克风用作电脑麦克风',
-      's.phoneMic.hint': '手机麦克风的声音会播放到虚拟音频线(如 VB-CABLE)中;应用选择音频线的另一端(CABLE Output)作为麦克风。“设置”会检查音频线,如缺少则从 GitHub 下载 scrcpy-server 5.0.1,然后开启麦克风。手机须通过 USB 连接。更多选项:高级 › JSON(phoneMic)。',
+      's.phoneMic.hint': '手机麦克风的声音会播放到虚拟音频线(如 VB-CABLE)中;应用选择音频线的另一端(CABLE Output)作为麦克风。“设置”会检查音频线,如缺少则从 GitHub 下载 scrcpy-server 5.0.1,然后开启麦克风。手机须通过 USB 连接。需要 Android 11 或更高版本。更多选项:高级 › JSON(phoneMic)。',
       's.phoneMic.setup': '设置',
       's.phoneMic.settingUp': '正在设置…',
       's.phoneMic.saveFirst': '请先保存或撤销其他更改,然后再点“设置”。',
@@ -11690,6 +11717,7 @@
       's.opencode.hint': 'OpenCode 的权限请求和 agent 提问会在其后台服务运行时发送到手机。默认关闭，需在此开启后才会发送。“始终允许”会为项目保存所请求的模式，因此要等短暂倒计时后才能按下。',
       's.opencode.askOnPhone': '在手机上询问',
       's.opencode.sessions': '显示 OpenCode 会话',
+      's.opencode.chat': '允许手机向 OpenCode 会话发送提示（默认关闭；提示随 JSON 正文发送，约 16 KB）',
       's.opencode.shareSessionTitles': '在手机上显示 OpenCode 会话标题（OpenCode 从对话中生成标题）',
       's.opencode.shareConversation': '在手机上显示 OpenCode 对话（本地服务中的近期提示和回复）',
       's.opencode.watchWsl': '同时监视 WSL 中的 OpenCode（不会为此启动已停止的发行版）',
@@ -11722,6 +11750,7 @@
       's.approvals.dshSessions': '在 AI 会话小组件里显示 DSH 会话',
       's.approvals.dshTitles': '在手机上显示 DSH 会话标题（DSH 用你的第一句提示词生成）',
       's.approvals.dshHome': 'DSH 主目录（留空则用 DSH_HOME，再否则 ~/.dsh）',
+      's.approvals.dshConversation': '在手机上显示对话内容（会话日志里是你的提示词和回复）',
       's.approvals.dshTimeout': '手机等待多少秒后交回 DSH 自己的审批（电脑和手机会同时询问，谁先回答就以谁为准）',
       's.quotas.title': 'AI 配额 & CodexBar',
       's.quotas.codexLive': '通过 Codex CLI 读取实时 Codex 配额',
@@ -12406,7 +12435,7 @@
       'Entities': 'Οντότητες',
       'European air quality index and pollutants for the configured location.': 'Ο ευρωπαϊκός δείκτης ποιότητας αέρα και οι ρύποι στην τοποθεσία που έχεις ορίσει.',
       'Every (seconds)': 'Κάθε (δευτερόλεπτα)',
-      'Every application installed on the computer (macOS and Linux), with search; tap one to open it or bring it forward.': 'Όλες οι εφαρμογές του υπολογιστή (macOS, Linux), με αναζήτηση· πάτα μία για να ανοίξει ή να έρθει μπροστά.',
+      'Applications installed on the computer (Windows, macOS and Linux), with search; tap one to open it or bring it forward.': 'Όλες οι εφαρμογές του υπολογιστή (Windows, macOS, Linux), με αναζήτηση· πάτα μία για να ανοίξει ή να έρθει μπροστά.',
       'Exchange rates': 'Ισοτιμίες',
       'Exchange rates, crypto prices and Hacker News.': 'Ισοτιμίες, τιμές κρυπτονομισμάτων και Hacker News.',
       'External mixer': 'Εξωτερικό μίξερ',
@@ -13096,7 +13125,7 @@
       'Entities': 'Entity',
       'European air quality index and pollutants for the configured location.': 'Chỉ số chất lượng không khí châu Âu và các chất ô nhiễm ở vị trí đã cấu hình.',
       'Every (seconds)': 'Mỗi (giây)',
-      'Every application installed on the computer (macOS and Linux), with search; tap one to open it or bring it forward.': 'Mọi ứng dụng đã cài trên máy tính (macOS, Linux), có tìm kiếm; chạm một cái để mở hoặc đưa lên trước.',
+      'Applications installed on the computer (Windows, macOS and Linux), with search; tap one to open it or bring it forward.': 'Mọi ứng dụng đã cài trên máy tính (Windows, macOS, Linux), có tìm kiếm; chạm một cái để mở hoặc đưa lên trước.',
       'Exchange rates': 'Tỉ giá hối đoái',
       'Exchange rates, crypto prices and Hacker News.': 'Tỉ giá, giá crypto và Hacker News.',
       'External mixer': 'Mixer ngoài',
@@ -13781,7 +13810,7 @@
       'Entities': 'Entidades',
       'European air quality index and pollutants for the configured location.': 'Índice europeu de qualidade do ar e poluentes para o local configurado.',
       'Every (seconds)': 'A cada (segundos)',
-      'Every application installed on the computer (macOS and Linux), with search; tap one to open it or bring it forward.': 'Todo aplicativo instalado no computador (macOS, Linux), com busca; toque em um para abri-lo ou trazê-lo para frente.',
+      'Applications installed on the computer (Windows, macOS and Linux), with search; tap one to open it or bring it forward.': 'Todo aplicativo instalado no computador (Windows, macOS, Linux), com busca; toque em um para abri-lo ou trazê-lo para frente.',
       'Exchange rates': 'Taxas de câmbio',
       'Exchange rates, crypto prices and Hacker News.': 'Taxas de câmbio, preços de cripto e Hacker News.',
       'External mixer': 'Mixer externo',
@@ -14537,11 +14566,23 @@
       "No rate data": "沒有匯率資料",
     },
   };
-  for (const [lang, entries] of Object.entries(FX_CATALOG)) CATALOG[lang] = { ...CATALOG[lang], ...entries };
+  for (const [lang, entries] of Object.entries(FX_CATALOG)) CATALOG[lang] = Object.assign(CATALOG[lang] || {}, entries);
 
 
   const PANEL = {
     'pt-BR': {
+      'No notifications match': 'No notifications match',
+      'Nothing to send.': 'Nada para enviar.',
+      'That message is too long (about 16 KB at most).': 'A mensagem é longa demais (no máximo cerca de 16 KB).',
+      'That session id is not valid.': 'Esse id de sessão não é válido.',
+      'That OpenCode session is no longer listed.': 'Essa sessão do OpenCode não está mais listada.',
+      'That OpenCode session was not found.': 'Essa sessão do OpenCode não foi encontrada.',
+      'OpenCode answered with an error.': 'O OpenCode respondeu com um erro.',
+      'The prompt could not be sent.': 'O prompt não pôde ser enviado.',
+      'Message…': 'Mensagem…',
+      'Send': 'Enviar',
+      'Done': 'Feito',
+      'Chat failed': 'Bate-papo falhou',
       'Provider disabled or pair unavailable': 'Provedor desativado ou par indisponível',
       'No rate data': 'Não há dados de cotação',
       // Control Deck buttons, trackpad hint, moon phases and GPU chips
@@ -14717,7 +14758,7 @@
       'Opening apps needs an All apps widget saved on a page': 'Para abrir apps, salve um widget Todos os apps em alguma página',
       'The PC did not answer': 'O PC não respondeu',
       'Loading…': 'Carregando…',
-      'The apps list is available on macOS and Linux for now': 'Por enquanto, a lista de apps só existe no macOS e no Linux',
+      'The apps list is available on Windows, macOS and Linux': 'A lista de aplicativos está disponível no Windows, macOS e Linux',
       'Add a calendar in Settings › General': 'Adicione uma agenda em Configurações › Geral',
       'No events': 'Nenhum evento',
       'next {n} days': 'próximos {n} dias',
@@ -14861,6 +14902,7 @@
       'model': 'modelo',
       'The conversation is off. Turn it on in Settings › Claude Code › Show the conversation on the phone.': 'A conversa está desligada. Ative em Configurações › Claude Code › Mostrar a conversa no celular.',
       'The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.': 'A conversa está desligada. Ative em Configurações › Geral › OpenCode › Mostrar a conversa no celular.',
+      'The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.': 'A conversa está desligada. Ative Mostrar sessões do DSH e Mostrar a conversa no telefone em Configurações › Geral › DeepSeek Harness.',
       'No messages yet.': 'Nenhuma mensagem ainda.',
       'Could not read the conversation.': 'Não foi possível ler a conversa.',
       'Token totals are for this local session, not your account allowance.': 'Os totais de tokens são desta sessão local, não do limite da sua conta.',
@@ -14899,6 +14941,17 @@
       '{n} sessions': '{n} sesiuni',
     },
     vi: {
+      'Nothing to send.': 'Không có gì để gửi.',
+      'That message is too long (about 16 KB at most).': 'Tin nhắn đó quá dài (tối đa khoảng 16 KB).',
+      'That session id is not valid.': 'Id phiên đó không hợp lệ.',
+      'That OpenCode session is no longer listed.': 'Phiên OpenCode đó không còn được liệt kê.',
+      'That OpenCode session was not found.': 'Không tìm thấy phiên OpenCode đó.',
+      'OpenCode answered with an error.': 'OpenCode trả lời bằng một lỗi.',
+      'The prompt could not be sent.': 'Không gửi được yêu cầu.',
+      'Message…': 'Tin nhắn…',
+      'Send': 'Gửi',
+      'Done': 'Xong',
+      'Chat failed': 'Chat thất bại',
       'Provider disabled or pair unavailable': 'Nhà cung cấp đã bị tắt hoặc cặp tiền không khả dụng',
       'No rate data': 'Không có dữ liệu tỷ giá',
       'A microphone could not be muted; retrying': 'Không tắt tiếng được một micrô; đang thử lại',
@@ -15048,6 +15101,136 @@
       'unknown': 'không rõ',
       '{n}s ago': '{n} giây trước',
       '{n} sessions': '{n} phiên',
+    },
+    de: {
+      'Nothing to send.': 'Nichts zu senden.',
+      'That message is too long (about 16 KB at most).': 'Diese Nachricht ist zu lang (höchstens etwa 16 KB).',
+      'That session id is not valid.': 'Diese Sitzungs-ID ist nicht gültig.',
+      'That OpenCode session is no longer listed.': 'Diese OpenCode-Sitzung ist nicht mehr gelistet.',
+      'That OpenCode session was not found.': 'Diese OpenCode-Sitzung wurde nicht gefunden.',
+      'OpenCode answered with an error.': 'OpenCode antwortete mit einem Fehler.',
+      'The prompt could not be sent.': 'Die Eingabe konnte nicht gesendet werden.',
+      'Message…': 'Nachricht…',
+      'Send': 'Senden',
+      'Done': 'Fertig',
+      'Chat failed': 'Chat fehlgeschlagen',
+    },
+    fr: {
+      'Nothing to send.': 'Rien à envoyer.',
+      'That message is too long (about 16 KB at most).': 'Ce message est trop long (environ 16 Ko maximum).',
+      'That session id is not valid.': "Cet identifiant de session n'est pas valide.",
+      'That OpenCode session is no longer listed.': 'Cette session OpenCode n\'est plus listée.',
+      'That OpenCode session was not found.': 'Cette session OpenCode est introuvable.',
+      'OpenCode answered with an error.': 'OpenCode a répondu avec une erreur.',
+      'The prompt could not be sent.': "L'invite n'a pas pu être envoyée.",
+      'Message…': 'Message…',
+      'Send': 'Envoyer',
+      'Done': 'Terminé',
+      'Chat failed': 'Échec du chat',
+    },
+    es: {
+      'Nothing to send.': 'Nada que enviar.',
+      'That message is too long (about 16 KB at most).': 'Ese mensaje es demasiado largo (unos 16 KB como máximo).',
+      'That session id is not valid.': 'Ese id de sesión no es válido.',
+      'That OpenCode session is no longer listed.': 'Esa sesión de OpenCode ya no está listada.',
+      'That OpenCode session was not found.': 'No se encontró esa sesión de OpenCode.',
+      'OpenCode answered with an error.': 'OpenCode respondió con un error.',
+      'The prompt could not be sent.': 'No se pudo enviar el prompt.',
+      'Message…': 'Mensaje…',
+      'Send': 'Enviar',
+      'Done': 'Hecho',
+      'Chat failed': 'Chat fallido',
+    },
+    it: {
+      'Nothing to send.': 'Niente da inviare.',
+      'That message is too long (about 16 KB at most).': 'Quel messaggio è troppo lungo (massimo circa 16 KB).',
+      'That session id is not valid.': 'Quell id sessione non è valido.',
+      'That OpenCode session is no longer listed.': 'Quella sessione OpenCode non è più elencata.',
+      'That OpenCode session was not found.': 'Quella sessione OpenCode non è stata trovata.',
+      'OpenCode answered with an error.': 'OpenCode ha risposto con un errore.',
+      'The prompt could not be sent.': 'Il prompt non ha potuto essere inviato.',
+      'Message…': 'Messaggio…',
+      'Send': 'Invia',
+      'Done': 'Fatto',
+      'Chat failed': 'Chat fallita',
+    },
+    pt: {
+      'Nothing to send.': 'Nada para enviar.',
+      'That message is too long (about 16 KB at most).': 'Essa mensagem é longa demais (no máximo cerca de 16 KB).',
+      'That session id is not valid.': 'Esse id de sessão não é válido.',
+      'That OpenCode session is no longer listed.': 'Essa sessão do OpenCode já não está listada.',
+      'That OpenCode session was not found.': 'Essa sessão do OpenCode não foi encontrada.',
+      'OpenCode answered with an error.': 'O OpenCode respondeu com um erro.',
+      'The prompt could not be sent.': 'O prompt não pôde ser enviado.',
+      'Message…': 'Mensagem…',
+      'Send': 'Enviar',
+      'Done': 'Feito',
+      'Chat failed': 'Bate-papo falhou',
+    },
+    nl: {
+      'Nothing to send.': 'Niets te verzenden.',
+      'That message is too long (about 16 KB at most).': 'Dat bericht is te lang (maximaal ongeveer 16 KB).',
+      'That session id is not valid.': 'Die sessie-id is niet geldig.',
+      'That OpenCode session is no longer listed.': 'Die OpenCode-sessie wordt niet meer vermeld.',
+      'That OpenCode session was not found.': 'Die OpenCode-sessie is niet gevonden.',
+      'OpenCode answered with an error.': 'OpenCode antwoordde met een fout.',
+      'The prompt could not be sent.': 'De prompt kon niet verzonden worden.',
+      'Message…': 'Bericht…',
+      'Send': 'Verzenden',
+      'Done': 'Klaar',
+      'Chat failed': 'Chat mislukt',
+    },
+    pl: {
+      'Nothing to send.': 'Nie ma co wysłać.',
+      'That message is too long (about 16 KB at most).': 'Ta wiadomość jest za długa (najwięcej około 16 KB).',
+      'That session id is not valid.': 'To id sesji jest nieprawidłowe.',
+      'That OpenCode session is no longer listed.': 'Ta sesja OpenCode nie jest już na liście.',
+      'That OpenCode session was not found.': 'Nie znaleziono tej sesji OpenCode.',
+      'OpenCode answered with an error.': 'OpenCode odpowiedział błędem.',
+      'The prompt could not be sent.': 'Nie udało się wysłać podpowiedź.',
+      'Message…': 'Wiadomość…',
+      'Send': 'Wyślij',
+      'Done': 'Gotowe',
+      'Chat failed': 'Czat nieudany',
+    },
+    ru: {
+      'Nothing to send.': 'Нечего отправлять.',
+      'That message is too long (about 16 KB at most).': 'Это сообщение слишком длинное (не более примерно 16 КБ).',
+      'That session id is not valid.': 'Этот id сессии недействителен.',
+      'That OpenCode session is no longer listed.': 'Эта сессия OpenCode больше не в списке.',
+      'That OpenCode session was not found.': 'Эта сессия OpenCode не найдена.',
+      'OpenCode answered with an error.': 'OpenCode ответил с ошибкой.',
+      'The prompt could not be sent.': 'Не удалось отправить запрос.',
+      'Message…': 'Сообщение…',
+      'Send': 'Отправить',
+      'Done': 'Готово',
+      'Chat failed': 'Чат не удался',
+    },
+    el: {
+      'Nothing to send.': 'Τίποτα προς αποστολή.',
+      'That message is too long (about 16 KB at most).': 'Αυτό το μήνυμα είναι πολύ μεγάλο (έως περίπου 16 KB).',
+      'That session id is not valid.': 'Αυτό το id συνεδρίας δεν είναι έγκυρο.',
+      'That OpenCode session is no longer listed.': 'Αυτή η συνεδρία OpenCode δεν listείται πια.',
+      'That OpenCode session was not found.': 'Αυτή η συνεδρία OpenCode δεν βρέθηκε.',
+      'OpenCode answered with an error.': 'Το OpenCode απάντησε με σφάλμα.',
+      'The prompt could not be sent.': 'Το prompt δεν μπόρεσε να σταλεί.',
+      'Message…': 'Μήνυμα…',
+      'Send': 'Αποστολή',
+      'Done': 'Έγινε',
+      'Chat failed': 'Το chat απέτυχε',
+    },
+    zh: {
+      'Nothing to send.': '没有可发送的内容。',
+      'That message is too long (about 16 KB at most).': '该消息太长（最多约 16 KB）。',
+      'That session id is not valid.': '该会话 id 无效。',
+      'That OpenCode session is no longer listed.': '该 OpenCode 会话已不在列表中。',
+      'That OpenCode session was not found.': '未找到该 OpenCode 会话。',
+      'OpenCode answered with an error.': 'OpenCode 以错误回应。',
+      'The prompt could not be sent.': '无法发送该提示。',
+      'Message…': '消息…',
+      'Send': '发送',
+      'Done': '完成',
+      'Chat failed': '聊天失败',
     },
   };
 
@@ -15300,34 +15483,66 @@
   }
 
   const MEDIA_REMOTE_CATALOG = {
-    tr: ["Medya kaynaklarını göster", "Widget başlığını gizle"],
-    de: ["Medienquellen anzeigen", "Widget-Titel ausblenden"],
-    fr: ["Afficher les sources multimédias", "Masquer le titre du widget"],
-    es: ["Mostrar las fuentes multimedia", "Ocultar el título del widget"],
-    it: ["Mostra le sorgenti multimediali", "Nascondi il titolo del widget"],
-    pt: ["Mostrar fontes multimédia", "Ocultar o título do widget"],
-    "pt-BR": ["Mostrar fontes de mídia", "Ocultar o título do widget"],
-    ro: ["Afișează sursele media", "Ascunde titlul widgetului"],
-    nl: ["Mediabronnen tonen", "Widgettitel verbergen"],
-    pl: ["Pokaż źródła multimediów", "Ukryj tytuł widżetu"],
-    ru: ["Показывать источники медиа", "Скрывать заголовок виджета"],
-    el: ["Εμφάνιση πηγών πολυμέσων", "Απόκρυψη τίτλου γραφικού στοιχείου"],
-    vi: ["Hiện nguồn phương tiện", "Ẩn tiêu đề tiện ích"],
-    zh: ["显示媒体来源", "隐藏小组件标题"],
-    ja: ["メディアソースを表示", "ウィジェットのタイトルを非表示"],
-    ko: ["미디어 소스 표시", "위젯 제목 숨기기"],
-    id: ["Tampilkan sumber media", "Sembunyikan judul widget"],
-    th: ["แสดงแหล่งสื่อ", "ซ่อนชื่อวิดเจ็ต"],
-    uk: ["Показувати джерела медіа", "Приховувати заголовок віджета"],
-    hi: ["मीडिया स्रोत दिखाएँ", "विजेट का शीर्षक छिपाएँ"],
-    cs: ["Zobrazit zdroje médií", "Skrýt název widgetu"],
-    ar: ["إظهار مصادر الوسائط", "إخفاء عنوان الأداة"],
-    fa: ["نمایش منابع رسانه", "پنهان کردن عنوان ویجت"],
-    "zh-Hant": ["顯示媒體來源", "隱藏小工具標題"],
+    tr: ["Medya kaynaklarını göster", "Widget başlığını gizle", "Kapak görselini göster (internete bağlanabilir)"],
+    de: ["Medienquellen anzeigen", "Widget-Titel ausblenden", "Cover anzeigen (kann auf das Internet zugreifen)"],
+    fr: ["Afficher les sources multimédias", "Masquer le titre du widget", "Afficher la pochette (peut accéder à Internet)"],
+    es: ["Mostrar las fuentes multimedia", "Ocultar el título del widget", "Mostrar carátula (puede conectarse a Internet)"],
+    it: ["Mostra le sorgenti multimediali", "Nascondi il titolo del widget", "Mostra copertina (può accedere a Internet)"],
+    pt: ["Mostrar fontes multimédia", "Ocultar o título do widget", "Mostrar capa (pode aceder à Internet)"],
+    "pt-BR": ["Mostrar fontes de mídia", "Ocultar o título do widget", "Mostrar capa (pode acessar a internet)"],
+    ro: ["Afișează sursele media", "Ascunde titlul widgetului", "Afișează coperta (se poate conecta la internet)"],
+    nl: ["Mediabronnen tonen", "Widgettitel verbergen", "Albumhoes tonen (kan verbinding maken met internet)"],
+    pl: ["Pokaż źródła multimediów", "Ukryj tytuł widżetu", "Pokaż okładkę (może łączyć się z internetem)"],
+    ru: ["Показывать источники медиа", "Скрывать заголовок виджета", "Показывать обложку (возможен доступ к интернету)"],
+    el: ["Εμφάνιση πηγών πολυμέσων", "Απόκρυψη τίτλου γραφικού στοιχείου", "Εμφάνιση εξωφύλλου (ενδέχεται να συνδεθεί στο διαδίκτυο)"],
+    vi: ["Hiện nguồn phương tiện", "Ẩn tiêu đề tiện ích", "Hiện ảnh bìa (có thể truy cập Internet)"],
+    zh: ["显示媒体来源", "隐藏小组件标题", "显示封面（可能会联网）"],
+    ja: ["メディアソースを表示", "ウィジェットのタイトルを非表示", "カバー画像を表示（インターネットに接続する場合があります）"],
+    ko: ["미디어 소스 표시", "위젯 제목 숨기기", "커버 이미지 표시(인터넷에 연결될 수 있음)"],
+    id: ["Tampilkan sumber media", "Sembunyikan judul widget", "Tampilkan sampul (dapat mengakses internet)"],
+    th: ["แสดงแหล่งสื่อ", "ซ่อนชื่อวิดเจ็ต", "แสดงภาพปก (อาจเชื่อมต่ออินเทอร์เน็ต)"],
+    uk: ["Показувати джерела медіа", "Приховувати заголовок віджета", "Показувати обкладинку (можливий доступ до інтернету)"],
+    hi: ["मीडिया स्रोत दिखाएँ", "विजेट का शीर्षक छिपाएँ", "कवर दिखाएँ (इंटरनेट से कनेक्ट हो सकता है)"],
+    cs: ["Zobrazit zdroje médií", "Skrýt název widgetu", "Zobrazit obal (může se připojit k internetu)"],
+    ar: ["إظهار مصادر الوسائط", "إخفاء عنوان الأداة", "عرض صورة الغلاف (قد يتصل بالإنترنت)"],
+    fa: ["نمایش منابع رسانه", "پنهان کردن عنوان ویجت", "نمایش تصویر جلد (ممکن است به اینترنت وصل شود)"],
+    "zh-Hant": ["顯示媒體來源", "隱藏小工具標題", "顯示封面（可能會連線至網際網路）"],
   };
-  for (const [lang, [showSources, hideTitle]] of Object.entries(MEDIA_REMOTE_CATALOG)) {
+  for (const [lang, [showSources, hideTitle, showArtwork]] of Object.entries(MEDIA_REMOTE_CATALOG)) {
     if (!CATALOG[lang]) CATALOG[lang] = {};
-    Object.assign(CATALOG[lang], { 'Show media sources': showSources, 'Hide widget title': hideTitle });
+    Object.assign(CATALOG[lang], { 'Show media sources': showSources, 'Hide widget title': hideTitle,
+      'Show artwork (may go online)': showArtwork });
+  }
+
+  const CHART_CUSTOM_COLOR_CATALOG = {
+    tr: "Özel renk kullan",
+    de: "Eigene Farbe verwenden",
+    fr: "Utiliser une couleur personnalisée",
+    es: "Usar un color personalizado",
+    it: "Usa un colore personalizzato",
+    pt: "Usar uma cor personalizada",
+    "pt-BR": "Usar uma cor personalizada",
+    ro: "Folosește o culoare personalizată",
+    nl: "Aangepaste kleur gebruiken",
+    pl: "Użyj własnego koloru",
+    ru: "Использовать свой цвет",
+    el: "Χρήση προσαρμοσμένου χρώματος",
+    vi: "Dùng màu tùy chỉnh",
+    zh: "使用自定义颜色",
+    ja: "カスタムカラーを使用",
+    ko: "사용자 지정 색상 사용",
+    id: "Gunakan warna khusus",
+    th: "ใช้สีที่กำหนดเอง",
+    uk: "Використовувати власний колір",
+    hi: "कस्टम रंग उपयोग करें",
+    cs: "Použít vlastní barvu",
+    ar: "استخدام لون مخصص",
+    fa: "استفاده از رنگ دلخواه",
+    "zh-Hant": "使用自訂顏色",
+  };
+  for (const [lang, customColor] of Object.entries(CHART_CUSTOM_COLOR_CATALOG)) {
+    if (!CATALOG[lang]) CATALOG[lang] = {};
+    CATALOG[lang]['Use a custom colour'] = customColor;
   }
 
   const AGENDA_COUNTDOWN_CATALOG = {
@@ -15701,7 +15916,7 @@
     }
   };
   for (const [lang, entries] of Object.entries(WATER_CATALOG)) {
-    CATALOG[lang] = { ...CATALOG[lang], ...entries };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, entries);
   }
 
   // Next alarm widget (widgets/time.js): the phone's next Clock alarm
@@ -15934,14 +16149,14 @@
     "ko": {
       "catalog": {
         "Next alarm": "다음 알람",
-        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "휴대전화의 다음 알람(상태 표시줄에 보이는 알람)과 남은 시간. 탭하면 알람을 설정한 앱에서 열리고 +로 알람을 추가합니다. 휴대전화 앱 전용.",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "핸드폰의 다음 알람(상태 표시줄에 보이는 알람)과 남은 시간. 탭하면 알람을 설정한 앱에서 열리고 +로 알람을 추가합니다. 핸드폰 앱 전용.",
         "Title (empty = Next alarm)": "제목 (비워 두면 = 다음 알람)",
         "Show the time left": "남은 시간 표시"
       },
       "panel": {
         "Next alarm": "다음 알람",
         "New alarm": "새 알람",
-        "Only in the phone app": "휴대폰 앱 전용",
+        "Only in the phone app": "핸드폰 앱 전용",
         "No alarm set": "설정된 알람 없음",
         "Tap to open the Clock app": "탭하여 시계 앱 열기"
       }
@@ -16068,14 +16283,14 @@
     }
   };
   for (const [lang, data] of Object.entries(ALARM_STRINGS)) {
-    CATALOG[lang] = { ...CATALOG[lang], ...data.catalog };
-    PANEL[lang] = { ...PANEL[lang], ...data.panel };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, data.catalog);
+    PANEL[lang] = Object.assign(PANEL[lang] || {}, data.panel);
   }
 
   for (const [lang, data] of Object.entries(LOCALE_DATA)) {
-    if (data.strings) STRINGS[lang] = { ...STRINGS[lang], ...data.strings };
-    if (data.catalog) CATALOG[lang] = { ...CATALOG[lang], ...data.catalog };
-    if (data.panel) PANEL[lang] = { ...PANEL[lang], ...data.panel };
+    if (data.strings) STRINGS[lang] = Object.assign(STRINGS[lang] || {}, data.strings);
+    if (data.catalog) CATALOG[lang] = Object.assign(CATALOG[lang] || {}, data.catalog);
+    if (data.panel) PANEL[lang] = Object.assign(PANEL[lang] || {}, data.panel);
   }
 
   // Home Assistant voice, Tap to talk: only these new keys and catalog texts are added.
@@ -16107,7 +16322,7 @@
   };
   const HA_VOICE_KEYS = ['w.haVoice.tap', 'w.haVoice.noReply', 'w.haVoice.tooLong', 'w.haVoice.update', 'w.haVoice.widgetDisabled', 'w.haVoice.nothingRecognized', 'w.haVoice.setupRequired', 'w.haVoice.responseTooLarge', 'w.haVoice.timeout', 'w.haVoice.unreadable', 'w.haVoice.didNotAnswer', 'w.haVoice.controlOff'];
   for (const [lang, values] of Object.entries(HA_VOICE_STRINGS)) {
-    STRINGS[lang] = { ...(STRINGS[lang] || {}), ...Object.fromEntries(HA_VOICE_KEYS.map((key, index) => [key, values[index]])) };
+    STRINGS[lang] = Object.assign(STRINGS[lang] || {}, Object.fromEntries(HA_VOICE_KEYS.map((key, index) => [key, values[index]])));
   }
 
   const HA_VOICE_CONTROL_OFF = {
@@ -16127,7 +16342,7 @@
     vi: 'Hãy bật “Cho phép yêu cầu bằng giọng nói tới Home Assistant từ điện thoại” trong cài đặt widget này',
     zh: '请在此组件的设置中开启“允许通过手机向 Home Assistant 发起语音请求”',
     ja: 'このウィジェットの設定で「スマートフォンから Home Assistant に音声リクエストを送信する」を有効にしてください',
-    ko: '이 위젯의 설정에서 “휴대전화에서 Home Assistant로 음성 요청 허용”을 켜세요',
+    ko: '이 위젯의 설정에서 “핸드폰에서 Home Assistant로 음성 요청 허용”을 켜세요',
     id: 'Aktifkan “Izinkan permintaan suara ke Home Assistant dari ponsel” dalam pengaturan widget ini',
     th: 'เปิด “อนุญาตคำขอด้วยเสียงไปยัง Home Assistant จากโทรศัพท์” ในการตั้งค่าของวิดเจ็ตนี้',
     uk: 'Увімкніть «Дозволити голосові запити до Home Assistant із телефона» у налаштуваннях цього віджета',
@@ -16137,7 +16352,7 @@
     'zh-Hant': '請在此小工具的設定中開啟「允許透過手機向 Home Assistant 發送語音請求」',
   };
   for (const [lang, text] of Object.entries(HA_VOICE_CONTROL_OFF)) {
-    STRINGS[lang] = { ...(STRINGS[lang] || {}), 'w.haVoice.controlOff': text };
+    STRINGS[lang] = Object.assign(STRINGS[lang] || {}, { 'w.haVoice.controlOff': text });
   }
 
   const HA_SETTINGS_STRINGS = {
@@ -16157,7 +16372,7 @@
     vi: ['Để xử lý lệnh thoại, hãy cấu hình một <b>Assistant</b> trong Home Assistant. Nếu chưa cấu hình, widget vẫn có thể nhận lệnh nhưng không thể hiểu hoặc thực hiện các hành động được yêu cầu.', 'Thiết lập Home Assistant Assist', 'Đang kiểm tra…', 'Không thể kiểm tra', 'Dành cho widget <b>Home Assistant</b>. Tạo token trong Home Assistant › hồ sơ của bạn › Bảo mật › <i>Long-lived access tokens</i>. Token chỉ lưu trên máy tính này; điện thoại chỉ thấy các thực thể được widget liệt kê. (Home Assistant cũng có thể đẩy giá trị và thông báo tới bảng điều khiển, xem mục Webhooks.)'],
     zh: ['要处理语音命令，请在 Home Assistant 中配置一个 <b>Assistant</b>。未配置时，组件可以收到命令，但无法理解并执行所请求的操作。', '设置 Home Assistant Assist', '正在检查…', '无法检查', '用于 <b>Home Assistant</b> 组件。在 Home Assistant › 个人资料 › 安全 › <i>长期访问令牌</i> 中创建令牌。令牌仅保存在此电脑上；手机只能看到组件列出的实体。（Home Assistant 也可通过 Webhooks 向面板推送值和通知。）'],
     ja: ['音声コマンドを処理するには、Home Assistantで<b>Assistant</b>を設定してください。設定されていない場合、このウィジェットはコマンドを受け取りますが、内容を理解して要求された操作を実行できません。', 'Home Assistant Assist を設定', '確認中…', '確認できませんでした', '<b>Home Assistant</b> ウィジェット用です。Home Assistant › プロフィール › セキュリティ › <i>長期間有効なアクセストークン</i> でトークンを作成してください。トークンはこのコンピューターにのみ保存され、スマートフォンにはウィジェットが表示するエンティティだけが送られます。（Home AssistantはWebhookでパネルに値や通知を送ることもできます。）'],
-    ko: ['음성 명령을 처리하려면 Home Assistant에서 <b>Assistant</b>를 설정해야 합니다. 설정하지 않으면 위젯이 명령을 받을 수는 있지만 해석하거나 요청된 작업을 실행할 수 없습니다.', 'Home Assistant Assist 설정', '확인 중…', '확인하지 못했습니다', '<b>Home Assistant</b> 위젯용입니다. Home Assistant › 내 프로필 › 보안 › <i>장기 액세스 토큰</i>에서 토큰을 만드세요. 토큰은 이 컴퓨터에만 저장되며 휴대전화에는 위젯에 나열된 엔티티만 표시됩니다. (Home Assistant는 Webhook을 통해 패널에 값과 알림도 보낼 수 있습니다.)'],
+    ko: ['음성 명령을 처리하려면 Home Assistant에서 <b>Assistant</b>를 설정해야 합니다. 설정하지 않으면 위젯이 명령을 받을 수는 있지만 해석하거나 요청된 작업을 실행할 수 없습니다.', 'Home Assistant Assist 설정', '확인 중…', '확인하지 못했습니다', '<b>Home Assistant</b> 위젯용입니다. Home Assistant › 내 프로필 › 보안 › <i>장기 액세스 토큰</i>에서 토큰을 만드세요. 토큰은 이 컴퓨터에만 저장되며 핸드폰에는 위젯에 등록된 엔티티만 표시됩니다. Home Assistant에서 패널로 값과 알림을 보낼 수도 있습니다. 웹훅 항목을 참조하세요.'],
     id: ['Untuk memproses perintah suara, konfigurasikan <b>Assistant</b> di Home Assistant. Tanpa konfigurasi ini, widget dapat menerima perintah tetapi tidak dapat menafsirkannya atau menjalankan tindakan yang diminta.', 'Atur Home Assistant Assist', 'Memeriksa…', 'Tidak dapat memeriksa', 'Untuk widget <b>Home Assistant</b>. Buat token di Home Assistant › profil Anda › Keamanan › <i>Long-lived access tokens</i>. Token tetap disimpan di komputer ini; ponsel hanya melihat entitas yang dicantumkan widget. (Home Assistant juga dapat mengirim nilai dan notifikasi ke panel, lihat Webhooks.)'],
     th: ['ในการประมวลผลคำสั่งเสียง ให้ตั้งค่า <b>Assistant</b> ใน Home Assistant หากไม่มีการตั้งค่านี้ วิดเจ็ตจะรับคำสั่งได้แต่ไม่สามารถตีความหรือดำเนินการตามคำขอได้', 'ตั้งค่า Home Assistant Assist', 'กำลังตรวจสอบ…', 'ไม่สามารถตรวจสอบได้', 'สำหรับวิดเจ็ต <b>Home Assistant</b> สร้างโทเคนใน Home Assistant › โปรไฟล์ของคุณ › ความปลอดภัย › <i>โทเคนการเข้าถึงแบบอายุการใช้งานยาว</i> โทเคนจะเก็บไว้บนคอมพิวเตอร์นี้เท่านั้น โทรศัพท์จะเห็นเฉพาะเอนทิตีที่วิดเจ็ตแสดง (Home Assistant ยังสามารถส่งค่าหรือการแจ้งเตือนไปยังแผงควบคุมได้ ดู Webhooks)'],
     uk: ['Щоб обробляти голосові команди, налаштуйте <b>Assistant</b> у Home Assistant. Без цього налаштування віджет може отримувати команди, але не може їх розпізнати або виконати запитані дії.', 'Налаштувати Home Assistant Assist', 'Перевірка…', 'Не вдалося перевірити', 'Для віджета <b>Home Assistant</b>. Створіть токен у Home Assistant › ваш профіль › Безпека › <i>Довгоживучі токени доступу</i>. Токен зберігатиметься на цьому комп’ютері; телефон бачить лише сутності, які показують віджети. (Home Assistant також може надсилати значення й сповіщення на панель; див. Webhooks.)'],
@@ -16168,7 +16383,7 @@
   };
   const HA_SETTINGS_KEYS = ['s.ha.assistantHint', 's.ha.assistantGuide', 's.ha.checking', 's.ha.checkFailed', 's.ha.tokenHint'];
   for (const [lang, values] of Object.entries(HA_SETTINGS_STRINGS)) {
-    STRINGS[lang] = { ...(STRINGS[lang] || {}), ...Object.fromEntries(HA_SETTINGS_KEYS.map((key, index) => [key, values[index]])) };
+    STRINGS[lang] = Object.assign(STRINGS[lang] || {}, Object.fromEntries(HA_SETTINGS_KEYS.map((key, index) => [key, values[index]])));
   }
 
   const HA_VOICE_CATALOG = {
@@ -16188,7 +16403,7 @@
     vi: ['Giọng Home Assistant', 'Chạm để nói tự do với Home Assistant của người dùng này và hiển thị phản hồi bằng giọng nói.', 'Tiêu đề', 'Ngôn ngữ (vd. en-US; để trống = ngôn ngữ điện thoại)', 'Nhận dạng chỉ trên điện thoại (Android 12+, có ngôn ngữ ngoại tuyến)', 'Đọc phản hồi của Home Assistant trên điện thoại'],
     zh: ['Home Assistant 语音', '轻点以自由与此用户的 Home Assistant 对话并显示语音回复。', '标题', '语言（例如 en-US；留空表示手机语言）', '仅在手机上识别（Android 12+，需离线语言）', '在手机上朗读 Home Assistant 的回复'],
     ja: ['Home Assistant 音声', 'タップしてこのユーザーの Home Assistant と自由に会話し、応答を表示します。', 'タイトル', '言語（例: en-US。空欄はスマートフォンの言語）', '端末のみで認識（Android 12以降、オフライン言語が必要）', 'スマートフォンで Home Assistant の応答を読み上げる'],
-    ko: ['Home Assistant 음성', '탭하여 이 사용자의 Home Assistant와 자유롭게 대화하고 음성 응답을 표시합니다.', '제목', '언어(예: en-US; 비우면 휴대폰 언어)', '휴대폰에서만 인식(Android 12 이상, 오프라인 언어 필요)', '휴대폰에서 Home Assistant 응답 읽기'],
+    ko: ['Home Assistant 음성', '탭하여 이 사용자의 Home Assistant와 자유롭게 대화하고 음성 응답을 표시합니다.', '제목', '언어(예: en-US; 비우면 핸드폰 언어)', '핸드폰에서만 인식(Android 12 이상, 오프라인 언어 필요)', '핸드폰에서 Home Assistant 응답 읽기'],
     id: ['Suara Home Assistant', 'Ketuk untuk berbicara bebas dengan Home Assistant pengguna ini dan tampilkan jawabannya.', 'Judul', 'Bahasa (mis. en-US; kosong = bahasa ponsel)', 'Kenali hanya di ponsel (Android 12+, dengan bahasa luring)', 'Ucapkan jawaban Home Assistant di ponsel'],
     th: ['เสียง Home Assistant', 'แตะเพื่อพูดกับ Home Assistant ของผู้ใช้นี้อย่างอิสระและแสดงคำตอบด้วยเสียง', 'ชื่อเรื่อง', 'ภาษา (เช่น en-US; เว้นว่างใช้ภาษาของโทรศัพท์)', 'รู้จำเฉพาะในโทรศัพท์ (Android 12+ พร้อมภาษาที่ดาวน์โหลดไว้)', 'พูดคำตอบของ Home Assistant บนโทรศัพท์'],
     uk: ['Голос Home Assistant', 'Торкніться, щоб вільно говорити з Home Assistant цього користувача й показати голосову відповідь.', 'Назва', 'Мова (наприклад en-US; порожньо = мова телефону)', 'Розпізнавати лише на телефоні (Android 12+, з офлайн-мовою)', 'Озвучувати відповідь Home Assistant на телефоні'],
@@ -16199,7 +16414,7 @@
   };
   const HA_VOICE_CATALOG_KEYS = ['Home Assistant voice', 'Tap to speak freely to this user\'s Home Assistant and show its spoken reply.', 'Title', 'Language (e.g. en-US; blank = the phone\'s)', 'Recognize on the phone only (Android 12+, with its offline language)', 'Speak the Home Assistant response on the phone'];
   for (const [lang, values] of Object.entries(HA_VOICE_CATALOG)) {
-    CATALOG[lang] = { ...(CATALOG[lang] || {}), ...Object.fromEntries(HA_VOICE_CATALOG_KEYS.map((key, index) => [key, values[index]])) };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, Object.fromEntries(HA_VOICE_CATALOG_KEYS.map((key, index) => [key, values[index]])));
   }
 
   const HA_VOICE_CONTROL_CATALOG = {
@@ -16219,7 +16434,7 @@
     vi: 'Cho phép yêu cầu bằng giọng nói tới Home Assistant từ điện thoại',
     zh: '允许通过手机向 Home Assistant 发起语音请求',
     ja: 'スマートフォンから Home Assistant に音声リクエストを送信する',
-    ko: '휴대전화에서 Home Assistant로 음성 요청 허용',
+    ko: '핸드폰에서 Home Assistant로 음성 요청 허용',
     id: 'Izinkan permintaan suara ke Home Assistant dari ponsel',
     th: 'อนุญาตคำขอด้วยเสียงไปยัง Home Assistant จากโทรศัพท์',
     uk: 'Дозволити голосові запити до Home Assistant із телефона',
@@ -16229,7 +16444,7 @@
     'zh-Hant': '允許透過手機向 Home Assistant 發送語音請求',
   };
   for (const [lang, text] of Object.entries(HA_VOICE_CONTROL_CATALOG)) {
-    CATALOG[lang] = { ...(CATALOG[lang] || {}), 'Allow voice requests to Home Assistant from the phone': text };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { 'Allow voice requests to Home Assistant from the phone': text });
   }
 
   const STOCK_CATALOG = {
@@ -16246,7 +16461,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.",
       "Price colours": "Price colours",
       "Red on rise": "Red on rise",
-      "Green on rise": "Green on rise"
+      "Green on rise": "Green on rise",
+      "Names in the market's own language": "Names in the market's own language"
     },
     "tr": {
       "Some data may be stale": "Bazı veriler güncel olmayabilir",
@@ -16261,7 +16477,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Çin anakarası için sh, sz veya bj, Hong Kong için hk, ABD hisseleri için us önekini kullanın.",
       "Price colours": "Fiyat renkleri",
       "Red on rise": "Yükseliş kırmızı",
-      "Green on rise": "Yükseliş yeşil"
+      "Green on rise": "Yükseliş yeşil",
+      "Names in the market's own language": "Piyasanın kendi dilindeki adlar"
     },
     "de": {
       "Some data may be stale": "Einige Daten können veraltet sein",
@@ -16276,7 +16493,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Für Festlandchina sh, sz oder bj, für Hongkong hk und für US-Aktien us verwenden.",
       "Price colours": "Kursfarben",
       "Red on rise": "Rot bei Anstieg",
-      "Green on rise": "Grün bei Anstieg"
+      "Green on rise": "Grün bei Anstieg",
+      "Names in the market's own language": "Namen in der Sprache des Marktes"
     },
     "fr": {
       "Some data may be stale": "Certaines données peuvent être anciennes",
@@ -16291,7 +16509,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Utilisez sh, sz ou bj pour la Chine continentale, hk pour Hong Kong et us pour les actions américaines.",
       "Price colours": "Couleurs des cours",
       "Red on rise": "Rouge à la hausse",
-      "Green on rise": "Vert à la hausse"
+      "Green on rise": "Vert à la hausse",
+      "Names in the market's own language": "Noms dans la langue du marché"
     },
     "es": {
       "Some data may be stale": "Algunos datos pueden estar desactualizados",
@@ -16306,7 +16525,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Usa sh, sz o bj para China continental, hk para Hong Kong y us para acciones de Estados Unidos.",
       "Price colours": "Colores de cotización",
       "Red on rise": "Rojo al subir",
-      "Green on rise": "Verde al subir"
+      "Green on rise": "Verde al subir",
+      "Names in the market's own language": "Nombres en el idioma del mercado"
     },
     "it": {
       "Some data may be stale": "Alcuni dati potrebbero non essere aggiornati",
@@ -16321,7 +16541,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Usa sh, sz o bj per la Cina continentale, hk per Hong Kong e us per le azioni statunitensi.",
       "Price colours": "Colori delle quotazioni",
       "Red on rise": "Rosso in rialzo",
-      "Green on rise": "Verde in rialzo"
+      "Green on rise": "Verde in rialzo",
+      "Names in the market's own language": "Nomi nella lingua del mercato"
     },
     "pt": {
       "Some data may be stale": "Alguns dados podem estar desatualizados",
@@ -16336,7 +16557,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Use sh, sz ou bj para a China continental, hk para Hong Kong e us para ações dos EUA.",
       "Price colours": "Cores das cotações",
       "Red on rise": "Vermelho na subida",
-      "Green on rise": "Verde na subida"
+      "Green on rise": "Verde na subida",
+      "Names in the market's own language": "Nomes na língua do mercado"
     },
     "pt-BR": {
       "Some data may be stale": "Alguns dados podem estar desatualizados",
@@ -16351,7 +16573,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Use sh, sz ou bj para a China continental, hk para Hong Kong e us para ações dos EUA.",
       "Price colours": "Cores das cotações",
       "Red on rise": "Vermelho na alta",
-      "Green on rise": "Verde na alta"
+      "Green on rise": "Verde na alta",
+      "Names in the market's own language": "Nomes no idioma do mercado"
     },
     "nl": {
       "Some data may be stale": "Sommige gegevens zijn mogelijk verouderd",
@@ -16366,7 +16589,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Gebruik sh, sz of bj voor het Chinese vasteland, hk voor Hongkong en us voor Amerikaanse aandelen.",
       "Price colours": "Koerskleuren",
       "Red on rise": "Rood bij stijging",
-      "Green on rise": "Groen bij stijging"
+      "Green on rise": "Groen bij stijging",
+      "Names in the market's own language": "Namen in de taal van de markt"
     },
     "pl": {
       "Some data may be stale": "Niektóre dane mogą być nieaktualne",
@@ -16381,7 +16605,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Użyj sh, sz lub bj dla Chin kontynentalnych, hk dla Hongkongu i us dla akcji z USA.",
       "Price colours": "Kolory notowań",
       "Red on rise": "Czerwony przy wzroście",
-      "Green on rise": "Zielony przy wzroście"
+      "Green on rise": "Zielony przy wzroście",
+      "Names in the market's own language": "Nazwy w języku rynku"
     },
     "ru": {
       "Some data may be stale": "Некоторые данные могли устареть",
@@ -16396,7 +16621,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Используйте sh, sz или bj для материкового Китая, hk для Гонконга и us для акций США.",
       "Price colours": "Цвета котировок",
       "Red on rise": "Красный при росте",
-      "Green on rise": "Зелёный при росте"
+      "Green on rise": "Зелёный при росте",
+      "Names in the market's own language": "Названия на языке рынка"
     },
     "el": {
       "Some data may be stale": "Ορισμένα δεδομένα μπορεί να μην είναι ενημερωμένα",
@@ -16411,7 +16637,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Χρησιμοποιήστε sh, sz ή bj για την ηπειρωτική Κίνα, hk για το Χονγκ Κονγκ και us για τις ΗΠΑ.",
       "Price colours": "Χρώματα τιμών",
       "Red on rise": "Κόκκινο στην άνοδο",
-      "Green on rise": "Πράσινο στην άνοδο"
+      "Green on rise": "Πράσινο στην άνοδο",
+      "Names in the market's own language": "Ονόματα στη γλώσσα της αγοράς"
     },
     "vi": {
       "Some data may be stale": "Một số dữ liệu có thể đã cũ",
@@ -16426,7 +16653,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Dùng sh, sz hoặc bj cho Trung Quốc đại lục, hk cho Hồng Kông và us cho cổ phiếu Hoa Kỳ.",
       "Price colours": "Màu giá",
       "Red on rise": "Màu đỏ khi tăng",
-      "Green on rise": "Màu xanh lá khi tăng"
+      "Green on rise": "Màu xanh lá khi tăng",
+      "Names in the market's own language": "Tên theo ngôn ngữ của thị trường"
     },
     "zh": {
       "Some data may be stale": "部分数据可能已过时",
@@ -16441,7 +16669,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "中国大陆用 sh、sz 或 bj，香港用 hk，美股用 us。",
       "Price colours": "涨跌颜色",
       "Red on rise": "红色表示上涨",
-      "Green on rise": "绿色表示上涨"
+      "Green on rise": "绿色表示上涨",
+      "Names in the market's own language": "以市场自己的语言显示名称"
     },
     "ja": {
       "Some data may be stale": "一部のデータが古い可能性があります",
@@ -16456,7 +16685,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "中国本土は sh、sz、bj のいずれか、香港は hk、米国株は us を使います。",
       "Price colours": "株価の色",
       "Red on rise": "上昇を赤で表示",
-      "Green on rise": "上昇を緑で表示"
+      "Green on rise": "上昇を緑で表示",
+      "Names in the market's own language": "市場独自の言語での名称"
     },
     "ko": {
       "Some data may be stale": "일부 데이터가 오래되었을 수 있습니다",
@@ -16471,7 +16701,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "중국 본토는 sh, sz 또는 bj, 홍콩은 hk, 미국 주식은 us를 사용하세요.",
       "Price colours": "시세 색상",
       "Red on rise": "상승은 빨간색",
-      "Green on rise": "상승은 초록색"
+      "Green on rise": "상승은 초록색",
+      "Names in the market's own language": "시장의 자체 언어 이름"
     },
     "id": {
       "Some data may be stale": "Sebagian data mungkin sudah kedaluwarsa",
@@ -16486,7 +16717,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Gunakan sh, sz atau bj untuk Tiongkok daratan, hk untuk Hong Kong, dan us untuk saham AS.",
       "Price colours": "Warna harga",
       "Red on rise": "Merah saat naik",
-      "Green on rise": "Hijau saat naik"
+      "Green on rise": "Hijau saat naik",
+      "Names in the market's own language": "Nama dalam bahasa pasar"
     },
     "th": {
       "Some data may be stale": "ข้อมูลบางส่วนอาจไม่เป็นปัจจุบัน",
@@ -16501,7 +16733,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "ใช้ sh, sz หรือ bj สำหรับจีนแผ่นดินใหญ่ ใช้ hk สำหรับฮ่องกง และ us สำหรับหุ้นสหรัฐฯ",
       "Price colours": "สีของราคา",
       "Red on rise": "ราคาขึ้นใช้สีแดง",
-      "Green on rise": "ราคาขึ้นใช้สีเขียว"
+      "Green on rise": "ราคาขึ้นใช้สีเขียว",
+      "Names in the market's own language": "ชื่อในภาษาของตลาด"
     },
     "uk": {
       "Some data may be stale": "Деякі дані могли застаріти",
@@ -16516,7 +16749,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Використовуйте sh, sz або bj для материкового Китаю, hk для Гонконгу та us для акцій США.",
       "Price colours": "Кольори котирувань",
       "Red on rise": "Червоний при зростанні",
-      "Green on rise": "Зелений при зростанні"
+      "Green on rise": "Зелений при зростанні",
+      "Names in the market's own language": "Назви мовою ринку"
     },
     "hi": {
       "Some data may be stale": "कुछ डेटा पुराना हो सकता है",
@@ -16531,7 +16765,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "मुख्यभूमि चीन के लिए sh, sz या bj, हांगकांग के लिए hk और अमेरिकी शेयरों के लिए us इस्तेमाल करें।",
       "Price colours": "भाव के रंग",
       "Red on rise": "बढ़त के लिए लाल",
-      "Green on rise": "बढ़त के लिए हरा"
+      "Green on rise": "बढ़त के लिए हरा",
+      "Names in the market's own language": "बाज़ार की अपनी भाषा में नाम"
     },
     "cs": {
       "Some data may be stale": "Některé údaje mohou být zastaralé",
@@ -16546,7 +16781,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Použijte sh, sz nebo bj pro pevninskou Čínu, hk pro Hongkong a us pro americké akcie.",
       "Price colours": "Barvy kurzů",
       "Red on rise": "Červená při růstu",
-      "Green on rise": "Zelená při růstu"
+      "Green on rise": "Zelená při růstu",
+      "Names in the market's own language": "Názvy v jazyce trhu"
     },
     "ro": {
       "Some data may be stale": "Unele date pot fi învechite",
@@ -16561,7 +16797,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Folosește sh, sz sau bj pentru China continentală, hk pentru Hong Kong și us pentru acțiunile din SUA.",
       "Price colours": "Culorile cotațiilor",
       "Red on rise": "Roșu la creștere",
-      "Green on rise": "Verde la creștere"
+      "Green on rise": "Verde la creștere",
+      "Names in the market's own language": "Nume în limba pieței"
     },
     "ar": {
       "Some data may be stale": "قد تكون بعض البيانات قديمة",
@@ -16576,7 +16813,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "استخدم sh أو sz أو bj للبر الصيني، وhk لهونغ كونغ، وus للأسهم الأمريكية.",
       "Price colours": "ألوان الأسعار",
       "Red on rise": "الأحمر للارتفاع",
-      "Green on rise": "الأخضر للارتفاع"
+      "Green on rise": "الأخضر للارتفاع",
+      "Names in the market's own language": "الأسماء بلغة السوق"
     },
     "fa": {
       "Some data may be stale": "برخی داده‌ها ممکن است به‌روز نباشد",
@@ -16591,7 +16829,8 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "برای چین از sh، sz یا bj، برای هنگ‌کنگ از hk و برای سهام آمریکا از us استفاده کنید.",
       "Price colours": "رنگ قیمت‌ها",
       "Red on rise": "قرمز برای افزایش",
-      "Green on rise": "سبز برای افزایش"
+      "Green on rise": "سبز برای افزایش",
+      "Names in the market's own language": "نام‌ها به زبان بازار"
     },
     "zh-Hant": {
       "Some data may be stale": "部分資料可能已過時",
@@ -16606,11 +16845,12 @@
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "中國大陸用 sh、sz 或 bj，香港用 hk，美股用 us。",
       "Price colours": "漲跌色彩",
       "Red on rise": "紅色表示上漲",
-      "Green on rise": "綠色表示上漲"
+      "Green on rise": "綠色表示上漲",
+      "Names in the market's own language": "以市場自己的語言顯示名稱"
     }
   };
   for (const [lang, entries] of Object.entries(STOCK_CATALOG)) {
-    CATALOG[lang] = { ...CATALOG[lang], ...entries };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, entries);
     if (STRINGS[lang]) {
       STRINGS[lang]['s.stocks.title'] = entries['Stock watchlist'];
       STRINGS[lang]['s.stocks.symbols'] = entries['Symbols (one per line, up to 20)'];
@@ -16657,6 +16897,39 @@
   for (const [lang, strings] of Object.entries(STRINGS)) {
     if (strings['s.workbuddy.sessions'] && !strings['s.workbuddy.showProgress'])
       strings['s.workbuddy.showProgress'] = WORKBUDDY_PROGRESS_LABEL[lang] || WORKBUDDY_PROGRESS_LABEL.en;
+  }
+  // The today-card switch: the whole-machine totals line above the session list. Written out per language
+  // because it names four figures at once, and no existing label splits that way.
+  const WORKBUDDY_TODAY_LABEL = {
+    en: "Show today's totals (tasks done, files changed, lines added and removed since midnight)",
+    tr: 'Bugünün toplamlarını göster (yapılan görevler, değiştirilen dosyalar, gece yarısından beri eklenen ve kaldırılan satırlar)',
+    de: 'Die Tageswerte zeigen (erledigte Aufgaben, geänderte Dateien, seit Mitternacht hinzugefügte und entfernte Zeilen)',
+    fr: "Afficher les totaux du jour (tâches terminées, fichiers modifiés, lignes ajoutées et supprimées depuis minuit)",
+    es: 'Mostrar los totales de hoy (tareas hechas, archivos cambiados, líneas añadidas y eliminadas desde medianoche)',
+    it: "Mostra i totali di oggi (attività svolte, file modificati, righe aggiunte e rimosse da mezzanotte)",
+    pt: 'Mostrar os totais de hoje (tarefas feitas, ficheiros alterados, linhas adicionadas e removidas desde a meia-noite)',
+    'pt-BR': 'Mostrar os totais de hoje (tarefas feitas, arquivos alterados, linhas adicionadas e removidas desde a meia-noite)',
+    ro: 'Arată totalurile de azi (sarcini finalizate, fișiere modificate, linii adăugate și eliminate de la miezul nopții)',
+    nl: 'De totalen van vandaag tonen (voltooide taken, gewijzigde bestanden, sinds middernacht toegevoegde en verwijderde regels)',
+    pl: 'Pokaż dzisiejsze sumy (ukończone zadania, zmienione pliki, linie dodane i usunięte od północy)',
+    ru: 'Показывать итоги дня (выполненные задачи, изменённые файлы, добавленные и удалённые строки с полуночи)',
+    el: 'Εμφάνιση των σημερινών συνόλων (ολοκληρωμένες εργασίες, αλλαγμένα αρχεία, γραμμές που προστέθηκαν και αφαιρέθηκαν από τα μεσάνυχτα)',
+    vi: 'Hiện tổng số hôm nay (nhiệm vụ đã xong, tệp đã đổi, dòng thêm và xóa kể từ nửa đêm)',
+    zh: '显示今日汇总（完成任务、改动文件、午夜以来的增删行数）',
+    ja: '今日の合計を表示（完了したタスク、変更したファイル、深夜からの追加・削除行）',
+    ko: '오늘의 합계 표시 (완료한 작업, 변경한 파일, 자정 이후 추가·제거된 줄)',
+    id: 'Tampilkan total hari ini (tugas selesai, berkas diubah, baris ditambah dan dihapus sejak tengah malam)',
+    th: 'แสดงยอดรวมวันนี้ (งานที่เสร็จ ไฟล์ที่เปลี่ยน บรรทัดที่เพิ่มและลบตั้งแต่เที่ยงคืน)',
+    uk: 'Показувати підсумки дня (виконані завдання, змінені файли, додані та видалені рядки з півночі)',
+    hi: 'आज का योग दिखाएँ (पूरे किए गए कार्य, बदली गई फ़ाइलें, आधी रात से जोड़ी और हटाई गई पंक्तियाँ)',
+    cs: 'Zobrazit dnešní součty (dokončené úkoly, změněné soubory, řádky přidané a odebrané od půlnoci)',
+    ar: 'إظهار إجماليات اليوم (المهام المنجزة، الملفات المعدلة، الأسطر المضافة والمحذوفة منذ منتصف الليل)',
+    fa: 'نمایش مجموع امروز (وظایف انجام‌شده، فایل‌های تغییرکرده، خطوط افزوده و حذف‌شده از نیمه‌شب)',
+    'zh-Hant': '顯示今日彙總（完成任務、改動檔案、午夜以來的增刪行數）',
+  };
+  for (const [lang, strings] of Object.entries(STRINGS)) {
+    if (strings['s.workbuddy.sessions'] && !strings['s.workbuddy.showToday'])
+      strings['s.workbuddy.showToday'] = WORKBUDDY_TODAY_LABEL[lang] || WORKBUDDY_TODAY_LABEL.en;
   }
   // The row-detail picker and its three words: where a chat's own step list shows up. Written out
   // per language beside the two switches above, since the picker names the same three states.
@@ -16861,7 +17134,7 @@
     "vi": "Cho phép phê duyệt WorkBuddy trên điện thoại",
     "zh": "允许在手机上审批 WorkBuddy 请求",
     "ja": "スマートフォンで WorkBuddy の承認を許可",
-    "ko": "휴대폰에서 WorkBuddy 승인 허용",
+    "ko": "핸드폰에서 WorkBuddy 승인 허용",
     "id": "Izinkan persetujuan WorkBuddy di ponsel",
     "th": "อนุญาตให้อนุมัติ WorkBuddy บนโทรศัพท์",
     "uk": "Дозволити підтвердження WorkBuddy на телефоні",
@@ -16873,7 +17146,7 @@
     "zh-Hant": "允許在手機上審批 WorkBuddy 請求"
   };
   for (const [lang, label] of Object.entries(WORKBUDDY_APPROVAL_LABEL)) {
-    CATALOG[lang] = { ...CATALOG[lang], 'Allow WorkBuddy approvals on the phone': label };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { 'Allow WorkBuddy approvals on the phone': label });
   }
   const VIBE_APPROVAL_LABEL = {
     "tr": "Vibe onaylarına telefonda izin ver",
@@ -16890,7 +17163,7 @@
     "vi": "Cho phép phê duyệt Vibe trên điện thoại",
     "zh": "允许在手机上审批 Vibe 请求",
     "ja": "スマートフォンで Vibe の承認を許可",
-    "ko": "휴대폰에서 Vibe 승인 허용",
+    "ko": "핸드폰에서 Vibe 승인 허용",
     "id": "Izinkan persetujuan Vibe di ponsel",
     "th": "อนุญาตให้อนุมัติ Vibe บนโทรศัพท์",
     "uk": "Дозволити підтвердження Vibe на телефоні",
@@ -16902,7 +17175,7 @@
     "zh-Hant": "允許在手機上審批 Vibe 請求"
   };
   for (const [lang, label] of Object.entries(VIBE_APPROVAL_LABEL)) {
-    CATALOG[lang] = { ...CATALOG[lang], 'Allow Vibe approvals on the phone': label };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { 'Allow Vibe approvals on the phone': label });
   }
   const WORKBUDDY_HISTORY_LABEL = {
     "tr": "WorkBuddy geçmişi",
@@ -16931,7 +17204,7 @@
     "zh-Hant": "WorkBuddy 記錄"
   };
   for (const [lang, label] of Object.entries(WORKBUDDY_HISTORY_LABEL)) {
-    CATALOG[lang] = { ...CATALOG[lang], 'WorkBuddy history': label };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { 'WorkBuddy history': label });
   }
   // The edition filter and the badge it badges with (Step 3, #1979): the sessions
   // widget's three filter buttons and the Global edition's row badge. Labels follow
@@ -16955,7 +17228,7 @@
     vi: ['Tất cả', 'China Edition', 'Global Edition'],
     zh: ['全部', '中国版', '国际版'],
     ja: ['すべて', 'China Edition', 'Global Edition'],
-    ko: ['전체', 'China Edition', 'Global Edition'],
+    ko: ['전체', '중국판', '글로벌판'],
     id: ['Semua', 'China Edition', 'Global Edition'],
     th: ['ทั้งหมด', 'China Edition', 'Global Edition'],
     uk: ['Усі', 'China Edition', 'Global Edition'],
@@ -16972,6 +17245,107 @@
     if (lang === 'en') continue;
     if (!PANEL[lang]) PANEL[lang] = {};
     Object.assign(PANEL[lang], { 'All': all, 'China Edition': cn, 'Global Edition': global });
+  }
+  // The today card's five labels (Step 3, #852 / #2372): every language that has a PANEL table
+  // carries the words so the card reads naturally in the phone's UI language.
+  const WORKBUDDY_TODAY_PANEL = {
+    tr: ['Bugün', 'Görevler', 'Dosyalar', 'Eklendi', 'Kaldırıldı'],
+    de: ['Heute', 'Aufgaben', 'Dateien', 'Hinzugefügt', 'Entfernt'],
+    fr: ["Aujourd'hui", 'Tâches', 'Fichiers', 'Ajoutés', 'Supprimés'],
+    es: ['Hoy', 'Tareas', 'Archivos', 'Añadidos', 'Eliminados'],
+    it: ['Oggi', 'Attività', 'File', 'Aggiunte', 'Rimosse'],
+    pt: ['Hoje', 'Tarefas', 'Arquivos', 'Adicionadas', 'Removidas'],
+    'pt-BR': ['Hoje', 'Tarefas', 'Arquivos', 'Adicionadas', 'Removidas'],
+    ro: ['Astăzi', 'Sarcini', 'Fișiere', 'Adăugate', 'Eliminate'],
+    nl: ['Vandaag', 'Taken', 'Bestanden', 'Toegevoegd', 'Verwijderd'],
+    pl: ['Dzisiaj', 'Zadania', 'Pliki', 'Dodane', 'Usunięte'],
+    ru: ['Сегодня', 'Задачи', 'Файлы', 'Добавлено', 'Удалено'],
+    el: ['Σήμερα', 'Εργασίες', 'Αρχεία', 'Προστέθηκαν', 'Αφαιρέθηκαν'],
+    vi: ['Hôm nay', 'Nhiệm vụ', 'Tệp', 'Đã thêm', 'Đã xóa'],
+    zh: ['今天', '任务', '文件', '新增', '删除'],
+    ja: ['今日', 'タスク', 'ファイル', '追加', '削除'],
+    ko: ['오늘', '작업', '파일', '추가됨', '제거됨'],
+    id: ['Hari ini', 'Tugas', 'Berkas', 'Ditambahkan', 'Dihapus'],
+    th: ['วันนี้', 'งาน', 'ไฟล์', 'เพิ่ม', 'ลบ'],
+    uk: ['Сьогодні', 'Завдання', 'Файли', 'Додано', 'Видалено'],
+    hi: ['आज', 'कार्य', 'फ़ाइलें', 'जोड़े गए', 'हटाए गए'],
+    cs: ['Dnes', 'Úkoly', 'Soubory', 'Přidáno', 'Odebráno'],
+    ar: ['اليوم', 'المهام', 'الملفات', 'تمت الإضافة', 'تمت الإزالة'],
+    fa: ['امروز', 'وظایف', 'فایل‌ها', 'افزوده شده', 'حذف شده'],
+    'zh-Hant': ['今天', '任務', '檔案', '新增', '刪除'],
+  };
+  for (const [lang, [today, tasks, files, added, removed]] of Object.entries(WORKBUDDY_TODAY_PANEL)) {
+    if (lang === 'en') continue;
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'Today': today, 'Tasks': tasks, 'Files': files, 'Added': added, 'Removed': removed });
+  }
+  // The today card's aria-label (Step 3, #2372): every language gets its own so screen readers announce it
+  // in the phone's UI language. The English text is the literal the card uses as the tp() key.
+  const WORKBUDDY_TODAY_ARIA = {
+    tr: 'Bugünkü WorkBuddy etkinliği',
+    de: 'WorkBuddy-Aktivität heute',
+    fr: "Activité WorkBuddy aujourd'hui",
+    es: 'Actividad de WorkBuddy hoy',
+    it: 'Attività WorkBuddy di oggi',
+    pt: 'Atividade do WorkBuddy hoje',
+    'pt-BR': 'Atividade do WorkBuddy hoje',
+    ro: 'Activitatea WorkBuddy de azi',
+    nl: 'WorkBuddy-activiteit vandaag',
+    pl: 'Dzisiejsza aktywność WorkBuddy',
+    ru: 'Активность WorkBuddy сегодня',
+    el: 'Σημερινή δραστηριότητα WorkBuddy',
+    vi: 'Hoạt động WorkBuddy hôm nay',
+    zh: 'WorkBuddy 今日活动',
+    ja: '今日のWorkBuddyアクティビティ',
+    ko: '오늘의 WorkBuddy 활동',
+    id: 'Aktivitas WorkBuddy hari ini',
+    th: 'กิจกรรม WorkBuddy วันนี้',
+    uk: 'Активність WorkBuddy сьогодні',
+    hi: 'आज की WorkBuddy गतिविधि',
+    cs: 'Dnešní aktivita WorkBuddy',
+    ar: 'نشاط WorkBuddy اليوم',
+    fa: 'فعالیت امروز WorkBuddy',
+    'zh-Hant': 'WorkBuddy 今日活動',
+  };
+  for (const [lang, label] of Object.entries(WORKBUDDY_TODAY_ARIA)) {
+    if (lang === 'en') continue;
+    if (!PANEL[lang]) PANEL[lang] = {};
+    PANEL[lang]['WorkBuddy activity today'] = label;
+  }
+  // The GitHub filter chips' new panel literals (the panel keeps them by their English text): a
+  // chip's count can cover more than its list shows, and the hint says so instead of an empty
+  // list. Every language that has a PANEL table carries all three words (panel-strings.spec.js).
+  const GITHUB_FILTER_PANEL = {
+    tr: ['Tümü', '{n} GitHub\'da, bu listede değil', 'İlk {n} bildirim'],
+    de: ['Alle', '{n} auf GitHub, nicht in dieser Liste', 'Die ersten {n} Benachrichtigungen'],
+    fr: ['Tout', '{n} sur GitHub, pas dans cette liste', 'Les {n} premières notifications'],
+    es: ['Todos', '{n} en GitHub, no en esta lista', 'Las primeras {n} notificaciones'],
+    it: ['Tutti', '{n} su GitHub, non in questo elenco', 'Le prime {n} notifiche'],
+    pt: ['Todos', '{n} no GitHub, não nesta lista', 'As primeiras {n} notificações'],
+    'pt-BR': ['Todos', '{n} no GitHub, não nesta lista', 'As primeiras {n} notificações'],
+    ro: ['Toate', '{n} pe GitHub, nu în această listă', 'Primele {n} notificări'],
+    nl: ['Alles', '{n} op GitHub, niet in deze lijst', 'De eerste {n} meldingen'],
+    pl: ['Wszystko', '{n} na GitHubie, nie na tej liście', 'Pierwsze {n} powiadomień'],
+    ru: ['Все', '{n} на GitHub, не в этом списке', 'Первые {n} уведомлений'],
+    el: ['Όλα', '{n} στο GitHub, όχι σε αυτή τη λίστα', 'Οι πρώτες {n} ειδοποιήσεις'],
+    vi: ['Tất cả', '{n} trên GitHub, không có trong danh sách này', '{n} thông báo đầu tiên'],
+    zh: ['全部', '{n} 个在 GitHub，不在此列表中', '前 {n} 条通知'],
+    ja: ['すべて', '{n} 件がGitHubにあります（この一覧外）', '先頭の{n}件の通知'],
+    ko: ['전체', '{n}개가 GitHub에 있음(이 목록에는 없음)', '처음 {n}개의 알림'],
+    id: ['Semua', '{n} di GitHub, tidak di daftar ini', '{n} notifikasi pertama'],
+    th: ['ทั้งหมด', '{n} รายการบน GitHub ไม่อยู่ในรายการนี้', '{n} การแจ้งเตือนแรก'],
+    uk: ['Усі', '{n} на GitHub, немає в цьому списку', 'Перші {n} повідомлень'],
+    hi: ['सभी', '{n} GitHub पर, इस सूची में नहीं', 'पहली {n} सूचनाएँ'],
+    cs: ['Vše', '{n} na GitHubu, není v tomto seznamu', 'Prvních {n} upozornění'],
+    ar: ['الكل', '{n} على GitHub، ليس في هذه القائمة', 'أول {n} إشعارًا'],
+    fa: ['همه', '{n} در GitHub، نه در این فهرست', 'اولین {n} اعلان'],
+    'zh-Hant': ['全部', '{n} 個在 GitHub，不在此清單中', '前 {n} 則通知'],
+  };
+  for (const [lang, [all, notInList, firstNotes]] of Object.entries(GITHUB_FILTER_PANEL)) {
+    if (lang === 'en') continue; // tp() falls back to the literal itself, and PANEL has no en table
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'All': all, '{n} on GitHub, not in this list': notInList,
+      'First {n} notifications': firstNotes });
   }
   const GUBA_CATALOG = {
     "en": {
@@ -17176,7 +17550,7 @@
     }
   };
   for (const [lang, entries] of Object.entries(GUBA_CATALOG)) {
-    CATALOG[lang] = { ...CATALOG[lang], ...entries };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, entries);
   }
   // The Slack widget and its settings (docs/SLACK.md), in every language. "Slack" is a name and stays as it is; "desc" and
   // "text" and "toast" are the widget's description and options in the catalog.
@@ -17423,7 +17797,7 @@
     },
     "ko": {
       "s.slack.enable": "Slack 연결 (Slack 위젯용)",
-      "s.slack.hint": "docs/SLACK.md의 매니페스트로 나만의 Slack 앱을 만들고 워크스페이스에 설치한 다음, 해당 앱의 User OAuth Token(xoxp-로 시작)을 여기에 붙여 넣으세요. 토큰은 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. 토큰은 이 컴퓨터에 남고 slack.com으로만 전송되며, 휴대폰이나 로그로는 절대 전송되지 않습니다. 단계별 안내: docs/SLACK.md.",
+      "s.slack.hint": "docs/SLACK.md의 매니페스트로 나만의 Slack 앱을 만들고 워크스페이스에 설치한 다음, 해당 앱의 User OAuth Token(xoxp-로 시작)을 여기에 붙여 넣으세요. 토큰은 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. 토큰은 이 컴퓨터에 남고 slack.com으로만 전송되며, 핸드폰이나 로그로는 절대 전송되지 않습니다. 단계별 안내: docs/SLACK.md.",
       "s.slack.token": "사용자 토큰 (User OAuth Token)",
       "s.slack.removeToken": "저장된 토큰 삭제",
       "s.slack.extraScopes": "이 토큰에는 위젯에 필요 없는 범위가 있습니다: {scopes}. docs/SLACK.md의 매니페스트로 앱을 만드세요.",
@@ -17559,7 +17933,7 @@
   };
   for (const [lang, { desc, text, toast, ...strings }] of Object.entries(SLACK_I18N)) {
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, strings, { 's.slack.title': 'Slack', 'w.slack.title': 'Slack' });
-    if (desc) CATALOG[lang] = { ...CATALOG[lang], Slack: 'Slack', [SLACK_DESC]: desc, [SLACK_TEXT]: text, [SLACK_TOAST]: toast };
+    if (desc) CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { Slack: 'Slack', [SLACK_DESC]: desc, [SLACK_TEXT]: text, [SLACK_TOAST]: toast });
   }
   const reminderKeys = ['s.battery.reminders', 's.battery.reminderAutoDismiss',
     'battery.reminder.plug', 'battery.reminder.unplug', 'battery.reminder.snooze', 'battery.reminder.mute'];
@@ -17647,7 +18021,7 @@
     vi: ['Ollama (tắt theo mặc định) cần một khóa API: tạo khóa tại ollama.com/settings/keys rồi dán vào bên dưới, hoặc đặt biến môi trường OLLAMA_API_KEY. Khóa chỉ ghi được: trang này sẽ không bao giờ hiển thị lại. PhoneBox chỉ hỏi ollama.com khi một trang đang bật hiển thị hạn mức Ollama, và không bao giờ gửi khóa sang điện thoại hay ghi vào nhật ký.', 'Khóa API Ollama', 'Xóa khóa đã lưu'],
     zh: ['Ollama（默认关闭）需要 API 密钥：在 ollama.com/settings/keys 创建后粘贴到下方，或设置环境变量 OLLAMA_API_KEY。密钥只能写入：此页面不会再显示它。PhoneBox 只在已启用的页面显示 Ollama 配额时才查询 ollama.com，且从不把密钥发送到手机或写入日志。', 'Ollama API 密钥', '删除已保存的密钥'],
     ja: ['Ollama（既定ではオフ）には API キーが必要です。ollama.com/settings/keys で作成して下に貼り付けるか、環境変数 OLLAMA_API_KEY を設定してください。キーは書き込み専用で、このページに再表示されることはありません。PhoneBox は有効なページが Ollama のクォータを表示している間だけ ollama.com に問い合わせ、キーをスマートフォンやログに送ることはありません。', 'Ollama API キー', '保存したキーを削除'],
-    ko: ['Ollama(기본값은 꺼짐)에는 API 키가 필요합니다. ollama.com/settings/keys에서 만든 뒤 아래에 붙여 넣거나 환경 변수 OLLAMA_API_KEY를 설정하세요. 키는 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. PhoneBox는 활성화된 페이지에 Ollama 할당량이 표시될 때만 ollama.com에 요청하며, 키를 휴대폰이나 로그로 보내지 않습니다.', 'Ollama API 키', '저장된 키 삭제'],
+    ko: ['Ollama(기본값은 꺼짐)에는 API 키가 필요합니다. ollama.com/settings/keys에서 만든 뒤 아래에 붙여 넣거나 환경 변수 OLLAMA_API_KEY를 설정하세요. 키는 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. PhoneBox는 활성화된 페이지에 Ollama 할당량이 표시될 때만 ollama.com에 요청하며, 키를 핸드폰이나 로그로 보내지 않습니다.', 'Ollama API 키', '저장된 키 삭제'],
     id: ['Ollama (nonaktif secara bawaan) memerlukan kunci API: buat di ollama.com/settings/keys lalu tempel di bawah, atau atur variabel lingkungan OLLAMA_API_KEY. Kunci hanya bisa ditulis: halaman ini tidak akan menampilkannya lagi. PhoneBox hanya menghubungi ollama.com selama halaman aktif menampilkan kuota Ollama, dan tidak pernah mengirim kunci ke ponsel atau log.', 'Kunci API Ollama', 'Hapus kunci tersimpan'],
     th: ['Ollama (ปิดอยู่โดยค่าเริ่มต้น) ต้องใช้คีย์ API: สร้างได้ที่ ollama.com/settings/keys แล้ววางด้านล่าง หรือตั้งค่าตัวแปรสภาพแวดล้อม OLLAMA_API_KEY คีย์นี้เขียนได้อย่างเดียว: หน้านี้จะไม่แสดงอีก PhoneBox จะสอบถาม ollama.com เฉพาะเมื่อหน้าที่เปิดใช้งานแสดงโควตา Ollama เท่านั้น และไม่ส่งคีย์ไปยังโทรศัพท์หรือบันทึก', 'คีย์ API ของ Ollama', 'ลบคีย์ที่บันทึกไว้'],
     uk: ['Ollama (типово вимкнено) потребує API-ключа: створіть його на ollama.com/settings/keys і вставте нижче або задайте змінну середовища OLLAMA_API_KEY. Ключ лише для запису: ця сторінка більше його не покаже. PhoneBox звертається до ollama.com, лише поки активна сторінка показує ліміти Ollama, і ніколи не надсилає ключ на телефон чи в журнал.', 'API-ключ Ollama', 'Видалити збережений ключ'],
@@ -17659,7 +18033,7 @@
   };
   for (const [lang, [hint, key, removeKey]] of Object.entries(ollamaHint)) {
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, { 's.quotas.ollamaHint': hint, 's.quotas.ollamaKey': key, 's.quotas.ollamaRemoveKey': removeKey });
-    CATALOG[lang] = { ...CATALOG[lang], Ollama: 'Ollama' };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { Ollama: 'Ollama' });
   }
   // Z.ai quotas: the hint under Settings > AI quotas & CodexBar, and the provider name in the widget catalog
   // (a product name, the same in every language).
@@ -17680,7 +18054,7 @@
     vi: ['Z.ai (tắt theo mặc định) cần một khóa API: tạo khóa tại z.ai rồi dán vào bên dưới, hoặc đặt biến môi trường ZAI_API_KEY. Khóa chỉ ghi được: trang này sẽ không bao giờ hiển thị lại. PhoneBox chỉ hỏi api.z.ai khi một trang đang bật hiển thị hạn mức Z.ai, và không bao giờ gửi khóa sang điện thoại hay ghi vào nhật ký.', 'Khóa API Z.ai', 'Xóa khóa đã lưu'],
     zh: ['Z.ai（默认关闭）需要 API 密钥：在 z.ai 创建后粘贴到下方，或设置环境变量 ZAI_API_KEY。密钥只能写入：此页面不会再显示它。PhoneBox 只在已启用的页面显示 Z.ai 配额时才查询 api.z.ai，且从不把密钥发送到手机或写入日志。', 'Z.ai API 密钥', '删除已保存的密钥'],
     ja: ['Z.ai（既定ではオフ）には API キーが必要です。z.ai で作成して下に貼り付けるか、環境変数 ZAI_API_KEY を設定してください。キーは書き込み専用で、このページに再表示されることはありません。PhoneBox は有効なページが Z.ai のクォータを表示している間だけ api.z.ai に問い合わせ、キーをスマートフォンやログに送ることはありません。', 'Z.ai API キー', '保存したキーを削除'],
-    ko: ['Z.ai(기본값은 꺼짐)에는 API 키가 필요합니다. z.ai에서 만든 뒤 아래에 붙여 넣거나 환경 변수 ZAI_API_KEY를 설정하세요. 키는 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. PhoneBox는 활성화된 페이지에 Z.ai 할당량이 표시될 때만 api.z.ai에 요청하며, 키를 휴대폰이나 로그로 보내지 않습니다.', 'Z.ai API 키', '저장된 키 삭제'],
+    ko: ['Z.ai(기본값은 꺼짐)에는 API 키가 필요합니다. z.ai에서 만든 뒤 아래에 붙여 넣거나 환경 변수 ZAI_API_KEY를 설정하세요. 키는 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. PhoneBox는 활성화된 페이지에 Z.ai 할당량이 표시될 때만 api.z.ai에 요청하며, 키를 핸드폰이나 로그로 보내지 않습니다.', 'Z.ai API 키', '저장된 키 삭제'],
     id: ['Z.ai (nonaktif secara bawaan) memerlukan kunci API: buat di z.ai lalu tempel di bawah, atau atur variabel lingkungan ZAI_API_KEY. Kunci hanya bisa ditulis: halaman ini tidak akan menampilkannya lagi. PhoneBox hanya menghubungi api.z.ai selama halaman aktif menampilkan kuota Z.ai, dan tidak pernah mengirim kunci ke ponsel atau log.', 'Kunci API Z.ai', 'Hapus kunci tersimpan'],
     th: ['Z.ai (ปิดอยู่โดยค่าเริ่มต้น) ต้องใช้คีย์ API: สร้างได้ที่ z.ai แล้ววางด้านล่าง หรือตั้งค่าตัวแปรสภาพแวดล้อม ZAI_API_KEY คีย์นี้เขียนได้อย่างเดียว: หน้านี้จะไม่แสดงอีก PhoneBox จะสอบถาม api.z.ai เฉพาะเมื่อหน้าที่เปิดใช้งานแสดงโควตา Z.ai เท่านั้น และไม่ส่งคีย์ไปยังโทรศัพท์หรือบันทึก', 'คีย์ API ของ Z.ai', 'ลบคีย์ที่บันทึกไว้'],
     uk: ['Z.ai (типово вимкнено) потребує API-ключа: створіть його на z.ai і вставте нижче або задайте змінну середовища ZAI_API_KEY. Ключ лише для запису: ця сторінка більше його не покаже. PhoneBox звертається до api.z.ai, лише поки активна сторінка показує ліміти Z.ai, і ніколи не надсилає ключ на телефон чи в журнал.', 'API-ключ Z.ai', 'Видалити збережений ключ'],
@@ -17692,12 +18066,12 @@
 
   for (const [lang, [hint, key, removeKey]] of Object.entries(zaiHint)) {
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, { 's.quotas.zaiHint': hint, 's.quotas.zaiKey': key, 's.quotas.zaiRemoveKey': removeKey });
-    CATALOG[lang] = { ...CATALOG[lang], 'Z.ai': 'Z.ai' };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { 'Z.ai': 'Z.ai' });
   }
   // OpenCode in the widgets' Providers lists (#1613): a product name, the same in every language.
-  for (const lang of Object.keys(STRINGS)) CATALOG[lang] = { ...CATALOG[lang], OpenCode: 'OpenCode' };
+  for (const lang of Object.keys(STRINGS)) CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { OpenCode: 'OpenCode' });
   // Kilo in the widgets' Providers lists (#1964): a product name, the same in every language.
-  for (const lang of Object.keys(STRINGS)) CATALOG[lang] = { ...CATALOG[lang], Kilo: 'Kilo' };
+  for (const lang of Object.keys(STRINGS)) CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { Kilo: 'Kilo' });
 
   // MiniMax quotas: the hint under Settings > AI quotas & CodexBar, and the provider name in the widget catalog
   // (a product name, the same in every language).
@@ -17718,7 +18092,7 @@
     vi: ['MiniMax (tắt theo mặc định) cần một khóa API: tạo khóa tại platform.minimax.io (Token Plan) rồi dán vào bên dưới, hoặc đặt biến môi trường MINIMAX_API_KEY. Khóa chỉ ghi được: trang này sẽ không bao giờ hiển thị lại. PhoneBox chỉ hỏi minimax.io (MINIMAX_CN_API_KEY: minimaxi.com) khi một trang đang bật hiển thị hạn mức MiniMax, và không bao giờ gửi khóa sang điện thoại hay ghi vào nhật ký.', 'Khóa API MiniMax', 'Xóa khóa đã lưu'],
     zh: ['MiniMax（默认关闭）需要 API 密钥：在 platform.minimax.io (Token Plan) 创建后粘贴到下方，或设置环境变量 MINIMAX_API_KEY。密钥只能写入：此页面不会再显示它。PhoneBox 只在已启用的页面显示 MiniMax 配额时才查询 minimax.io (MINIMAX_CN_API_KEY: minimaxi.com)，且从不把密钥发送到手机或写入日志。', 'MiniMax API 密钥', '删除已保存的密钥'],
     ja: ['MiniMax（既定ではオフ）には API キーが必要です。platform.minimax.io (Token Plan) で作成して下に貼り付けるか、環境変数 MINIMAX_API_KEY を設定してください。キーは書き込み専用で、このページに再表示されることはありません。PhoneBox は有効なページが MiniMax のクォータを表示している間だけ minimax.io (MINIMAX_CN_API_KEY: minimaxi.com) に問い合わせ、キーをスマートフォンやログに送ることはありません。', 'MiniMax API キー', '保存したキーを削除'],
-    ko: ['MiniMax(기본값은 꺼짐)에는 API 키가 필요합니다. platform.minimax.io (Token Plan)에서 만든 뒤 아래에 붙여 넣거나 환경 변수 MINIMAX_API_KEY를 설정하세요. 키는 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. PhoneBox는 활성화된 페이지에 MiniMax 할당량이 표시될 때만 minimax.io (MINIMAX_CN_API_KEY: minimaxi.com)에 요청하며, 키를 휴대폰이나 로그로 보내지 않습니다.', 'MiniMax API 키', '저장된 키 삭제'],
+    ko: ['MiniMax(기본값은 꺼짐)에는 API 키가 필요합니다. platform.minimax.io (Token Plan)에서 만든 뒤 아래에 붙여 넣거나 환경 변수 MINIMAX_API_KEY를 설정하세요. 키는 쓰기 전용이라 이 페이지에 다시 표시되지 않습니다. PhoneBox는 활성화된 페이지에 MiniMax 할당량이 표시될 때만 minimax.io (MINIMAX_CN_API_KEY: minimaxi.com)에 요청하며, 키를 핸드폰이나 로그로 보내지 않습니다.', 'MiniMax API 키', '저장된 키 삭제'],
     id: ['MiniMax (nonaktif secara bawaan) memerlukan kunci API: buat di platform.minimax.io (Token Plan) lalu tempel di bawah, atau atur variabel lingkungan MINIMAX_API_KEY. Kunci hanya bisa ditulis: halaman ini tidak akan menampilkannya lagi. PhoneBox hanya menghubungi minimax.io (MINIMAX_CN_API_KEY: minimaxi.com) selama halaman aktif menampilkan kuota MiniMax, dan tidak pernah mengirim kunci ke ponsel atau log.', 'Kunci API MiniMax', 'Hapus kunci tersimpan'],
     th: ['MiniMax (ปิดอยู่โดยค่าเริ่มต้น) ต้องใช้คีย์ API: สร้างได้ที่ platform.minimax.io (Token Plan) แล้ววางด้านล่าง หรือตั้งค่าตัวแปรสภาพแวดล้อม MINIMAX_API_KEY คีย์นี้เขียนได้อย่างเดียว: หน้านี้จะไม่แสดงอีก PhoneBox จะสอบถาม minimax.io (MINIMAX_CN_API_KEY: minimaxi.com) เฉพาะเมื่อหน้าที่เปิดใช้งานแสดงโควตา MiniMax เท่านั้น และไม่ส่งคีย์ไปยังโทรศัพท์หรือบันทึก', 'คีย์ API ของ MiniMax', 'ลบคีย์ที่บันทึกไว้'],
     uk: ['MiniMax (типово вимкнено) потребує API-ключа: створіть його на platform.minimax.io (Token Plan) і вставте нижче або задайте змінну середовища MINIMAX_API_KEY. Ключ лише для запису: ця сторінка більше його не покаже. PhoneBox звертається до minimax.io (MINIMAX_CN_API_KEY: minimaxi.com), лише поки активна сторінка показує ліміти MiniMax, і ніколи не надсилає ключ на телефон чи в журнал.', 'API-ключ MiniMax', 'Видалити збережений ключ'],
@@ -17731,12 +18105,12 @@
 
   for (const [lang, [hint, key, removeKey]] of Object.entries(minimaxHint)) {
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, { 's.quotas.minimaxHint': hint, 's.quotas.minimaxKey': key, 's.quotas.minimaxRemoveKey': removeKey });
-    CATALOG[lang] = { ...CATALOG[lang], MiniMax: 'MiniMax' };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { MiniMax: 'MiniMax' });
   }
 
   // Command Code quotas: the provider's name in the widget catalog (a product name, the same in every language).
   for (const lang of Object.keys(STRINGS)) {
-    CATALOG[lang] = { ...CATALOG[lang], 'Command Code': 'Command Code' };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { 'Command Code': 'Command Code' });
   }
   // The quota card's labels for Ollama's limits: a legacy plan's Session, and a current plan's Monthly credits
   // (Monthly is the label Grok's monthly credit window uses too), and a current plan's subtitle, the dollars left.
@@ -17751,7 +18125,7 @@
     ar: ['الجلسة', 'شهري', 'متبقٍ ${n}', 'تم الشراء ${n}'], fa: ['نشست', 'ماهانه', '${n} باقی‌مانده', '${n} خریداری‌شده'], 'zh-Hant': ['工作階段', '每月', '剩餘 ${n}', '已購買 ${n}'],
   };
   for (const [lang, [session, monthly, left, purchased]] of Object.entries(quotaLabels)) {
-    PANEL[lang] = { ...PANEL[lang], Session: session, Monthly: monthly, '${n} left': left, 'Purchased ${n}': purchased };
+    PANEL[lang] = Object.assign(PANEL[lang] || {}, { Session: session, Monthly: monthly, '${n} left': left, 'Purchased ${n}': purchased });
   }
 
   // Open on phone: the arrow that lists the connected phones, and the line under the list while none is ticked (#1320)
@@ -17772,7 +18146,7 @@
     vi: ['Chọn điện thoại', 'Nếu không chọn máy nào, trang sẽ mở trên mọi điện thoại đang kết nối.'],
     zh: ['选择手机', '未勾选任何手机时，将在所有已连接的手机上打开。'],
     ja: ['スマートフォンを選択', '何も選択しない場合は、接続中のすべてのスマートフォンで開きます。'],
-    ko: ['휴대폰 선택', '아무것도 선택하지 않으면 연결된 모든 휴대폰에서 열립니다.'],
+    ko: ['핸드폰 선택', '아무것도 선택하지 않으면 연결된 모든 핸드폰에서 열립니다.'],
     id: ['Pilih ponsel', 'Jika tidak ada yang dicentang, halaman dibuka di semua ponsel yang terhubung.'],
     th: ['เลือกโทรศัพท์', 'หากไม่ได้เลือกเครื่องใด จะเปิดบนโทรศัพท์ทุกเครื่องที่เชื่อมต่ออยู่'],
     uk: ['Вибрати телефони', 'Якщо нічого не позначено, сторінка відкриється на всіх під’єднаних телефонах.'],
@@ -17909,7 +18283,7 @@
     'zh-Hant': ['Kbps', 'Mbps', 'Gbps', 'bps'],
   };
   for (const [lang, [kilo, mega, giga, bit]] of Object.entries(networkBitUnits)) {
-    PANEL[lang] = { ...PANEL[lang], Kbps: kilo, Mbps: mega, Gbps: giga, bps: bit };
+    PANEL[lang] = Object.assign(PANEL[lang] || {}, { Kbps: kilo, Mbps: mega, Gbps: giga, bps: bit });
   }
 
   delete window.PhoneBoxLocaleData;
@@ -17961,7 +18335,36 @@
     active = resolveLang(pref);
     try { localStorage.setItem('pb-lang', pref); } catch (_) {}
     applyLanguageAttributes();
+    // its texts were given back (keepActiveOnly): the page starts again, in the language saved just above
+    if (active !== prev && trimmed && !STRINGS[active]) {
+      try { localStorage.removeItem('pb-texts'); } catch (_) {} // that start needs the packs
+      location.reload();
+    }
     return active !== prev;
+  }
+
+  // The panel runs for days in one language, and the other 23 take two thirds of its memory. It gives them back once it
+  // has settled; Settings keeps them all, for its list of translations.
+  let trimmed = false;
+  let startTexts = null; // the packs' own texts for the language of this start and English
+  function keepActiveOnly() {
+    trimmed = true;
+    keepForNextStart();
+    for (const dict of [STRINGS, CATALOG, PANEL]) {
+      for (const lang of Object.keys(dict)) if (lang !== active && lang !== 'en') delete dict[lang];
+    }
+  }
+
+  // The phone app's next start takes these instead of the packs (index.html), for as long as the key is the same
+  function keepForNextStart() {
+    const texts = startTexts;
+    startTexts = null;
+    if (!texts || texts.lang !== active || window.__pbTextsKept || window.__pbTextsFailed || typeof window.__pbTextsKey !== 'function') return;
+    const key = window.__pbTextsKey();
+    if (!key) return;
+    try { localStorage.setItem('pb-texts', key + '\n' + JSON.stringify(texts.packs)); } catch (_) {
+      try { localStorage.removeItem('pb-texts'); } catch (_) {} // full: the layout and the settings need the room more
+    }
   }
 
   function getLang() { return active; }
@@ -17978,10 +18381,14 @@
     if (s === undefined) s = STRINGS.en[key];
     if (s === undefined) return key;
     if (vars) {
-      for (const [k, v] of Object.entries(vars)) {
-        const text = v == null ? '' : String(v);
-        s = s.split(`{${k}}`).join(text && BY_CODE.get(active).dir === 'rtl' ? '\u2068' + text + '\u2069' : text);
-      }
+      // one pass: text handed in as a value is never scanned again, so a value that itself contains
+      // "{then}" (or any other placeholder name) stays literal instead of being substituted in its turn
+      const rtl = BY_CODE.get(active).dir === 'rtl';
+      s = s.replace(/\{([^{}]+)\}/g, (m, k) => {
+        if (!Object.prototype.hasOwnProperty.call(vars, k)) return m;
+        const text = vars[k] == null ? '' : String(vars[k]);
+        return text && rtl ? '\u2068' + text + '\u2069' : text;
+      });
     }
     return s;
   }
@@ -18101,7 +18508,7 @@
       's.basalt.title': s.title, 's.basalt.hint': s.hint, 's.basalt.key': s.key,
       's.basalt.url': url, 's.basalt.refresh': refresh, 's.basalt.keyRemove': keyRemove,
     });
-    CATALOG[lang] = { ...CATALOG[lang], Basalt: 'Basalt', [BASALT_DESC]: s.desc };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { Basalt: 'Basalt', [BASALT_DESC]: s.desc });
     // Four of this card's literals are shared with other widgets (In flight, CPU, Loading…, Active) and keep
     // the translation their first widget established; this card's own literals fill the gaps in place.
     if (lang !== 'en') {
@@ -18234,6 +18641,7 @@
 
   active = resolveLang(pref);
   applyLanguageAttributes();
+  startTexts = { lang: active, packs: { en: LOCALE_DATA.en, [active]: LOCALE_DATA[active] } };
 
   // Cline quotas: the hint under Settings > AI quotas & CodexBar, and the provider name in the widget catalog
   // (a product name, the same in every language).
@@ -18267,7 +18675,47 @@
 
   for (const [lang, hint] of Object.entries(clineHint)) {
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, { 's.quotas.clineHint': hint });
-    CATALOG[lang] = { ...CATALOG[lang], Cline: 'Cline' };
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { Cline: 'Cline' });
+  }
+
+  // The Synced lyrics and Now playing widgets: also search in Traditional Chinese when the Simplified searches miss
+  const TRADITIONAL_LYRICS_CATALOG = {
+    tr: "Hiçbir şey bulunamadığında Geleneksel Çinceyi de dene (Geleneksel başlık ve sanatçıyı LRCLIB'e gönderir)",
+    de: "Traditionelles Chinesisch versuchen, wenn nichts gefunden wird (sendet den traditionellen Titel und Künstler an LRCLIB)",
+    fr: "Essayer le chinois traditionnel quand rien n’est trouvé (envoie le titre et l’artiste en chinois traditionnel à LRCLIB)",
+    es: "Probar chino tradicional cuando no se encuentre nada (envía el título y el artista en chino tradicional a LRCLIB)",
+    it: "Prova il cinese tradizionale quando non si trova nulla (invia titolo e artista in cinese tradizionale a LRCLIB)",
+    pt: "Tentar chinês tradicional quando nada for encontrado (envia o título e o artista em chinês tradicional para o LRCLIB)",
+    "pt-BR": "Tentar chinês tradicional quando nada for encontrado (envia o título e o artista em chinês tradicional para o LRCLIB)",
+    ro: "Încearcă chineza tradițională când nu se găsește nimic (trimite titlul și artistul în chineză tradițională către LRCLIB)",
+    nl: "Traditioneel Chinees proberen als niets wordt gevonden (stuurt de traditionele titel en artiest naar LRCLIB)",
+    pl: "Wypróbuj chiński tradycyjny, gdy nic nie zostanie znalezione (wysyła tradycyjny tytuł i wykonawcę do LRCLIB)",
+    ru: "Пробовать традиционный китайский, если ничего не найдено (отправляет название и исполнителя на традиционном китайском в LRCLIB)",
+    el: "Δοκίμασε παραδοσιακά κινεζικά όταν δεν βρεθεί τίποτα (στέλνει τον τίτλο και τον καλλιτέχνη στα παραδοσιακά κινεζικά στο LRCLIB)",
+    vi: "Thử tiếng Trung phồn thể khi không tìm thấy gì (gửi tên bài và nghệ sĩ bằng tiếng Trung phồn thể đến LRCLIB)",
+    zh: "未找到时尝试繁体中文（向 LRCLIB 发送繁体曲名和艺术家）",
+    ja: "見つからないときに繁体字中国語も試す（繁体字の曲名とアーティストを LRCLIB に送信）",
+    ko: "찾지 못하면 번체 중국어도 시도 (번체 제목과 아티스트를 LRCLIB에 보냄)",
+    id: "Coba bahasa Tionghoa Tradisional jika tidak ditemukan (mengirim judul dan artis Tradisional ke LRCLIB)",
+    th: "ลองภาษาจีนตัวเต็มเมื่อไม่พบผลลัพธ์ (ส่งชื่อเพลงและศิลปินแบบตัวเต็มไปยัง LRCLIB)",
+    uk: "Спробувати традиційну китайську, якщо нічого не знайдено (надсилає назву й виконавця традиційною китайською до LRCLIB)",
+    hi: "कुछ न मिलने पर पारंपरिक चीनी भी आज़माएँ (पारंपरिक शीर्षक और कलाकार LRCLIB को भेजता है)",
+    cs: "Když se nic nenajde, zkusit tradiční čínštinu (odešle tradiční název a interpreta do LRCLIB)",
+    ar: "جرّب الصينية التقليدية عند عدم العثور على شيء (يرسل العنوان والفنان بالصينية التقليدية إلى LRCLIB)",
+    fa: "اگر چیزی پیدا نشد، چینی سنتی را هم امتحان کن (عنوان و هنرمند به چینی سنتی به LRCLIB فرستاده می‌شود)",
+    "zh-Hant": "找不到時嘗試繁體中文（將繁體歌名與藝人傳送給 LRCLIB）",
+  };
+  for (const [lang, label] of Object.entries(TRADITIONAL_LYRICS_CATALOG)) {
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, {
+      "Try Traditional Chinese when nothing is found (sends the Traditional title and artist to LRCLIB)": label,
+    });
+  }
+
+  // Ensure every PANEL language has a fallback for new tp() literals
+  for (const lang of Object.keys(PANEL)) {
+    if (!("No notifications match" in PANEL[lang])) {
+      PANEL[lang]["No notifications match"] = "No notifications match";
+    }
   }
 
   window.PhoneBoxI18n = Object.freeze({
@@ -18289,5 +18737,6 @@
     overrideProblem,
     englishOf,
     deriveStrings,
+    keepActiveOnly,
   });
 })();

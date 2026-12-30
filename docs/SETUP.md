@@ -122,6 +122,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
   OPTIONS+="static_node=uinput"` in `/etc/udev/rules.d/60-uinput.rules`, `sudo usermod -aG uinput $USER`, then
   restart. Any program you run can then send key presses and mouse input, as PhoneBox does. ydotool presses the keys
   of a US layout, so on other layouts some characters come out different, and it types only ASCII.
+- **A tap on a session's message on Linux** (Settings › Display) brings its window to the front with `xdotool` on
+  X11, through a window manager that follows the EWMH standard, as most desktops do. Under Wayland it doesn't work yet.
 - **The Trackpad widget on Linux** moves the pointer with `xdotool` on X11. On Wayland (KDE Plasma, GNOME, wlroots)
   xdotool reaches only XWayland windows, so it uses `ydotool` **1.x** (Ubuntu 26.04, Debian 13, Fedora and Arch
   package it), whose `ydotoold` service must be running: 0.1.x can't hold a button or turn the wheel, so drag and
@@ -236,7 +238,8 @@ saved one. When the port is taken and the agent can't start to show its settings
   the `.dmg` holds `PhoneBox.app`: drag it to Applications (or `~/Applications`) and open it. It has no window; the settings
   are at http://127.0.0.1:8765. If you installed with `setup.sh`, that agent is already running and holds the port, so first quit it
   and run `launchctl unload ~/Library/LaunchAgents/net.oxog.phonebox.agent.plist` (otherwise opening the app only reopens its settings,
-  and the login job starts the old agent again). It is not notarized, so macOS blocks it the first time: open it once, then allow it in *System Settings › Privacy &
+  and the login job starts the old agent again). Then delete that `.plist` file: while it is there, the app's *Start at Login*
+  can't be turned on. Your settings and paired phones stay. It is not notarized, so macOS blocks it the first time: open it once, then allow it in *System Settings › Privacy &
   Security › Open Anyway* (right-click › Open works only up to macOS 14). The Accessibility permission is recorded per
   app, so allow PhoneBox there once more when you move between this app and an agent started from the zip or `setup.sh`.
 - **Scoop** (Windows), which can then put the app on the phone from *Settings › General › Install the phone app*:
@@ -246,6 +249,19 @@ saved one. When the port is taken and the agent can't start to show its settings
   scoop install main/adb phonebox/phonebox
   ```
 
+- **Homebrew** (macOS): the same `PhoneBox.app` as the `.dmg`, with adb for the phone:
+
+  ```bash
+  brew tap ersinkoc/phonebox https://github.com/ersinkoc/phonebox
+  brew install --cask ersinkoc/phonebox/phonebox android-platform-tools
+  ```
+
+  The full name `ersinkoc/phonebox/phonebox` trusts just this cask, which Homebrew 6 and later ask for a tap that
+  isn't Homebrew's own. The app is not notarized, so macOS still blocks its first start: open it once, then *Open Anyway* as for
+  the `.dmg`. It updates itself, so `brew upgrade` replaces it only when it is older than the latest release.
+  `brew uninstall --cask phonebox` quits it and removes the app and its *Start at Login*; `--zap` also removes the
+  settings in `~/Library/Application Support/PhoneBox`. A `brew upgrade` or `brew reinstall` of PhoneBox goes through
+  that uninstall too, so tick *Start at Login* in the menu bar again afterwards.
 - **Linux in a container on a QNAP NAS**: [QNAP.md](QNAP.md) runs the agent in Container Station, for a panel that
   stays on without the computer, paired over Wi-Fi.
 - **winget**: a package (`ersinkoc.PhoneBox`) is prepared in [`packaging/winget`](../packaging/winget) for
@@ -258,7 +274,7 @@ saved one. When the port is taken and the agent can't start to show its settings
   `/TASKS=` or `/MERGETASKS=` leaves it as it is). The installer is not code-signed, and neither is the agent yet (see
   above), so SmartScreen may ask once: *More info › Run anyway*.
 - **From source** (for development): needs the [.NET 10 SDK](https://dotnet.microsoft.com/download) and `adb`. To build
-  the phone app it also needs **JDK 17** and **Android SDK Platform 35** (for example through Android Studio), with
+  the phone app it also needs **JDK 17** and **Android SDK Platform 36** (for example through Android Studio), with
   `JAVA_HOME` set and `ANDROID_HOME` or `android/local.properties` (`sdk.dir`) pointing at the SDK.
 
   ```powershell
@@ -311,7 +327,7 @@ already off, turn *Stay awake* back on in the phone's Developer options, or run
 | | Windows | Linux | macOS |
 |---|---|---|---|
 | CPU, RAM, network, disks, ping | ✓ | ✓ | ✓ |
-| CPU temperature | LibreHardwareMonitor, or MSI Afterburner while it runs | ✓ (hwmon) | — |
+| CPU temperature | LibreHardwareMonitor, or MSI Afterburner while it runs | ✓ (hwmon) | ✓ (Apple silicon, macOS 14 or later) |
 | CPU power | LibreHardwareMonitor, or MSI Afterburner while it runs | RAPL, where the agent may read it (most distributions allow only root) | — |
 | GPU load, VRAM, temperature | Any vendor (Windows GPU counters); NVIDIA adds power, fan and clocks (`nvidia-smi`), AMD / Intel add them with LibreHardwareMonitor | NVIDIA (`nvidia-smi`), AMD (`amdgpu` sysfs), Intel (`i915` / `xe`: load and clock) | Apple silicon (`ioreg`); a discrete AMD GPU or eGPU in an Intel Mac adds its memory, temperature and power |
 | Now playing + controls | ✓ (apps in Windows' media controls) | ✓ (MPRIS via `playerctl`) | System media, including browser video, with `nowplaying-cli`; Spotify and Music fallback |
@@ -421,6 +437,9 @@ uses.
 
 With several computers (each paired once over USB), the page overview on the phone lists them and switches between
 them over Wi-Fi. Hold one there to give it an icon and a colour; the phone keeps them with its paired computers.
+The phone also keeps each computer's last layout apart: switched to a computer that does not answer, it shows that
+computer's pages from the last time it answered (or the first-start page if it never has), never the pages of the
+computer it showed before.
 
 ## Updates
 
@@ -428,7 +447,8 @@ The agent checks the latest GitHub release every 6 hours (or **Settings › Gene
 automatic updates on, installs the new APK on the phone with `adb install -r` while it is plugged in or connected over
 [Wi-Fi ADB](#updating-the-app-over-wi-fi-adb-android-11-or-later) (no prompt on the phone) and replaces its own files,
 then restarts. Android only accepts an update signed with the same key as the installed app; the agent never
-uninstalls to force one.
+uninstalls to force one. It also leaves an app from Google Play alone: Google Play updates that one, and **Phone app** under
+**Updates** says so.
 A phone on PhoneBox's own Wi-Fi link (one whose USB port only charges, for example) updates itself when you tap the
 update notice on the panel's status line: it gets the new APK from the agent over the paired connection, and Android
 asks you to allow PhoneBox to install apps (the first time) and to confirm the install. The agent fetches the APK from
@@ -451,7 +471,12 @@ A phone with Android 11 or later can take app updates without the cable through 
 This is adb over Wi-Fi, separate from PhoneBox's own Wi-Fi pairing above (which needs no developer options):
 
 1. Put the phone on the same network as the computer and turn on *Developer options › Wireless debugging*.
-2. Tap *Pair device with pairing code*. In **Settings › Phone connection › Wi-Fi ADB**, enter the IP address and port
+2. The short way: in **Settings › Phone connection › Wi-Fi ADB** click **Pair with a QR code**, tap *Pair device with
+   QR code* on the phone and point its camera at the screen. PhoneBox pairs with the phone and connects to it; step
+   3 is needed only if the page says that it paired but did not find the connection port. To have the phone remembered,
+   tick **Remember this phone** next to that button first. The code works for two minutes, only while the page is open. The computer and the phone find each
+   other by mDNS, which some networks block (guest Wi-Fi, some VPNs); then type the code instead:
+   Tap *Pair device with pairing code*. In **Settings › Phone connection › Wi-Fi ADB**, enter the IP address and port
    the phone shows under the code (for example `192.168.1.20:37000`) and the six-digit code, and click **Pair**.
 3. Enter the IP address and port shown on the *Wireless debugging* screen itself (the same IP, another port) and
    click **Connect**. Pairing often connects by itself (by mDNS); then the phone is listed already.
@@ -465,6 +490,8 @@ and saves the new address. It keeps a connection only when the phone at that add
 number; another device there is disconnected, and that address is not tried again. Only remembered phones are ever
 connected, only at an IP address on your network (or Tailscale), and adb's own pairing still decides whether the phone
 lets this computer in: a phone that refuses shows **Refused: pair again**.
+
+If `scrcpy` is installed on this computer, **Settings › Phone connection** also shows a **Mirror with scrcpy** button for each phone connected over ADB (using PhoneBox's own `adb`).
 
 Each remembered phone has its own switch and a choice of connection:
 
@@ -564,6 +591,18 @@ this every few minutes, and fast charging can too. Turning Protect battery off m
 a charger of its own works without drops.
 </details>
 
+<details><summary><b>Windows stops with a blue screen (KERNEL_SECURITY_CHECK_FAILURE) a minute after the agent starts.</b></summary>
+
+With some monitors and graphics drivers, Windows' own DDC/CI read of a monitor's brightness stops the system
+(stop code `0x139`, in `win32kfull.sys`, `DdcciGetVCPFeature`). The agent reads it only while a **Display brightness**
+widget is on an enabled page. When the computer restarts in the middle of a DDC/CI call, the agent turns DDC/CI off at
+its next start and writes why in `agent.log`: the Display brightness widget then shows no level, and turning the screens
+off from the phone covers them with a black window instead. An ordinary shutdown or restart does not count. To try DDC/CI again, for example after a driver update,
+delete `ddc-off` in `%LOCALAPPDATA%\PhoneBox` and restart the agent. Removing the Display brightness widget stops the
+brightness reads only: a key that turns the screens off still writes DDC/CI, so keep `ddc-off` to avoid DDC/CI
+altogether.
+</details>
+
 <details><summary><b>Some widgets show "—" or "No data".</b></summary>
 
 GPU values come from Windows itself (the temperature, as in Task Manager, needs Windows 10 2004 or later and a WDDM 2.4 driver), `nvidia-smi` for NVIDIA cards, `amdgpu` sysfs on Linux, an Intel card's DRM usage counters on Linux, or IORegistry on Apple Silicon. An Intel card's load on Linux needs a kernel whose driver exposes busy counters in fdinfo (`i915` from kernel 5.19, `xe`); a card whose programs never report them shows no load. A program that starts using the GPU is picked up within about 30 seconds and counts from the reading after that, and programs of other users are counted only when Linux lets the agent read them (normally as root or with `CAP_SYS_PTRACE`). The GPU hot spot and an AMD or Intel card's watts, fan and clocks need LibreHardwareMonitor. Windows CPU temperature needs LibreHardwareMonitor's web server or a running MSI Afterburner,
@@ -622,7 +661,8 @@ saver); `adb logcat -b crash` tells which it is.
 
 <details><summary><b>I want the volume keys to change the phone's volume.</b></summary>
 
-Turn off **Settings › General › Display › The phone's volume keys switch pages**.
+Turn off **Settings › General › Display › The phone's volume keys switch pages**. If they turn the pages the wrong way round
+on your device, such as a smart display with its keys on the right, turn on **Reverse the volume keys** below it instead.
 </details>
 
 <details><summary><b>The update was not installed on the phone.</b></summary>

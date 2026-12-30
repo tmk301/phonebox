@@ -475,6 +475,143 @@ test('unconfigured power and audio listening remain disabled', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Listen', exact: true })).toBeDisabled();
 });
 
+test('Playback position follows the player after a seek while the slider still has focus', async ({ page }) => {
+  // The paused browser player stays at each position until we move it.
+  await show(page, 'media-seek', { player: 'browser' });
+  const slider = page.getByRole('slider', { name: 'Playback position' });
+  await expect(slider).toHaveValue('10000');
+  await slider.click();
+  await expect(slider).toBeFocused();
+  await expect.poll(() => page.evaluate(async () =>
+    (await (await fetch('/agent/api/controls/state')).json()).media.find(p => p.id === 'browser').position
+  )).toBeGreaterThan(10000);
+
+  // A seek on the computer should move the thumb as well as the time readout.
+  await page.evaluate(() => fetch('/agent/api/controls/command/media?id=browser&op=seek&value=150000', { method: 'POST' }));
+  await expect(page.locator('.w-media-seek output')).toHaveText('2:30 / 10:00');
+  await expect(slider).toHaveValue('150000');
+  await expect(slider).toBeFocused();
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuetext', '2:35 / 10:00');
+});
+
+test('Media remote artwork follows the chosen source and clears when it has no cover', async ({ page }) => {
+  await show(page, 'media-remote', { showSources: true, showArtwork: true, showProgress: true }, { w: 6, h: 4 });
+  const remote = page.locator('.w-media-remote');
+  const cover = remote.locator('.deck-cover-row img');
+  await expect(cover).toBeVisible();
+  await expect(remote.getByRole('slider')).toBeInViewport({ ratio: 1 });
+  await remote.getByRole('button', { name: 'Browser' }).click();
+  await expect(remote.locator('.deck-track')).toHaveText('Engineering session');
+  await expect(cover).toHaveCount(0);
+  await expect(remote.getByRole('slider')).toBeEnabled();
+  await remote.getByRole('button', { name: 'Spotify' }).click();
+  await expect(cover).toBeVisible();
+  await expect(remote.locator('.deck-toolbar button')).toHaveCount(3);
+});
+
+test('Media remote recovers after two artwork failures on the same track', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    // The demo swaps artwork URLs for a built-in image before network interception.
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    window.coverFailures = 0;
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(url) {
+        if (String(url).includes('/art?remote=') && window.coverFailures < 2) {
+          this.addEventListener('error', () => window.coverFailures++, { once: true });
+          url = 'data:image/png;base64,AA==';
+        }
+        src.set.call(this, url);
+      },
+    });
+  });
+  await show(page, 'media-remote', { showArtwork: true }, { w: 6, h: 4 });
+  await expect.poll(() => page.evaluate(() => window.coverFailures)).toBe(1);
+  await page.clock.fastForward(5100);
+  await expect.poll(() => page.evaluate(() => window.coverFailures)).toBe(2);
+  await expect(page.locator('.deck-track')).toHaveText('Midnight Circuit');
+  await expect(page.locator('.deck-cover-row')).toHaveCount(0);
+  await page.clock.fastForward(10100);
+  await expect(page.locator('.deck-cover-row img')).toBeVisible({ timeout: 10000 });
+});
+
+test('Media remote skips artwork by default, when pinned elsewhere and on compact tiles', async ({ page }) => {
+  // Observe src synchronously before the demo swaps it for an inline image.
+  await page.addInitScript(() => {
+    window.coverRequests = 0;
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(url) {
+        if (String(url).includes('/art?remote=')) window.coverRequests++;
+        src.set.call(this, url);
+      },
+    });
+  });
+  await show(page, 'media-remote', { showArtwork: true }, { w: 6, h: 4 });
+  await expect(page.locator('.deck-cover-row img')).toBeVisible();
+  expect(await page.evaluate(() => window.coverRequests)).toBe(1);
+  for (const [options, w, h, title] of [
+    [{}, 6, 4, 'Midnight Circuit'],
+    [{ showArtwork: true, player: 'browser' }, 6, 4, 'Engineering session'],
+    [{ showArtwork: true }, 2, 2, 'Midnight Circuit'],
+  ]) {
+    await show(page, 'media-remote', options, { w, h });
+    await expect(page.locator('.deck-track')).toHaveText(title);
+    // Playback is enabled at the end of render, after the artwork decision.
+    await expect(page.getByRole('button', { name: 'Play or pause' })).toBeEnabled();
+    expect(await page.evaluate(() => window.coverRequests)).toBe(0);
+    await expect(page.locator('.deck-cover-row')).toHaveCount(0);
+  }
+});
+
+test('inline media sources keep focus, cache icons and fall back to initials', async ({ page }) => {
+  const requests = [];
+  await page.route('**/apps/icon?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const id = params.get('id');
+    requests.push([id, params.get('media')]);
+    if (id !== '1111111111111111') return route.fulfill({ status: 404 });
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="8"/></svg>' });
+  });
+  await show(page, 'media-remote', { showSources: true }, { w: 5, h: 3 });
+  const picker = page.locator('.deck-inline-sources');
+  const spotify = picker.getByRole('button', { name: 'Spotify' });
+  const browser = picker.getByRole('button', { name: 'Browser' });
+  await expect(spotify).toHaveText('S');
+  await spotify.focus();
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.mediaPolls = 0;
+    window.fetch = async (url, init) => {
+      const response = await original(url, init);
+      if (!String(url).includes('/controls/state')) return response;
+      const data = await response.json();
+      window.mediaPolls++;
+      data.media[0].iconId = window.badKey ? '../other' : '1111111111111111';
+      data.media[1].iconId = '2222222222222222';
+      return Response.json(data);
+    };
+  });
+  await expect(spotify.locator('img')).toBeVisible({ timeout: 10000 });
+  await expect(spotify).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.mediaPolls), { timeout: 10000 }).toBeGreaterThan(1);
+  await expect(browser).toHaveText('B');
+  await browser.click();
+  await expect(browser).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => { window.badKey = true; });
+  await expect(spotify).toHaveText('S', { timeout: 10000 });
+  // A slow run can cross the 15-second retry boundary for the missing icon.
+  for (const [id, media] of requests) {
+    expect(media).toBe('true');
+    expect(['1111111111111111', '2222222222222222']).toContain(id);
+  }
+  expect(requests.filter(([id]) => id === '1111111111111111')).toHaveLength(1);
+  expect([1, 2]).toContain(requests.filter(([id]) => id === '2222222222222222').length);
+});
+
 test('inline media sources share the existing selection and keep playback state', async ({ page }) => {
   await show(page, 'media-remote', { showSources: true },
     { w: 8, widgets: [{ id: 'sources', type: 'media-sources', x: 8, y: 0, w: 4, h: 6 }] });
@@ -505,6 +642,24 @@ test('inline media sources share the existing selection and keep playback state'
   expect(await page.evaluate(() => window.pickerRequests)).toEqual([]);
   await standalone.getByRole('button', { name: 'Spotify', exact: true }).click();
   await expect(spotify).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a remote with no player chosen follows only the apps that count for Now playing; a chosen one is used anyway', async ({ page }) => {
+  // Settings › Now playing leaves Spotify out (#1826): the agent marks it in the deck's list
+  const showOut = async (options) => {
+    await page.goto('/panel/style.css');
+    await page.evaluate((options) => {
+      localStorage.clear();
+      localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, shortcuts: [], mediaApps: { mode: 'except', apps: ['Spotify.exe'] },
+        pages: [{ id: 'controls', title: 'Controls', widgets: [{ id: 'control', type: 'media-remote', x: 0, y: 0, w: 12, h: 6, options }] }] }));
+    }, options);
+    await page.goto('/panel/');
+  };
+  await showOut({});
+  const remote = page.locator('.w-media-remote');
+  await expect(remote.locator('.deck-track')).toHaveText('Engineering session'); // Spotify plays, but doesn't count
+  await showOut({ player: 'spotify' });
+  await expect(remote.locator('.deck-track')).toHaveText('Midnight Circuit');
 });
 
 test('the picker is opt-in and hidden for a pinned player', async ({ page }) => {
@@ -596,6 +751,34 @@ test('Media remote keeps the source picker and playback usable with the heading 
   await expect.poll(browserPlaying).toBe(!wasPlaying);
 });
 
+test('media remote follows playback until a source is selected explicitly', async ({ page }) => {
+  await show(page, 'media-remote', { showSources: true });
+  const remote = page.locator('.w-media-remote');
+  const toggle = remote.getByRole('button', { name: 'Play or pause', exact: true });
+  await expect(remote.locator('.deck-track')).toHaveText('Midnight Circuit');
+  await page.evaluate(() => {
+    const fetchDemo = window.fetch;
+    window.fetch = async (url, init) => {
+      const response = await fetchDemo(url, init);
+      if (!new URL(url, location.href).pathname.endsWith('/controls/state')) return response;
+      const data = await response.json();
+      for (const player of data.media) player.playing = player.id === 'browser' && !window.allPaused;
+      return new Response(JSON.stringify(data), { headers: response.headers });
+    };
+  });
+  await expect(remote.locator('.deck-track')).toHaveText('Engineering session', { timeout: 10000 });
+  await expect(toggle).toHaveAttribute('data-playing', 'true');
+  const pause = await toggle.innerHTML();
+  // paused: play has to resume this one, not start the first in the list
+  await page.evaluate(() => { window.allPaused = true; });
+  await expect(toggle).toHaveAttribute('data-playing', 'false', { timeout: 10000 });
+  await expect(remote.locator('.deck-track')).toHaveText('Engineering session');
+  await remote.getByRole('button', { name: 'Spotify', exact: true }).click();
+  await expect(remote.locator('.deck-track')).toHaveText('Midnight Circuit');
+  await expect(toggle).toHaveAttribute('data-playing', 'false');
+  expect(await toggle.innerHTML()).not.toBe(pause);
+});
+
 test('the inline picker hides when its last alternative goes away', async ({ page }) => {
   await show(page, 'media-remote', { showSources: true });
   const remote = page.locator('.w-media-remote');
@@ -642,7 +825,7 @@ for (const { label, viewport, w, h } of [
     }
     if (label === '2x2') {
       const title = remote.locator('.deck-track');
-      expect(await title.evaluate(el => el.clientHeight + 1)).toBeGreaterThanOrEqual(15);
+      expect(await title.evaluate(el => el.clientHeight + 1)).toBeGreaterThanOrEqual(14); // a line at 11 px, the smallest a long title gets
       for (const control of await remote.locator('.deck-toolbar button').all()) {
         await expect(control).toBeInViewport({ ratio: 1 });
       }
@@ -667,6 +850,71 @@ test('OBS mixer mute is reflected by the integration state', async ({page})=>{
   await page.getByRole('button',{name:'Mute Desktop Audio',exact:true}).click();
   await expect.poll(()=>page.evaluate(async()=>(await(await fetch('/agent/api/controls/obs')).json()).inputs[0].muted)).toBe(true);
   await expect(page.getByRole('button',{name:'Mute Desktop Audio',exact:true})).toHaveText('Unmute');
+});
+
+test('OBS mixer keeps its faders while only the stream time changes', async ({ page }) => {
+  // the demo's OBS streams, so its answer changes every second; the faders are drawn again only when an input does
+  await show(page, 'obs-mixer', { control: true });
+  const desktop = page.getByRole('slider', { name: 'Desktop Audio volume', exact: true });
+  await expect(desktop).toHaveValue('70');
+  await page.evaluate(() => {
+    window.__fader = document.querySelector('.w .deck-channel input');
+    window.__obsReads = 0;
+    const fetch = window.fetch;
+    window.fetch = (url, init) => { if (String(url).endsWith('/controls/obs')) window.__obsReads++; return fetch(url, init); };
+  });
+  await expect.poll(() => page.evaluate(() => window.__obsReads), { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  expect(await page.evaluate(() => window.__fader.isConnected)).toBe(true);
+
+  // a drag under way also survives a real change of another input: the list waits until the fader is let go
+  const box = await desktop.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.evaluate(async () => { await fetch('/agent/api/controls/obs/volume?id=Mic%2FAux&value=55', { method: 'POST' }); window.__obsReads = 0; });
+  await expect.poll(() => page.evaluate(() => window.__obsReads), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  expect(await page.evaluate(() => window.__fader.isConnected)).toBe(true);
+  await page.mouse.up();
+  // let go, the change is drawn, though the fader keeps the focus; and the focus stays on the same fader
+  await expect(page.getByRole('slider', { name: 'Mic/Aux volume', exact: true })).toHaveValue('55');
+  expect(await page.evaluate(() => window.__fader.isConnected)).toBe(false); // drawn again
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Desktop Audio volume');
+});
+
+test('a list of the computer\'s controls waits while text is typed in it', async ({ page }) => {
+  // no such list has a text field today: one is put in, as a list with a search box would have one
+  await show(page, 'obs-mixer', { control: true });
+  await expect(page.getByRole('slider', { name: 'Desktop Audio volume', exact: true })).toHaveValue('70');
+  await page.evaluate(() => {
+    const field = document.createElement('input');
+    field.type = 'text'; field.id = 'typing';
+    document.querySelector('.w .deck-list').append(field);
+    window.__obsReads = 0;
+    const fetch = window.fetch;
+    window.fetch = (url, init) => { if (String(url).endsWith('/controls/obs')) window.__obsReads++; return fetch(url, init); };
+  });
+  await page.locator('#typing').click();
+  await page.keyboard.type('Desk');
+  await page.evaluate(() => fetch('/agent/api/controls/obs/volume?id=Mic%2FAux&value=55', { method: 'POST' }));
+  await expect.poll(() => page.evaluate(() => window.__obsReads), { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(page.locator('#typing')).toHaveValue('Desk'); // still there, with what was typed
+  await expect(page.locator('#typing')).toBeFocused();
+});
+
+test('OBS mixer draws its faders again after one failed read, though the answer is the same as before', async ({ page }) => {
+  await show(page, 'obs-mixer', { control: true });
+  const desktop = page.getByRole('slider', { name: 'Desktop Audio volume', exact: true });
+  await expect(desktop).toHaveValue('70');
+  // one read of the mixer fails; the ones after it answer as before
+  await page.evaluate(() => {
+    const fetch = window.fetch;
+    let failed = false;
+    window.fetch = (url, init) => {
+      if (!failed && String(url).endsWith('/controls/obs')) { failed = true; return Promise.reject(new Error('OBS is out of reach')); }
+      return fetch(url, init);
+    };
+  });
+  await expect(page.locator('.w')).toContainText('OBS is out of reach');
+  await expect(desktop).toHaveValue('70');
 });
 
 test('OBS mixer stays horizontal by default and can stand its faders upright side by side (#1174)', async ({ page }) => {
@@ -865,6 +1113,24 @@ test('Spotify queue player buttons can be turned off',async({page})=>{
   await expect(page.locator('.sq-ctl')).toHaveCount(0);
 });
 
+// #1840: previous, play / pause and next for the Plex player, and no others
+test('Plex queue has player buttons that reach the player, and an option turns them off',async({page})=>{
+  await show(page,'plex-queue',{},{w:6,h:6});
+  const ctl=page.locator('.sq-ctl');
+  await expect(ctl.getByRole('button')).toHaveCount(3);
+  await page.evaluate(()=>{window.sent=[];const orig=window.fetch.bind(window);window.fetch=(url,init)=>{if(String(url).includes('/controls/plex/action/'))window.sent.push(new URL(url,location.href).pathname.split('/').pop());return orig(url,init);};});
+  const name=page.locator('.sq-now .sq-name'),before=await name.textContent();
+  await ctl.getByRole('button',{name:'Next track'}).click();
+  await expect(name).not.toHaveText(before);
+  await ctl.getByRole('button',{name:'Previous track'}).click();
+  await expect(name).toHaveText(before);
+  await ctl.getByRole('button',{name:'Play or pause'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.sent)).toEqual(['next','prev','pause']);
+  await show(page,'plex-queue',{controls:false},{w:6,h:6});
+  await expect(page.locator('.sq-now .sq-name')).not.toBeEmpty();
+  await expect(page.locator('.sq-ctl')).toHaveCount(0);
+});
+
 // #1283: a track plays inside its playlist
 test('Spotify library opens a playlist, plays a track inside it, and lists liked songs',async({page})=>{
   await show(page,'spotify-library',{},{w:6,h:6});
@@ -885,6 +1151,42 @@ test('Spotify library opens a playlist, plays a track inside it, and lists liked
   await expect(page.getByRole('button',{name:'Liked songs',exact:true})).toHaveClass(/selected/);
   await expect(page.getByRole('button',{name:'Paper Lanterns · Neon Harbor',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Play playlist',exact:true})).toHaveCount(0);
+});
+
+test('Spotify web search is an option, opens the web page on the computer, and works without the connection',async({page})=>{
+  await show(page,'spotify-library',{},{w:6,h:6});
+  await expect(page.locator('.spl-tabs')).toBeVisible();
+  await expect(page.locator('.spl-search')).toHaveCount(0);
+  await show(page,'spotify-library',{search:true},{w:6,h:6});
+  // the demo answers fetch inside the page, so the two answers of this test go in front of it there
+  await page.evaluate(()=>{window.opened=[];const demo=window.fetch.bind(window);window.fetch=(url,init)=>{const u=new URL(url,location.href);
+    const json=o=>Promise.resolve(new Response(JSON.stringify(o),{headers:{'Content-Type':'application/json'}}));
+    if(u.pathname.endsWith('/controls/spotify/library')){window.asked=(window.asked||0)+1;return json({connected:false,error:window.libraryError||'Connect Spotify in desktop settings'});}
+    if(u.pathname.endsWith('/controls/spotify/open/search')){window.opened.push([init?.method,u.searchParams.get('query')]);return json({ok:true,requested:true});}
+    return demo(url,init);};});
+  // another tab reads the library again: disconnected now, without a note under the search
+  await page.getByRole('button',{name:'Liked songs',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>window.asked)).toBe(1);
+  await expect(page.locator('.sq-item')).toHaveCount(0);
+  await expect(page.locator('.w-spotify-library')).not.toContainText('Connect Spotify');
+  // any other refusal is still told
+  await page.evaluate(()=>{window.libraryError='Spotify is unavailable';});
+  await page.getByRole('button',{name:'Playlists',exact:true}).click();
+  await expect(page.locator('.w-spotify-library')).toContainText('Spotify is unavailable');
+  const field=page.getByRole('searchbox',{name:'Search songs, albums, artists, playlists'}),go=page.getByRole('button',{name:'Search Spotify',exact:true});
+  await go.click(); // nothing typed: nothing asked
+  await field.fill('  paper & lanterns ');
+  await go.click();
+  await expect.poll(()=>page.evaluate(()=>window.opened)).toEqual([['POST','paper & lanterns']]);
+  await expect(page.locator('#toast')).toContainText('Spotify');
+});
+
+test('Spotify search labels use the selected panel language',async({page})=>{
+  await show(page,'spotify-library',{search:true},{w:6,h:6});
+  await page.evaluate(()=>{const c=JSON.parse(localStorage.getItem('pb-demo-config'));c.display={language:'de'};localStorage.setItem('pb-demo-config',JSON.stringify(c));});
+  await page.reload();
+  await expect(page.getByRole('searchbox',{name:'Songs, Alben, Künstler und Playlists suchen'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Auf Spotify suchen',exact:true})).toBeVisible();
 });
 
 test('Spotify library asks to reconnect when the account has not allowed playlists, in the panel language',async({page})=>{
@@ -1403,4 +1705,106 @@ test.describe('power buttons under a finger', () => {
     await expect.poll(fired, { timeout: 5000 }).toEqual(['power shutdown']);
     await finger('touchEnd');
   });
+});
+
+test('Media remote playback position is opt-in and seeks the selected player', async ({ page }) => {
+  await show(page, 'media-remote', { player: 'browser' }, { w: 6, h: 3 });
+  const remote = page.locator('.w-media-remote');
+  await expect(remote.locator('.deck-track')).toHaveText('Engineering session');
+  await expect(remote.getByRole('slider')).toHaveCount(0);
+  await page.goto('/settings/#pages');
+  await page.waitForFunction(() => cfg?.pages?.[0]?.id === 'controls');
+  await page.evaluate(() => { selWidget = 0; renderInspector(); });
+  const option = page.locator('#inspector label', { hasText: 'Playback position' }).locator('input');
+  await expect(option).not.toBeChecked();
+  await option.check();
+  await page.locator('#save').click();
+  await expect(page.locator('#toast')).toHaveText(/^Saved/);
+  await page.goto('/panel/');
+  const slider = remote.getByRole('slider', { name: 'Playback position' });
+  await expect(slider).toHaveAttribute('aria-valuetext', '0:10 / 10:00');
+  await slider.press('ArrowRight');
+  await expect.poll(() => page.evaluate(async () =>
+    (await (await fetch('/agent/api/controls/state')).json()).media.find(p => p.id === 'browser').position
+  )).toBe(15000);
+  await slider.click();
+  await expect.poll(() => page.evaluate(async () =>
+    (await (await fetch('/agent/api/controls/state')).json()).media.find(p => p.id === 'browser').position
+  )).toBeGreaterThan(15000);
+});
+
+test('Media remote discards a stale drag and respects read-only and unknown timelines', async ({ page }) => {
+  await show(page, 'media-remote', { showSources: true, showProgress: true }, { w: 6, h: 3 });
+  const remote = page.locator('.w-media-remote');
+  const slider = remote.getByRole('slider');
+  await expect(slider).toBeEnabled();
+  await slider.evaluate(input => {
+    window.oldRange = input;
+    const original = window.fetch;
+    window.seeks = [];
+    window.fetch = async (url, init) => {
+      if (String(url).includes('op=seek')) window.seeks.push(url);
+      const response = await original(url, init);
+      if (!String(url).includes('/controls/state')) return response;
+      const data = await response.json();
+      const player = data.media.find(p => p.id === 'browser');
+      player.canSeek = false;
+      if (window.live) player.duration = 0;
+      return Response.json(data);
+    };
+  });
+  await remote.getByRole('button', { name: 'Browser', exact: true }).click();
+  await expect(slider).toBeDisabled({ timeout: 10000 });
+  await page.evaluate(() => {
+    window.oldRange.dispatchEvent(new Event('change'));
+    window.live = true;
+  });
+  await expect(slider).toHaveCount(0, { timeout: 10000 });
+  expect(await page.evaluate(() => window.seeks)).toEqual([]);
+  await expect(remote.getByRole('button', { name: 'Play or pause' })).toBeEnabled();
+});
+
+test('Media remote drops a pending seek when only the portable player name changes', async ({ page }) => {
+  await show(page, 'media-remote', { showProgress: true });
+  const remote = page.locator('.w-media-remote');
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.appName = 'First player';
+    window.seeks = [];
+    window.fetch = async (url, init) => {
+      if (String(url).includes('op=seek')) window.seeks.push(url);
+      const response = await original(url, init);
+      if (!String(url).includes('/controls/state')) return response;
+      const data = await response.json();
+      data.media = [{ ...data.media[0], id: 'current', name: window.appName }];
+      return Response.json(data);
+    };
+  });
+  const caption = remote.locator('.deck-caption');
+  await expect(caption).toHaveText('First player', { timeout: 10000 });
+  await remote.getByRole('slider').evaluate(input => {
+    window.drag = input;
+    input.dispatchEvent(new PointerEvent('pointerdown'));
+    input.value = '120000';
+    input.dispatchEvent(new Event('input'));
+    window.appName = 'Second player';
+  });
+  await expect(caption).toHaveText('Second player', { timeout: 10000 });
+  expect(await page.evaluate(() => {
+    window.drag.dispatchEvent(new Event('change'));
+    return window.drag.isConnected;
+  })).toBe(false);
+  expect(await page.evaluate(() => window.seeks)).toEqual([]);
+  await remote.getByRole('slider').press('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.seeks.length)).toBe(1);
+});
+
+test('Media remote progress leaves room for playback buttons on compact tiles', async ({ page }) => {
+  for (const [w, h] of [[2, 2], [5, 2], [6, 3]]) {
+    await show(page, 'media-remote', { showSources: true, showProgress: true }, { w, h });
+    const box = page.locator('.w-media-remote');
+    await expect(box.locator('.deck-track')).toHaveText('Midnight Circuit');
+    await expect(box.locator('.deck-toolbar button').first()).toBeInViewport({ ratio: 1 });
+    expect(await box.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  }
 });

@@ -35,7 +35,8 @@ Stav počítače, relace programování s AI, hudba a dotykové ovládání pře
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Vyzkoušejte živé demo</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Stáhnout</b></a>
+  <a href="#windows-installer"><b>Stáhnout pro Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Všechny soubory ke stažení</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox zobrazující stránky automatizace, domova a plánovače na třech telefonech Android"></p>
@@ -57,7 +58,25 @@ Používejte telefon Android 5.0 nebo novější (doporučeno je Android 6 nebo 
 
 ### 1. Instalace desktopového agenta
 
-Ve Windows 10/11 x64 spusťte následující příkaz v PowerShellu.
+<a id="windows-installer"></a>
+
+#### Instalátor pro Windows
+
+Pro **Windows 10/11 x64**, bez terminálu:
+
+1. Otevřete [nejnovější vydání](https://github.com/ersinkoc/phonebox/releases/latest) a v části **Assets** stáhněte `PhoneBox-<version>-win-x64-setup.exe`.
+2. Spusťte ho. Práva správce nejsou potřeba. Na konci nechte zaškrtnuté **Start PhoneBox now**.
+3. Poklepáním na ikonu PhoneBox vedle hodin otevřete nastavení (výchozí adresa je <http://127.0.0.1:8765>).
+
+> **Windows může zobrazit varování:** instalátor zatím není podepsaný, takže SmartScreen může varovat. Pokud jste ho stáhli ze stránky vydání tohoto repozitáře, zvolte **Další informace → Přesto spustit** (*More info → Run anyway*). Pokud ho zablokuje Smart App Control, tato volba chybí: ochranu nechte zapnutou a přečtěte si [upozornění k instalaci](SETUP.md#quick-start).
+
+Instalátor neobsahuje adb, které je potřeba pro připojení přes **USB**: spusťte v terminálu `winget install Google.PlatformTools`, nebo použijte instalační skript níže, který nabídne jeho instalaci. **Wi-Fi** funguje bez adb.
+
+Instalátor neinstaluje ani aplikaci do telefonu: po připojení telefonu přes USB zvolte v nastavení **Obecné → Nainstalujte aplikaci telefonu**.
+
+#### Instalační skript
+
+Ve Windows 10/11 x64 nebo Windows 11 ARM64 spusťte následující příkaz v PowerShellu.
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
@@ -70,6 +89,8 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
 ```
 
 Instalační skript ověří kontrolní součet vydání a otevře nastavení. Umí také nainstalovat mobilní aplikaci přes USB. Opětovným spuštěním aktualizujete nebo opravíte instalaci a zachováte nastavení i spárování.
+
+> **Pouze oficiální soubory:** PhoneBox je zdarma a vydává se jen na [stránce vydání](https://github.com/ersinkoc/phonebox/releases) tohoto repozitáře. Jiný web nemá. Napodobující web nabízel upravený soubor „PhoneBox“. Pokud jste spustili agenta odjinud, přečtěte si [SECURITY.md](../SECURITY.md#official-downloads).
 
 ### 2. Připojení telefonu
 

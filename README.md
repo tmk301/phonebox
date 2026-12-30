@@ -36,8 +36,14 @@ Windows, Linux and macOS. No root, PhoneBox account or cloud service required.</
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Try the live demo</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>All downloads</b></a> ·
   <a href="#quick-start"><b>Quick start</b></a>
+</p>
+
+<p align="center">
+  <a href="#windows-installer"><img src="https://img.shields.io/badge/Install%20on-Windows-0078d4?style=for-the-badge" alt="Install on Windows"></a>
+  <a href="#linux"><img src="https://img.shields.io/badge/Install%20on-Linux-b45309?style=for-the-badge" alt="Install on Linux"></a>
+  <a href="#macos"><img src="https://img.shields.io/badge/Install%20on-macOS-374151?style=for-the-badge" alt="Install on macOS"></a>
 </p>
 
 <p align="center">
@@ -52,18 +58,22 @@ Windows, Linux and macOS. No root, PhoneBox account or cloud service required.</
 <sub>Example layouts with demo data.</sub></p>
 
 PhoneBox pairs a full-screen **Android app** with a small **desktop agent**. Build your panel in a browser-based
-visual editor: **168 widgets**, **36 templates**, multiple pages and a live preview. Connect several phones with
+visual editor: **172 widgets**, **36 templates**, multiple pages and a live preview. Connect several phones with
 their own layouts, or switch one phone between paired computers.
 
 ## What you can do
 
 | Use it for | What appears on the phone |
 |---|---|
-| **PC monitoring** | CPU, GPU, RAM, disks, network and ping; charts, GPU details and process controls |
+| **PC monitoring** | CPU, GPU, RAM, disks, network and ping; charts, CPU and GPU details and process controls |
 | **AI coding** | Claude, Codex, GitHub Copilot, Grok, Antigravity, Mistral Vibe and other quotas, reset times and burn-rate forecasts; local Claude Code, Codex, OpenCode and Cursor sessions (native and inside WSL), plus Grok, Antigravity, Pi, Gentle Shell, WorkBuddy, Vibe, Cline and Hermes sessions; GitHub reviews and CI status; a local LLM router (llama-swap) |
 | **Touch controls** | App and URL shortcuts, key combinations and macros; application audio, microphone, media, OBS and system controls through [Control Deck](docs/CONTROL-DECK.md) |
 | **Everyday use** | Now Playing, internet radio, clocks, weather, calendars, Slack mentions, prayer times, notes, checklists, pomodoro and timers |
+| **Home and servers** | Lights (Elgato, Philips Hue, OpenRGB), 3D printers, NAS servers, Jellyfin and the status of your websites |
 | **Automation** | Webhook values and notifications, MQTT, Home Assistant controls and dashboards, and rules that react to activity on the computer |
+
+The phone can also be a microphone for a Windows or Linux computer, over USB or Wi-Fi ADB, with Android 11 or later
+([Phone mic](docs/GUIDE.md#phone-mic)).
 
 No Android phone at hand? Turn on the **browser panel** and open the panel in Safari on an iPhone or iPad, an old
 tablet or any computer's browser over Wi-Fi or Tailscale, then add it to the home screen
@@ -84,21 +94,65 @@ works without either. Release agents include .NET, so you do not need to install
 
 ### 1. Install the desktop agent
 
+#### Windows installer
+
+For **Windows 10/11 x64**, without a terminal:
+
+1. Open the [latest release](https://github.com/ersinkoc/phonebox/releases/latest) and, under **Assets**, download
+   `PhoneBox-<version>-win-x64-setup.exe`.
+2. Run it. It needs no administrator rights. Leave **Start PhoneBox now** ticked at the end.
+3. Double-click the PhoneBox icon next to the clock to open the settings (by default <http://127.0.0.1:8765>).
+
+> **Windows may show a warning:** the installer is not code-signed yet, so SmartScreen may say "Windows protected your PC".
+> If you downloaded it from this repository's releases page, choose **More info → Run anyway**. If Smart App Control
+> blocks it, there is no such choice; keep that protection on and see the
+> [installation warnings](docs/SETUP.md#quick-start).
+
+The installer does not include adb, which a **USB** connection needs: run `winget install Google.PlatformTools` in a
+terminal, or use the setup script below, which offers to install it. **Wi-Fi** works without adb.
+
+The installer does not install the phone app either: with the phone connected over USB, choose
+**General → Install the phone app** in the settings.
+
+#### Windows setup script
+
 **Windows 10/11 x64 or Windows 11 ARM64** — paste into a normal PowerShell window:
 
 ```powershell
 irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
 ```
 
-**Linux or macOS** — run as your own user:
+#### Linux
+
+For **x64 and ARM64** with glibc. Paste into a terminal, as your own user and without `sudo`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash
 ```
 
-Setup downloads the latest release, checks its SHA-256 checksum, offers missing dependencies and start-at-login,
+Or install the `.deb` (Debian, Ubuntu) or `.rpm` (Fedora, openSUSE) from the
+[latest release](https://github.com/ersinkoc/phonebox/releases/latest) with your package manager, then turn PhoneBox on for
+yourself with `systemctl --user enable --now phonebox`. See [Linux packages](docs/GUIDE.md#linux-packages-deb-and-rpm).
+
+#### macOS
+
+For **Apple silicon and Intel**. Paste into Terminal, as your own user and without `sudo`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash
+```
+
+Or use the app: download `PhoneBox-<version>-osx-arm64.dmg` (Apple silicon) or `PhoneBox-<version>-osx-x64.dmg` (Intel)
+from the [latest release](https://github.com/ersinkoc/phonebox/releases/latest) and drag `PhoneBox.app` to Applications. It
+is not notarized, so macOS blocks its first start: open it once, then allow it under *System Settings › Privacy &
+Security › Open Anyway*. The app does not include adb, which a **USB** connection needs; [Homebrew](#other-ways) installs both.
+If the setup script has already installed PhoneBox, [stop that agent first](docs/SETUP.md#other-ways-to-install).
+
+#### What the setup script does
+
+The script downloads the latest release, checks its SHA-256 checksum, offers missing dependencies and start-at-login,
 and opens the settings at <http://127.0.0.1:8765>. It can also install the Android app over USB.
-Run setup again to update or repair the installation while keeping settings and pairings.
+Run it again to update or repair the installation while keeping settings and pairings.
 
 > **Official downloads only:** PhoneBox is free and is published only on this repository's
 > [releases page](https://github.com/ersinkoc/phonebox/releases) (and by the setup scripts above, which download from it).
@@ -132,6 +186,8 @@ Open <http://127.0.0.1:8765> (or double-click the Windows tray icon). Under **Pa
 resize widgets, then **Save**. Use **Live preview** to see unsaved edits with live data.
 Swipe, tap the page dots or use the phone's volume keys to move between pages.
 
+<a id="other-ways"></a>
+
 <details>
 <summary><b>Other installation methods</b></summary>
 
@@ -142,6 +198,14 @@ Swipe, tap the page dots or use the phone's volume keys to move between pages.
   ```powershell
   scoop bucket add phonebox https://github.com/ersinkoc/phonebox
   scoop install main/adb phonebox/phonebox
+  ```
+
+- **Homebrew (macOS):** the same `PhoneBox.app` as the `.dmg`; see the
+  [installation guide](docs/SETUP.md#other-ways-to-install) for its first start.
+
+  ```bash
+  brew tap ersinkoc/phonebox https://github.com/ersinkoc/phonebox
+  brew install --cask ersinkoc/phonebox/phonebox android-platform-tools
   ```
 
 - **Linux packages:** a `.deb` (Debian, Ubuntu) and an `.rpm` (Fedora, openSUSE) for x64 and ARM64, and a `.tar.gz`
@@ -197,13 +261,20 @@ Musl Linux (such as Alpine) has no release build. See the [full compatibility ta
 | [Klipper printers](docs/KLIPPER.md) | Snapmaker U1 and other Klipper printers with Moonraker, and the Klipper printer widget |
 | [Bambu Lab printers](docs/BAMBU.md) | Connecting Bambu Lab printers on your network and the Bambu Lab printer widget |
 | [OctoPrint printers](docs/OCTOPRINT.md) | OctoPi and other OctoPrint servers, and the OctoPrint printer widget |
-| [TrueNAS and Unraid](docs/TRUENAS.md) | Reading a TrueNAS or Unraid server with a read-only API key, and the NAS widget |
+| [TrueNAS, Unraid and Proxmox VE](docs/TRUENAS.md) | Reading a TrueNAS, Unraid or Proxmox VE server with a read-only API key or token, and the NAS widget |
 | [Website status](docs/WEBSITES.md) | Checking your websites from the computer, the Website status widget and the "a website is down" rule |
 | [Jellyfin](docs/JELLYFIN.md) | Connecting a Jellyfin server and the Jellyfin widget: now playing, continue watching and latest additions |
+| [Internet box](docs/FREEBOX.md) | Connecting a Freebox (Free, France) and the Internet box widget: connection, devices, ports, Wi-Fi, system and history |
 | [Steam widgets](docs/STEAM.md) | Steam friends and friend activity, and the Steam Web API key |
+| [RTSS FPS source](docs/RTSS.md) | Reading live FPS from RivaTuner Statistics Server on Windows in the Games widget |
 | [Gitea](docs/GITEA.md) | Pull requests on your own Gitea server: waiting for your review, your own with their CI state, and unread notifications; read-only |
-| [Mail](docs/MAIL.md) | Unread counts of your IMAP accounts (counts only) |
+| [Mail](docs/MAIL.md) | Unread counts of your IMAP accounts and, as an option, the latest senders and subjects |
 | [Task board (Trello)](docs/TRELLO.md) | Your open Trello cards by due date, read-only |
+| [Task board (GitHub)](docs/GITHUB-TASKS.md) | The task lists of your labelled GitHub issues, to read and, if you allow it, to tick |
+| [Task board (Microsoft To Do)](docs/MICROSOFT-TODO.md) | Microsoft To Do tasks by due date, with optional task completion |
+| [Task board (Jira)](docs/JIRA.md) | The Jira Cloud issues assigned to you that are not done, by due date, read-only |
+| [Task board (Linear)](docs/LINEAR.md) | The Linear issues assigned to you that are not done, by due date, read-only |
+| [Task board (Todoist)](docs/TODOIST.md) | Your open Todoist tasks by due date, with optional completion and open on the PC |
 | [WorkBuddy](docs/WORKBUDDY.md) | How far each WorkBuddy chat's task list has got and what its last turn changed, read from its own files |
 | [Watch-style notifications](docs/WATCH-NOTIFICATIONS.md) | A full-screen page that shows a notification the way a smartwatch does |
 | [Pet characters](docs/PET-CHARACTERS.md) | Drawing your own character for the Pet widget from PNG frames |
@@ -246,9 +317,10 @@ Read the [security details](docs/GUIDE.md#security--privacy). To report a vulner
 The agent uses **.NET 10**; the Android app uses **Kotlin and a WebView** with plain JavaScript widgets. The
 optional iOS app is SwiftUI + `WKWebView` and reuses the Android panel assets; see
 [ios/PhoneBox/README.md](ios/PhoneBox/README.md).
-For Android builds, install **JDK 17** and **Android SDK Platform 35** (the SDK the app is built with; the app itself
+For Android builds, install **JDK 17** and **Android SDK Platform 36** (the SDK the app is built with; the app itself
 runs on Android 5.0, API 21, and later).
-Preview the panel and editor from source with Python 3, using simulated data:
+Preview the panel and editor from source with Python 3, using simulated data (where there is no `python` command, as on
+macOS and Debian, it is `python3`):
 
 ```sh
 python tools/demo-server.py

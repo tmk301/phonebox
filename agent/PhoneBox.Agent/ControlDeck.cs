@@ -66,9 +66,11 @@ public sealed partial class ControlDeck : BackgroundService
     private readonly PushStore? _push;
     private readonly AudioControl? _master;
     private readonly IVirtualCamera? _camera;
+    internal StreamerBot StreamerBot { get; init; } = new();
     private Task _silenceRecovery = Task.CompletedTask;
-    public ControlDeck(ConfigStore config, AudioControl audio, MediaMonitor media, ILogger<ControlDeck> log, SpotifyControl spotify, PlexControl plex, PushStore push, ObsMonitor obs)
-        : this(config, CreateNative(audio, media, log), log, null, push, audio, spotify, plex: plex, camera: obs) { }
+    private readonly AppCatalog? _apps;
+    public ControlDeck(ConfigStore config, AudioControl audio, MediaMonitor media, ILogger<ControlDeck> log, SpotifyControl spotify, PlexControl plex, PushStore push, ObsMonitor obs, AppCatalog? apps = null)
+        : this(config, CreateNative(audio, media, log), log, null, push, audio, spotify, plex: plex, camera: obs) { _apps = apps; }
 
     private static IDeckNative CreateNative(AudioControl audio, MediaMonitor media, ILogger log)
     {
@@ -210,7 +212,7 @@ public sealed partial class ControlDeck : BackgroundService
     /// levels, anything else does not.
     /// </summary>
     internal static void MapState(IEndpointRouteBuilder app) =>
-        app.MapGet("/api/controls/state", async (string? levels, ControlDeck deck, CancellationToken ct) =>
+        app.ForPhone("the Control Deck widgets").MapGet("/api/controls/state", async (string? levels, ControlDeck deck, CancellationToken ct) =>
             Results.Json(await deck.Snapshot(ct, WantsLevels(levels))));
 
     /// <summary>
@@ -220,7 +222,7 @@ public sealed partial class ControlDeck : BackgroundService
     /// with "Show sound levels on Linux" on), so asking here starts nothing.
     /// </summary>
     internal static void MapLevels(IEndpointRouteBuilder app) =>
-        app.MapGet("/api/controls/levels", (ControlDeck deck) => Results.Json(deck.Levels()));
+        app.ForPhone("the level meters").MapGet("/api/controls/levels", (ControlDeck deck) => Results.Json(deck.Levels()));
 
     internal const int LevelsCacheMs = 100;
     private readonly Lock _levelsGate = new();
@@ -260,7 +262,15 @@ public sealed partial class ControlDeck : BackgroundService
         var c = _config.Get();
         IReadOnlyList<DeckMedia> media = [];
         string? mediaError = null;
-        try { media = await _native.Media(ct); } catch { mediaError = "Media sessions are unavailable"; }
+        var artwork = c.Widgets(enabledPagesOnly: true).Any(w => w.Type == "media-remote" && w.Bool("showArtwork") == true);
+        var sequence = _covers.BeginRead();
+        try { media = await _native.PanelMedia(ct, artwork); }
+        catch { mediaError = "Media sessions are unavailable"; }
+        media = _covers.Publish(sequence, media, _config.Get());
+        if (OperatingSystem.IsWindows() && _apps is not null && media.Count > 1 &&
+            _config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "media-remote" &&
+                w.Bool("showSources") == true && string.IsNullOrEmpty(w.Str("player"))))
+            media = _apps.WithMediaIcons(media);
         object[] sleep;
         lock (_state) sleep = _sleep.Select(p => (object)new { id = p.Key, at = p.Value }).ToArray();
         return new
@@ -638,8 +648,12 @@ public sealed partial class ControlDeck : BackgroundService
 
     private async Task<DeckResult> Profile(string id, CancellationToken ct)
     {
-        var profile = _config.Get().Controls.Profiles.FirstOrDefault(p => p.Id == id);
+        var c = _config.Get();
+        var profile = c.Controls.Profiles.FirstOrDefault(p => p.Id == id);
         if (profile is null) return new(false, "No such profile");
+        // known before anything changes: no volume is set for a profile that would end at this action (Action checks it again)
+        if (c.Controls.Actions.Any(a => a.Enabled && a.Kind == StreamerBot.Kind && profile.Actions.Contains(a.Id) && !StreamerBot.Allowed(c, a.Id)))
+            return new(false, StreamerBot.NotAllowed);
         await _profiles.WaitAsync(ct);
         try
         {
@@ -686,12 +700,12 @@ public sealed partial class ControlDeck : BackgroundService
                 if (!action.StartsWith("shortcut:", StringComparison.Ordinal)
                     && configuredActions.FirstOrDefault(a => a.Id == action) is { Enabled: false })
                     continue;
-                var result = await Action(action, "", null, ct);
+                var result = await Action(action, "", null, ct, press: false); // a step that did not run ends the profile
                 if (!result.Ok) return result;
             }
-            Invalidate(); return new(true);
+            return new(true);
         }
-        finally { _profiles.Release(); }
+        finally { Invalidate(); _profiles.Release(); } // read again also after a profile that ended half way
         static bool audioRole(string text, out int role)
         {
             var pieces = text.Split(':'); role = -1;
@@ -711,11 +725,11 @@ public sealed partial class ControlDeck : BackgroundService
         Invalidate();
     }
 
-    private async Task<DeckResult> Action(string id, string op, int? value, CancellationToken ct)
+    private async Task<DeckResult> Action(string id, string op, int? value, CancellationToken ct, bool press = true)
     {
         var c = _config.Get();
         if (id.StartsWith("shortcut:", StringComparison.Ordinal))
-            return await ShortcutAction(c, id[9..], op, ct);
+            return await ShortcutAction(c, id[9..], op, press, ct);
         var action = c.Controls.Actions.FirstOrDefault(a => a.Id == id);
         if (action is null) return new(false, "Choose a configured control in desktop settings");
         if (!action.Enabled && !(op == "stop" && action.Kind is "task" or "server" or "sound" or "radio"))
@@ -723,8 +737,8 @@ public sealed partial class ControlDeck : BackgroundService
         switch (action.Kind)
         {
             case "task": case "server": return _tasks.Start(action, op == "stop");
-            case "shortcut": case "macro": case "snippet": case "meeting": case "discord": case "project": case "app": case "focus":
-                return await ShortcutAction(c, action.Target, op, ct);
+            case var kind when RunsShortcut(kind):
+                return await ShortcutAction(c, action.Target, op, press, ct);
             case "keys": KeySender.SendKeys(action.Target); return new(true);
             case "text": KeySender.TypeText(action.Target); return new(true);
             case "sound":
@@ -768,6 +782,7 @@ public sealed partial class ControlDeck : BackgroundService
                     if (res.Ok) StopAllRadios(clearLast: true);
                     return res;
                 }, ct);
+            case StreamerBot.Kind: return StreamerBot.Allowed(c, action.Id) ? await StreamerBot.Run(action, ct) : new(false, StreamerBot.NotAllowed);
             case "audio-route": return await RouteAudio(action.Target, action.Device, ct, action.Id);
             case "mixer": case "mixer-mute": return MixerAction(action, value);
             default:
@@ -789,9 +804,43 @@ public sealed partial class ControlDeck : BackgroundService
         }
         catch { return false; }
     }
-    private static DeckItem DescribeShortcut(Shortcut s) => new(s.Id, s.Label, s.Cmd switch
-    { "builtin:keys" => "keys", "builtin:text" => "text", "builtin:macro" => "macro", _ when s.Cmd.StartsWith("builtin:", StringComparison.Ordinal) => "shortcut", _ => "app" }, ShortcutRunning(s) ? "Running" : null);
-    private async Task<DeckResult> ShortcutAction(AgentConfig config, string id, string op, CancellationToken ct)
+    private static DeckItem DescribeShortcut(Shortcut s) => new(s.Id, s.Label, ShortcutKind(s), ShortcutRunning(s) ? "Running" : null);
+    /// <summary>What kind of control a shortcut is to the pads, which show only their own kinds.</summary>
+    internal static string ShortcutKind(Shortcut s) => s.Cmd switch
+    { "builtin:keys" => "keys", "builtin:text" => "text", "builtin:macro" => "macro", _ when s.Cmd.StartsWith("builtin:", StringComparison.Ordinal) => "shortcut", _ => "app" };
+
+    /// <summary>The kinds each pad shows, for the pads whose controls can run a shortcut (<c>groups</c> in controls.js).</summary>
+    private static readonly Dictionary<string, string[]> PadKinds = new()
+    {
+        ["app-dock"] = ["app", "shortcut"], ["macro-pad"] = ["macro"], ["project-launcher"] = ["project", "app"], ["snippets"] = ["snippet"],
+        ["focus-profile"] = ["focus", "macro"], ["meeting-controls"] = ["meeting"], ["discord-controls"] = ["discord"],
+        ["meeting-profile"] = ["meeting", "macro"], ["script-pad"] = ["shortcut"], ["audio-profiles"] = [],
+    };
+
+    /// <summary>
+    /// The shortcuts a pad's controls run: the ones it shows itself (chosen as shortcut:&lt;id&gt;), the targets of its enabled
+    /// actions, and what the profiles on it start. Without a choice a pad shows everything of its kinds.
+    /// </summary>
+    internal static IEnumerable<string> ShortcutsOn(AgentConfig cfg, WidgetConfig w)
+    {
+        if (!PadKinds.TryGetValue(w.Type, out var kinds)) return [];
+        var all = w.Type == "audio-profiles" || !w.HasChoice("ids");
+        var chosen = w.Strings("ids");
+        bool Shown(string id) => all || chosen.Contains(id);
+        var targets = cfg.Controls.Actions.Where(a => a.Enabled && RunsShortcut(a.Kind)).ToList();
+        var profiles = w.Type is "focus-profile" or "meeting-profile" or "audio-profiles" ? cfg.Controls.Profiles.Where(p => Shown(p.Id)) : [];
+        var started = profiles.SelectMany(p => p.Actions).ToHashSet(StringComparer.Ordinal);
+        return [
+            .. cfg.Shortcuts.Where(s => kinds.Contains(ShortcutKind(s)) && Shown("shortcut:" + s.Id)).Select(s => s.Id),
+            .. targets.Where(a => kinds.Contains(a.Kind) && Shown(a.Id) || started.Contains(a.Id)).Select(a => a.Target),
+            .. started.Where(id => id.StartsWith("shortcut:", StringComparison.Ordinal)).Select(id => id[9..]),
+        ];
+    }
+
+    /// <summary>The kinds of action whose target is a shortcut.</summary>
+    private static bool RunsShortcut(string kind) => kind is "shortcut" or "macro" or "snippet" or "meeting" or "discord" or "project" or "app" or "focus";
+
+    private async Task<DeckResult> ShortcutAction(AgentConfig config, string id, string op, bool press, CancellationToken ct)
     {
         var shortcut = config.Shortcuts.FirstOrDefault(s => s.Id == id);
         if (shortcut is null) return new(false, "Configured shortcut is missing");
@@ -800,7 +849,7 @@ public sealed partial class ControlDeck : BackgroundService
             var focused = await _native.PlatformAction("focus", shortcut.Cmd, null, 0, ct);
             return new(focused, focused ? null : "Windows could not focus the running application");
         }
-        var error = Shortcuts.Run(config, id, _log, _push, _master);
+        var error = Shortcuts.Run(config, id, _log, _push, _master, press: press);
         return new(error is null, error is null ? null : "Configured shortcut failed");
     }
 
@@ -985,6 +1034,7 @@ public sealed partial class ControlDeck : BackgroundService
         _silenceSink.Dispose();
         _native.Dispose();
         _logos.Dispose();
+        StreamerBot.Dispose();
     }
     private async Task Tick(CancellationToken ct)
     {
@@ -1229,6 +1279,22 @@ public sealed partial class ControlDeck : BackgroundService
         return null;
     }
 
+    /// <summary>What a player elsewhere (Kodi, #1278; Sonos, #2555) plays: its last reading, without waiting. Set when the agent starts.</summary>
+    internal Func<MediaSnapshot?>? OtherPlayer { get; set; }
+
+    /// <summary>The first of the players elsewhere that plays, else the first that is paused.</summary>
+    internal static MediaSnapshot? FirstPlaying(params ReadOnlySpan<MediaSnapshot?> players)
+    {
+        MediaSnapshot? paused = null;
+        foreach (var p in players)
+            if (p is { Playing: true }) return p; else paused ??= p;
+        return paused;
+    }
+
+    /// <summary>
+    /// The media Now playing shows: a radio station that plays, what plays on this computer, what plays elsewhere, then the
+    /// same three paused. So a player elsewhere never hides this computer's own playing song.
+    /// </summary>
     public MediaSnapshot? EffectiveMedia(MediaSnapshot? systemMedia)
     {
         if (GetPlayingRadioAction() is { } playing)
@@ -1244,12 +1310,14 @@ public sealed partial class ControlDeck : BackgroundService
             lock (_radioState) { _lastRadioId = null; _radioStartedAt = 0; _radioElapsedMs = 0; }
             return systemMedia;
         }
+        var other = OtherPlayer?.Invoke();
+        if (other is { Playing: true }) return other;
         string? pausedId; long elapsedMs;
         lock (_radioState) { pausedId = _lastRadioId; elapsedMs = _radioElapsedMs; }
         if (pausedId is not null && _config.Get().Controls.Actions.FirstOrDefault(a => a.Kind == "radio" && a.Id == pausedId) is { } paused)
             return new("Internet Radio", string.IsNullOrWhiteSpace(paused.Label) ? paused.Id : paused.Label,
                 "Paused", "", false, elapsedMs, 0, 0, false);
-        return systemMedia;
+        return systemMedia ?? other;
     }
 
     internal async Task<T> RunWithMediaFocusAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct)
