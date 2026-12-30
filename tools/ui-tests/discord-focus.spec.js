@@ -217,3 +217,15 @@ test('the chosen server\'s channel keys show how many are in them', async ({ pag
   await page.locator('.dcf-srv', { hasText: 'Work' }).click();
   await expect(page.locator('.dcf-chan', { hasText: 'Stand-up' }).locator('.dc-count')).toHaveText('👥 1');
 });
+
+test('side by side has a Favourites tab with an editor to star channels across servers', async ({ page }) => {
+  await show(page);
+  await page.locator('.dcf-tab', { hasText: /Favourites/i }).click();
+  await page.locator('.dcf-favbtn').click();
+  await page.locator('.dcf-favtoggle', { hasText: 'Work' }).click();
+  await page.locator('.dcf-favchan', { hasText: 'Stand-up' }).click();
+  await expect(page.locator('.dcf-favchan', { hasText: 'Stand-up' })).toHaveClass(/\bon\b/);
+  await page.locator('.dcf-favbtn').click(); // Done
+  await expect(page.locator('.dcf-favgrp-head', { hasText: 'Work' })).toBeVisible();
+  await expect(page.locator('.dcf-chan', { hasText: 'Stand-up' })).toBeVisible();
+});

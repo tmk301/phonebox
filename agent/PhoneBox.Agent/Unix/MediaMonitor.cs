@@ -1245,7 +1245,7 @@ public sealed class MediaMonitor : BackgroundService
     }
 
     /// <summary>Swiping between players is Windows only for now.</summary>
-    public Task<bool> Select(int step) => Task.FromResult(false);
+    public Task<bool> Select(int step, bool pausePrevious = false) => Task.FromResult(false);
 
     internal async Task<bool> ControlMacSystemMedia(string action, long? ms, Func<string, string[], string?>? runTool = null)
     {

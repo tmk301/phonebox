@@ -295,13 +295,13 @@ public sealed class AgentConfig
         },
         pages = PagesFor(deviceId).Select(p => new
         {
-            p.Id, p.Title, p.Icon, p.Enabled, p.SubPage, p.IdleSec, p.Appearance, p.PhotoBg, p.Upright,
+            p.Id, p.Title, p.Icon, p.Enabled, p.SubPage, p.KeepAwake, p.IdleSec, p.Appearance, p.PhotoBg, p.Upright,
             // the page's own picture (photo background "A picture for this page"): its revision goes in the address
             pictureRev = p.PhotoBg is { Enabled: true, Source: PhotoBgConfig.ImageSource } && pagePicture?.Invoke(p.Id) is { } pictureRev
                 ? pictureRev.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
             widgets = (p.Widgets ?? []).Select(w => new
             {
-                w.Id, w.Type, w.X, w.Y, w.W, w.H, w.Appearance, w.Upright, w.LandscapeHidden,
+                w.Id, w.Type, w.X, w.Y, w.W, w.H, w.Appearance, w.Actions, w.Upright, w.LandscapeHidden,
                 // the smallest size the agent accepts for this widget: the panel's resize stops there (PlaceEdit checks it again)
                 minW = (minSize?.Invoke(w.Type) ?? Catalog.MinSize(w.Type)).MinW, minH = (minSize?.Invoke(w.Type) ?? Catalog.MinSize(w.Type)).MinH,
                 // command widgets: only what the panel shows; the scripts (command, commandUnix, …) stay on this computer
@@ -730,6 +730,9 @@ public sealed class DisplayConfig
     public int FinishSoundVolume { get; set; } = 70;
     /// <summary>The phone's volume keys switch pages.</summary>
     public bool VolumeKeys { get; set; } = true;
+    /// <summary>What the phone's hardware volume keys do: "pages", "pc-volume", or "phone" (null falls back to <see cref="VolumeKeys"/>).</summary>
+    [JsonConverter(typeof(LenientStringJsonConverter))]
+    public string? VolumeKeysMode { get; set; }
     /// <summary>Whether the panel releases its keep-awake hold when the computer goes away: "off" (today's
     /// behaviour - hold the screen while the panel runs and keep it lit at system level while plugged), "power"
     /// (when USB charge is cut) or "data" (when the agent stops answering, whatever the cable reports). Any
@@ -772,7 +775,7 @@ public sealed class DisplayConfig
     /// </summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool PhoneCardEdit { get; set; }
-    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth, umber, slate, paper or system (white in a light system theme, default in a dark one).</summary>
+    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth, umber, slate, paper, razer or system (white in a light system theme, default in a dark one).</summary>
     public string Theme { get; set; } = "default";
     /// <summary>The panel's typeface (Settings › Display › Font): "system" (the default), "rounded", "serif" or "mono", each a
     /// stack of fonts the phone already has. An uploaded font (Custom font) still wins for a widget that chooses it.</summary>
@@ -1456,6 +1459,8 @@ public sealed class PageConfig
     /// <summary>True for a page that only opens from a key (<see cref="Shortcut.SubPage"/>): swipes, the page dots, the
     /// overview and rotation leave it out, and it is never the home page. Null or false: an ordinary page.</summary>
     public bool? SubPage { get; set; }
+    /// <summary>True when the panel stays awake on this page instead of automatically dimming or switching to the night screen; null or false: normal behaviour.</summary>
+    public bool? KeepAwake { get; set; }
     /// <summary>Return home after this many idle seconds on this page; null = the display setting, 0 = stay.</summary>
     public int? IdleSec { get; set; }
     /// <summary>Widgets on a 12-column grid: 6 rows on a phone, more on a tablet (up to <see cref="Catalog.MaxRows"/>).</summary>
@@ -1520,6 +1525,7 @@ public sealed class PhotoBgConfig
 public sealed class WidgetConfig
 {
     public AppearanceConfig? Appearance { get; set; }
+    public WidgetActionsConfig? Actions { get; set; }
     public string Id { get; set; } = "";
     public string Type { get; set; } = "";
     public int X { get; set; }
@@ -1538,7 +1544,7 @@ public sealed class WidgetConfig
     public int? Int(string key) => Opt(key) is { ValueKind: JsonValueKind.Number } v && v.TryGetDouble(out var d) ? (int)d : null;
     public bool? Bool(string key) => Opt(key) is { } v ? v.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null } : null;
     public void Set(string key, object? value) => (Options ??= [])[key] = JsonSerializer.SerializeToElement(value);
-    public WidgetConfig Clone() => new() { Id = Id, Type = Type, X = X, Y = Y, W = W, H = H, Appearance = Appearance?.Clone(), Options = Options?.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()), Upright = Upright?.Clone(), LandscapeHidden = LandscapeHidden };
+    public WidgetConfig Clone() => new() { Id = Id, Type = Type, X = X, Y = Y, W = W, H = H, Appearance = Appearance?.Clone(), Actions = Actions?.Clone(), Options = Options?.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()), Upright = Upright?.Clone(), LandscapeHidden = LandscapeHidden };
 }
 
 /// <summary>A widget's cells on a grid: column, row, width and height.</summary>
@@ -1678,7 +1684,7 @@ public sealed class RuleConfig : RuleCondition
     public string? LoadProblem { get; set; }
 
     public static readonly string[] Triggers = ["session-waiting", "session-busy", "session-ended", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
-        "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always", "discord-joined", "discord-left"];
+        "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "phone-page", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always", "discord-joined", "discord-left"];
     public static readonly string[] Actions = ["goto", "notify", "push", "shortcut", "night"];
 }
 
@@ -2656,7 +2662,7 @@ public sealed partial class ConfigStore(string path)
         c.Display.ToastSize = c.Display.ToastSize is < 100 or > 200 ? 100 : ApprovalTextSizeJsonConverter.Step(c.Display.ToastSize);
         c.Display.ToastBackground = c.Display.ToastBackground is { } background && HexColor().IsMatch(background) ? background.ToLowerInvariant() : "";
         c.Display.ToastTextColor = c.Display.ToastTextColor is { } textColor && HexColor().IsMatch(textColor) ? textColor.ToLowerInvariant() : "";
-        c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "neumorphism" or "depth" or "umber" or "slate" or "paper" or "system" ? c.Display.Theme : "default";
+        c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "neumorphism" or "depth" or "umber" or "slate" or "paper" or "razer" or "system" ? c.Display.Theme : "default";
         c.Display.FontStyle = c.Display.FontStyle is "rounded" or "serif" or "mono" ? c.Display.FontStyle : "system";
         c.Display.Hour12 = Hour12JsonConverter.Normalize(c.Display.Hour12);
         c.Display.ArtTint = ArtTintJsonConverter.Normalize(c.Display.ArtTint);
@@ -2813,6 +2819,9 @@ public sealed partial class ConfigStore(string path)
             originalPageIds.TryGetValue(id, out var exact) ? exact
             : originalPageIds.TryGetValue(id.Trim(), out var trimmed) ? trimmed
             : id.Trim();
+        foreach (var page in c.Pages)
+            foreach (var widget in page.Widgets ?? [])
+                widget.Actions = widget.Actions?.Normalized(PageId);
         c.Display.HomePage = string.IsNullOrWhiteSpace(c.Display.HomePage) ? null : PageId(c.Display.HomePage).Trim();
         // rotation keeps only ids that name a page that exists; an unknown-only list is the same as no list
         if (c.Display.RotationPages is { } rotation)
@@ -3230,6 +3239,7 @@ public sealed partial class ConfigStore(string path)
             if (!string.IsNullOrWhiteSpace(originalId)) originalIds.TryAdd(originalId, p.Id);
             if (p.Upright != true) p.Upright = null;
             if (p.SubPage != true) p.SubPage = null;
+            if (p.KeepAwake != true) p.KeepAwake = null;
             p.Template = null;
             p.Type = null;
             p.Options = null;
@@ -3241,6 +3251,7 @@ public sealed partial class ConfigStore(string path)
             foreach (var w in supportedWidgets)
             {
                 w.Appearance?.Normalize(widget: true);
+                w.Actions = w.Actions?.Normalized();
                 if (w.LandscapeHidden != true) w.LandscapeHidden = null;
                 var (minW, minH) = Catalog.MinSize(w.Type);
                 w.W = Math.Clamp(w.W, Math.Min(minW, Catalog.Cols), Catalog.Cols);

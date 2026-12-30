@@ -149,6 +149,7 @@ class MainActivity : Activity(), SensorEventListener {
     @Volatile private var safeGraphics = false
     @Volatile private var softwareGraphics = false
     @Volatile private var volumeKeysFlipPages = true
+    @Volatile private var volumeKeysMode = "pages"
     private val activeListenStreams = java.util.concurrent.atomic.AtomicInteger(0)
     private val sensors by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager? }
     private val light = LightRelay()
@@ -1116,11 +1117,23 @@ class MainActivity : Activity(), SensorEventListener {
      * turned over with the phone (#1319), so the key on the left still goes back.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val mode = volumeKeysMode
+        if (mode == "phone" || !hasWeb) return super.dispatchKeyEvent(event)
+        if (mode == "pc-volume") {
+            val key = when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> "vol-up"
+                KeyEvent.KEYCODE_VOLUME_DOWN -> "vol-down"
+                else -> null
+            } ?: return super.dispatchKeyEvent(event)
+            if (event.action == KeyEvent.ACTION_DOWN)
+                web.evaluateJavascript("window.onAndroidKey && window.onAndroidKey('$key')", null)
+            return true
+        }
         val key = when (event.keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> VolumeKeys.page(event.keyCode, displayRotation())
             else -> null
         }
-        if (key == null || !volumeKeysFlipPages || !hasWeb) return super.dispatchKeyEvent(event)
+        if (key == null || !volumeKeysFlipPages) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0)
             web.evaluateJavascript("window.onAndroidKey && window.onAndroidKey('$key')", null)
         return true
@@ -1870,7 +1883,22 @@ class MainActivity : Activity(), SensorEventListener {
 
         /** Whether the volume keys flip pages (true) or change the phone's volume (false). */
         @JavascriptInterface
-        fun setVolumeKeys(key: String, enabled: Boolean) { if (ok(key)) volumeKeysFlipPages = enabled }
+        fun setVolumeKeys(key: String, enabled: Boolean) {
+            if (!ok(key)) return
+            volumeKeysFlipPages = enabled
+            volumeKeysMode = if (enabled) "pages" else "phone"
+        }
+
+        /** What the phone's hardware volume keys do: "pages", "pc-volume", or "phone". */
+        @JavascriptInterface
+        fun setVolumeKeysMode(key: String, mode: String) {
+            if (!ok(key)) return
+            volumeKeysMode = when (mode) {
+                "pc-volume", "phone", "pages" -> mode
+                else -> "pages"
+            }
+            volumeKeysFlipPages = volumeKeysMode == "pages"
+        }
 
         /** Whether the phone is set to 24-hour time (Settings › System › Date & time). */
         @JavascriptInterface

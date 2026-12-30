@@ -62,7 +62,7 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
     private volatile string _lhmStatus = "checking";
     public string? LhmStatus => _lhmStatus;
     private volatile string? _sensorSource;
-    /// <summary>Where the CPU temperature comes from on Windows: "lhm", "afterburner", or null while neither supplies it.</summary>
+    /// <summary>Where the CPU temperature comes from on Windows: "lhm", "afterburner", "hwinfo", or null while none supplies it.</summary>
     public string? SensorSource => _sensorSource;
 #else
     public string? LhmStatus => null;
@@ -621,17 +621,31 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
                     wentDown = schedule.LhmFailed(DateTime.UtcNow);
                 }
             }
-            var afterburnerRead = false;
+            var fallbackRead = false;
             if (schedule.LhmDown)
             {
                 // read before LibreHardwareMonitor's readings go, so the values pass straight from one to the other
                 var (temp, power) = AfterburnerSensors.Read();
-                afterburnerRead = temp is not null || power is not null;
+                var source = temp is not null || power is not null ? "afterburner" : null;
+                IReadOnlyList<CpuCoreReading>? cores = null;
+                if (source is null)
+                {
+                    var hw = HwInfoSensors.Read();
+                    if (hw.Temp is not null || hw.Power is not null || hw.Cores is not null)
+                    {
+                        temp = hw.Temp;
+                        power = hw.Power;
+                        cores = hw.Cores;
+                        source = "hwinfo";
+                    }
+                }
+                fallbackRead = source is not null;
                 if (wentDown) ClearLhmReadings("unavailable", temp, power);
                 else (_cpuTemp, _cpuPower) = (temp, power);
-                _sensorSource = afterburnerRead ? "afterburner" : null;
+                if (cores is not null) _cpuCores = cores;
+                _sensorSource = source;
             }
-            await Task.Delay(schedule.Delay(DateTime.UtcNow, afterburnerRead), ct);
+            await Task.Delay(schedule.Delay(DateTime.UtcNow, fallbackRead), ct);
         }
 #endif
     }

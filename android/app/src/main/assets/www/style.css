@@ -765,6 +765,12 @@ body.toast-bg .tchg-a.delete, body.toast-bg .tchg-c .del { color: var(--toast-er
 .w-media.media-centered .vol { flex: 0 1 40%; }
 .w-media.media-no-volume .vol { display: none; }
 .w-media.media-no-volume .m-controls { justify-content: center; } /* the buttons alone sit in the middle, not at one end */
+.w-media.media-vol-buttons .vol { justify-content: flex-end; gap: 4px; }
+.w-media.media-vol-buttons .vol-slide { display: none; }
+.w-media.media-vol-buttons .vol-val { width: auto; min-width: 34px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text); }
+.vol-step { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .07); color: var(--text); font: inherit; font-size: 16px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.vol-step:active { transform: scale(.93); background: rgba(255, 255, 255, .16); }
+.vol-step:disabled { opacity: .35; cursor: default; }
 .vol-val { font-size: 11px; color: var(--muted); width: 22px; text-align: right; }
 /* the slider is reached through a cover that waits for a held press (#881), so a swipe across it turns the page */
 .vol-slide { position: relative; flex: 1; display: flex; align-items: center; min-width: 0; }
@@ -1773,9 +1779,12 @@ html.beat-4 .obs-pill.on .obs-led { box-shadow: 0 0 34px rgba(239, 68, 68, .9); 
 .dc-person { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc-person .dc-ico { width: 16px; height: 16px; font-size: 9px; }
 .dc-invoice { color: #3ba55d; }
-.dc-notes { display: flex; flex-direction: column; gap: 4px; overflow: hidden; min-height: 0; }
-.dc-note { display: flex; flex-direction: column; font-size: 12px; padding: 4px 8px; border-inline-start: 3px solid #5865f2; background: rgba(255, 255, 255, .04); border-radius: 6px; }
-.dc-note span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-notes { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+/* Keep notifications compact when the server/channel list is visible so they cannot crush .dc-servers to 0px */
+.dc-servers ~ .dc-notes { flex: 0 1 auto; max-height: 30%; }
+.dc-notes .dc-note { flex: none; margin-top: 0; display: flex; flex-direction: column; font-size: 12px; color: var(--text); padding: 4px 8px; border-inline-start: 3px solid #5865f2; background: rgba(255, 255, 255, .04); border-radius: 6px; }
+.dc-notes .dc-note b, .dc-notes .dc-note span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-notes .dc-note span { color: var(--muted); }
 .w-discord { padding: 9px 10px; display: flex; flex-direction: column; gap: 8px; }
 /* Discord "focus" layout. Left: server switcher, the channel you are in (or how to join one) and round call
    buttons; right: the chosen server's voice channels as big keys, or all servers while the switcher is open. */
@@ -1817,6 +1826,41 @@ html.beat-4 .obs-pill.on .obs-led { box-shadow: 0 0 34px rgba(239, 68, 68, .9); 
 .dcf-cap { font-size: 12px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding: 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dcf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; align-content: start; }
 .dcf-chan, .dcf-srv { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 64px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); color: var(--text); font: inherit; font-size: 18px; text-align: start; }
+.dcf-chan-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.dcf-chan-t small { font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcf-chan.cur .dcf-chan-t small { color: rgba(255, 255, 255, .82); }
+.dcf-favbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+.dcf-favbar .dcf-cap { flex: 1; min-width: 0; padding: 0 4px; }
+.dcf-favbtn { flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .06); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
+.dcf-favbtn.on { background: rgba(35, 165, 90, .28); border-color: rgba(35, 165, 90, .65); }
+.dcf-favempty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.dcf-favlist { display: flex; flex-direction: column; gap: 6px; }
+.dcf-favsrv { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); }
+.dcf-favsrv.open { background: rgba(88, 101, 242, .08); border-color: rgba(88, 101, 242, .3); }
+.dcf-favhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dcf-favtoggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: none; background: none; color: var(--text); font: inherit; padding: 2px 0; text-align: start; }
+.dcf-favtoggle .ico { width: 16px; height: 16px; flex: none; opacity: .75; }
+.dcf-favtoggle .dcf-sico { width: 28px; height: 28px; font-size: 12px; }
+.dcf-favname { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.dcf-favname b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcf-favname small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcf-favcnt { color: #f0b232; font-weight: 600; }
+.dcf-star { flex: none; border: none; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 2px 6px; }
+.dcf-star.on { color: #f0b232; }
+.dcf-star:disabled, .dcf-favchan:disabled { opacity: .5; }
+.dcf-favchans { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 24px; }
+.dcf-favchan { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); color: var(--text); font: inherit; font-size: 13px; }
+.dcf-favchan span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcf-favchan .dcf-fstar { color: var(--muted); font-size: 15px; line-height: 1; }
+.dcf-favchan.on { border-color: rgba(240, 178, 50, .65); background: rgba(240, 178, 50, .14); }
+.dcf-favchan.on .dcf-fstar { color: #f0b232; }
+.dcf-favgrp { display: flex; flex-direction: column; gap: 6px; }
+.dcf-favgrp-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 6px; border: none; border-radius: 10px; background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: start; }
+.dcf-favgrp-head .ico { width: 15px; height: 15px; flex: none; opacity: .7; }
+.dcf-favgrp-head .dcf-sico { width: 22px; height: 22px; font-size: 10px; }
+.dcf-favgrp-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcf-favgrp-head.here .dcf-favgrp-name::before { content: '● '; color: #3ba55d; }
+.dcf-favgrp-head .dc-count { flex: none; color: #3ba55d; font-size: 11px; font-weight: 600; }
 .dcf-srv { padding-inline-start: 10px; font-size: 16px; }
 .dcf-chan span, .dcf-srv span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dcf-chan .ico { width: 20px; height: 20px; flex: none; opacity: .8; }
@@ -1858,8 +1902,9 @@ html.beat-4 .obs-pill.on .obs-led { box-shadow: 0 0 34px rgba(239, 68, 68, .9); 
 .dcf-badge { text-transform: uppercase; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #f23f43; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
 .dcf-label { display: inline-flex; align-items: center; gap: 8px; }
 .dcf-hint b { color: var(--text); }
-.dcf-tabs { flex: none; align-self: flex-start; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .04); max-width: 100%; overflow-x: auto; }
-.dcf-tab { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; }
+.dcf-tabs { flex: none; align-self: flex-start; display: flex; flex-wrap: nowrap; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, .04); max-width: 100%; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.dcf-tabs::-webkit-scrollbar { display: none; }
+.dcf-tab { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .dcf-tab.on { background: rgba(255, 255, 255, .09); color: var(--text); }
 .dcf-right.chat { overflow: hidden; }
 .dcf-note { padding: 18px 8px; color: var(--muted); font-size: 15px; text-align: center; }
@@ -4198,3 +4243,21 @@ body.card-edit .grid > .w { overflow: visible; }
 #minBtn:active { opacity: .95; transform: scale(.92); }
 #minBtn .ico { width: 14px; height: 14px; }
 body.controls-top #minBtn { bottom: auto; top: max(28px, calc(env(safe-area-inset-top, 0px) + 26px)); }
+
+/* Universal widget gestures & actions (expand full-page, subtle corner badge, action pulse feedback).
+   No inset:, no :is(), no selector lists inside :not() for Chromium 80 compatibility. */
+.grid.has-expanded-widget > .w:not(.w-expanded) { visibility: hidden; pointer-events: none; }
+.grid > .w.w-expanded { grid-column: 1 / -1 !important; grid-row: 1 / -1 !important; z-index: 40; }
+.w-expand-close {
+  position: absolute; top: 8px; right: 8px; z-index: 45; width: 28px; height: 28px; padding: 0; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .2); background: rgba(15, 18, 24, .82); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; line-height: 1;
+}
+.w-expand-close:active { transform: scale(.92); }
+.grid > .w.w-act-badged::after {
+  content: attr(data-act-badge); position: absolute; top: 6px; right: 7px; font-size: 10px; line-height: 1;
+  opacity: .46; color: var(--fg2, currentColor); pointer-events: none; z-index: 6;
+}
+.grid > .w.w-expanded.w-act-badged::after { display: none; }
+.grid > .w.w-act-pulse { box-shadow: 0 0 0 1.5px var(--accent, #38bdf8), 0 0 16px rgba(56, 189, 248, .28) !important; transition: box-shadow .18s ease; }
+.grid > .w.w-act-err { box-shadow: 0 0 0 1.5px var(--err, #ef4444) !important; transition: box-shadow .18s ease; }

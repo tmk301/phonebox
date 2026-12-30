@@ -1509,10 +1509,18 @@ app.MapPost("/api/rules/test", (RuleConfig rule, RuleEngine rules) =>
 BridgeApi.Map(app, gate);
 
 // The phone reports its battery (charge guard); the settings show the guard's state and can switch the power to test it.
-app.MapPost("/api/phone/battery", (HttpRequest request, int level, bool plugged, double? temp, string? source, string? usb, int? viewWidth, int? viewHeight) =>
+app.MapPost("/api/phone/battery", (HttpRequest request, int level, bool plugged, double? temp, string? source, string? usb, int? viewWidth, int? viewHeight, string? page, string? pageTitle) =>
 {
     ChargeGuard.Report(level, plugged, temp, source, usb);
-    PhoneRegistry.SetViewport(request.Headers["X-PhoneBox-Device"].ToString(), viewWidth, viewHeight);
+    var deviceId = request.Headers["X-PhoneBox-Device"].ToString();
+    PhoneRegistry.SetViewport(deviceId, viewWidth, viewHeight);
+    if (!string.IsNullOrWhiteSpace(page)) PhoneRegistry.ReportPage(deviceId, page, pageTitle);
+    return Results.Ok();
+});
+app.MapPost("/api/phone/page", (HttpRequest request, string? page, string? title, RuleEngine rules) =>
+{
+    if (PhoneRegistry.ReportPage(request.Headers["X-PhoneBox-Device"].ToString(), page, title))
+        rules.Evaluate();
     return Results.Ok();
 });
 app.MapGet("/api/charge", async (ChargeGuard guard, AdbReverse adb, CancellationToken ct) => Results.Json(guard.Status(await adb.AndroidLimitsChargeAsync(ct))));
@@ -2168,11 +2176,9 @@ app.MapPost("/api/media/{action}", async (string action, long? ms, MediaMonitor 
 });
 
 // Now Playing swipes between the players that have a media session (Windows)
-app.MapPost("/api/media/select", async (int? step, MediaMonitor media, ControlDeck deck, ConfigStore cfg) =>
+app.MapPost("/api/media/select", async (int? step, bool? pausePrevious, MediaMonitor media, ControlDeck deck) =>
 {
-    // the same opt-in as the volume row: only while an enabled Now Playing widget allows controlling the player
-    if (!ControlDeck.MediaVolumeAllowed(cfg.Get())) return Results.NotFound();
-    var ok = await media.Select(step ?? 1);
+    var ok = await media.Select(step ?? 1, pausePrevious == true);
     if (ok) StateSignal.Poke();
     return ok ? Results.Json(new { ok = true, media = deck.EffectiveMedia(media.Snapshot()) }) : Results.BadRequest();
 });

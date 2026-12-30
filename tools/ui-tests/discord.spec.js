@@ -646,3 +646,40 @@ test('an unfolded server shows how many are in its voice channels, never who, un
   await page.clock.fastForward(31000);
   await expect(work).not.toContainText('🔊 1');
 });
+
+test('many notifications in list layout never crush the server list out of view', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.addInitScript(() => {
+    const wrap = () => {
+      const f = window.fetch;
+      if (!f || f.__manyNotes) return;
+      const g = async (input, init) => {
+        const r = await f(input, init);
+        const url = typeof input === 'string' ? input : input.url;
+        if (!url.endsWith('/api/discord')) return r;
+        const j = await r.clone().json();
+        if (j.snapshot) {
+          j.snapshot.notifications = Array.from({ length: 6 }, (_, i) => ({
+            ts: Date.now() - i * 10000,
+            title: `User ${i + 1} (#general, Friends)`,
+            body: `Notification message number ${i + 1} with plenty of text`,
+          }));
+        }
+        return new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } });
+      };
+      g.__manyNotes = true;
+      window.fetch = g;
+    };
+    setInterval(wrap, 10);
+  });
+  await show(page);
+  const servers = page.locator('.w-discord .dc-servers');
+  const notes = page.locator('.w-discord .dc-notes');
+  await expect(servers).toBeVisible();
+  await expect(notes).toBeVisible();
+  const sBox = await servers.boundingBox();
+  const nBox = await notes.boundingBox();
+  const wBox = await page.locator('.w-discord').boundingBox();
+  expect(sBox.height).toBeGreaterThan(wBox.height * 0.35);
+  expect(nBox.height).toBeLessThanOrEqual(wBox.height * 0.32 + 2);
+});

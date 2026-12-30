@@ -712,6 +712,22 @@ public sealed class DiscordChatTests : IDisposable
         });
     }
 
+    [Fact]
+    public async Task Open_in_Discord_falls_back_to_discord_uri_when_rpc_refuses_voice_channel()
+    {
+        var monitor = Monitor(chat: true);
+        string? opened = null;
+        monitor.OpenDiscordUri = uri => opened = uri;
+        await WithChat(monitor, async discord =>
+        {
+            var open = monitor.ChatOpenAsync();
+            var select = await discord.Request("SELECT_TEXT_CHANNEL");
+            await discord.Answer(select, """{"code":4005,"message":"Invalid channel"}""", evt: "ERROR");
+            Assert.Null(await open);
+            Assert.Equal("discord://-/channels/@me/500", opened);
+        });
+    }
+
     // ---- messages ----
 
     [Fact]

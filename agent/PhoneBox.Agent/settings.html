@@ -163,6 +163,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .wb small { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @container (max-height: 52px) { .wb small { display: none; } }
 @container (max-height: 36px) { .wb b { display: none; } }
+.wb-act { position: absolute; top: 4px; right: 6px; font-size: 10px; line-height: 1.3; padding: 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 18%, #101620); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent); pointer-events: none; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.act-row { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: color-mix(in srgb, var(--panel2, #181c24) 65%, transparent); display: flex; flex-direction: column; gap: 6px; }
+.act-row.on { border-color: color-mix(in srgb, var(--accent) 52%, var(--border)); }
+.act-row-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.act-row-hd label { min-width: 118px; font-size: 12px; font-weight: 600; margin: 0; }
+.act-row-hd select { flex: 1; min-width: 150px; }
+.act-row-sub { display: flex; flex-direction: column; gap: 6px; padding-left: 2px; }
 .rz { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); border-bottom-right-radius: 8px; opacity: .7; }
 .ed-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .palette { display: grid; grid-template-columns: 1fr; gap: 2px; max-height: 620px; overflow-y: auto; }
@@ -1283,7 +1291,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="system" data-i18n="lang.auto">Follow system</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option><option value="instrument" data-i18n="s.display.theme.instrument">Instrument</option><option value="terminal" data-i18n="s.display.theme.terminal">Terminal</option><option value="neumorphism" data-i18n="s.display.theme.neumorphism">Neumorphism</option><option value="depth" data-i18n="s.display.theme.depth">Depth</option><option value="umber" data-i18n="s.display.theme.umber">Umber</option><option value="slate" data-i18n="s.display.theme.slate">Slate</option><option value="paper" data-i18n="s.display.theme.paper">Paper</option></select></div>
+            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="system" data-i18n="lang.auto">Follow system</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option><option value="instrument" data-i18n="s.display.theme.instrument">Instrument</option><option value="terminal" data-i18n="s.display.theme.terminal">Terminal</option><option value="neumorphism" data-i18n="s.display.theme.neumorphism">Neumorphism</option><option value="depth" data-i18n="s.display.theme.depth">Depth</option><option value="umber" data-i18n="s.display.theme.umber">Umber</option><option value="slate" data-i18n="s.display.theme.slate">Slate</option><option value="paper" data-i18n="s.display.theme.paper">Paper</option><option value="razer" data-i18n="s.display.theme.razer">Razer</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.font">Font</label>
             <select data-bind="display.fontStyle"><option value="system" data-i18n="s.display.font.system">System</option><option value="rounded" data-i18n="s.display.font.rounded">Rounded</option><option value="serif" data-i18n="s.display.font.serif">Serif</option><option value="mono" data-i18n="s.display.font.mono">Mono</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
@@ -1399,7 +1407,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check"><input type="checkbox" data-bind="display.notifySpeak"> <span data-i18n="s.display.notifySpeak">Let notifications speak</span></label>
         <label class="check"><input type="checkbox" data-bind="display.tapSound"> <span data-i18n="s.display.tapSound">Click when you tap a button or a widget</span></label>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.finishSoundVolume">Sound volume (% of the phone's media volume)</label><input type="number" min="10" max="100" data-bind="display.finishSoundVolume" data-type="int"></div>
-        <label class="check"><input type="checkbox" data-bind="display.volumeKeys"> <span data-i18n="s.display.volumeKeys">The phone's volume keys switch pages</span></label>
+        <div class="field" style="max-width:420px"><label data-i18n="s.display.volumeKeys">The phone's volume keys</label><select data-bind="display.volumeKeysMode"><option value="pages">Switch pages</option><option value="pc-volume">Control PC volume</option><option value="phone">Phone volume</option></select></div>
         <label class="check"><input type="checkbox" data-bind="display.autoBrightness"> <span data-i18n="s.display.autoBrightness">Brightness follows the room (light sensor)</span></label>
         <label class="check"><input type="checkbox" id="controlsTopOpt" data-bind="display.controlsTop"> <span data-i18n="s.display.controlsTop">Page dots and the Allow / Deny buttons at the top of the screen</span></label>
         <label class="check"><input type="checkbox" data-bind="display.minimizeButton"> <span data-i18n="s.display.minimizeButton">A small Minimize button in the corner of the panel</span></label>
@@ -2177,6 +2185,7 @@ codex</pre>
 <script src="../panel/locale-zz-photobg-fit.js"></script>
 <script src="../panel/locale-zz-antigravity-approvals.js"></script>
 <script src="../panel/locale-zz-linux-lock.js"></script>
+<script src="../panel/locale-zz-razer-theme.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/translation-notes.js"></script>
 <script src="../panel/appearance.js"></script>
@@ -3026,7 +3035,7 @@ function renderPageEditor() {
         for (const s of cfg.shortcuts) if (p.id && s.subPage === p.id) { s.subPage = null; s.subPageHold = false; }
         cfg.pages.splice(selPage, 1); selWidget = -1; renderPages(); changed();
       } }, t('s.js.deletePage'))),
-    h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', marginTop: '10px' } },
+    h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap' } },
       h('label', { class: 'check', title: t('s.js.subPageHint') }, h('label', { class: 'switch' },
         h('input', { type: 'checkbox', checked: !!p.subPage, 'aria-label': t('s.js.subPage'), onchange: (e) => {
           if (e.target.checked && lastMainPage(p)) { e.target.checked = false; toast(t('s.js.keepMainPage'), true); return; }
@@ -3036,6 +3045,11 @@ function renderPageEditor() {
           } else delete p.subPage;
           changed(); renderPages();
         } }), h('span')), t('s.js.subPage')),
+      h('label', { class: 'check', title: t('s.js.pageKeepAwakeHint') }, h('label', { class: 'switch' },
+        h('input', { type: 'checkbox', checked: !!p.keepAwake, 'aria-label': t('s.js.pageKeepAwake'), onchange: (e) => {
+          if (e.target.checked) p.keepAwake = true; else delete p.keepAwake;
+          changed();
+        } }), h('span')), t('s.js.pageKeepAwake')),
       h('label', { class: 'hint', title: t('s.js.backHomeAfterHint') }, t('s.js.backHomeAfter'),
         h('select', { onchange: (e) => { p.idleSec = e.target.value === '' ? null : +e.target.value; changed(); } },
           ...[['', `${tc('default')} (${fmtIdle(cfg.display.idleReturnSec ?? 90)})`], ['0', tc('never')], ['30', tcv('{n} s', { n: 30 })], ['60', tcv('{n} min', { n: 1 })], ['120', tcv('{n} min', { n: 2 })], ['300', tcv('{n} min', { n: 5 })], ['900', tcv('{n} min', { n: 15 })], ['3600', tc('1 hour')]]
@@ -3277,6 +3291,7 @@ function renderCanvas(plan = null) {
     const d = widgetDef(w.type);
     const el = h('div', { class: 'wb' + (i === selWidget ? ' sel' : ''), title: d.plugin ? `${d.name} · ${t('s.plugins.mark', { name: d.plugin.name })}` : d.name, 'data-i': String(i) },
       h('div', { class: 'wb-in' }, h('span', { class: 'wb-ico' }, rich(d.icon)), h('b', {}, d.name), h('small', {}, widgetSummary(w))),
+      ...(countWidgetActions(w) > 0 ? [h('span', { class: 'wb-act', title: t('s.act.tab') }, widgetActionBadge(w))] : []),
       h('span', { class: 'rz', title: 'Resize' }));
     el.style.gridArea = `${at.y + 1} / ${at.x + 1} / span ${hh} / span ${ww}`;
     el.addEventListener('pointerdown', (e) => startDrag(e, w, i, e.target.classList.contains('rz') ? 'resize' : 'move'));
@@ -3733,24 +3748,192 @@ function renderInspector() {
         } }, t('s.js.remove')))),
     h('p', { class: 'hint', style: { margin: '0 0 12px' } }, d.desc),
     h('div', { class: 'row', role: 'tablist', 'aria-label': t('s.js.widget'), style: { gap: '6px', marginBottom: '12px' } },
-      ...[['settings', t('s.ap.widgetSettingsTab')], ['appearance', t('s.ap.widgetAppearanceTab')]].map(([tab, title]) =>
+      ...[['settings', t('s.ap.widgetSettingsTab')], ['appearance', t('s.ap.widgetAppearanceTab')], ['actions', countWidgetActions(w) ? `${t('s.act.tab')} (${countWidgetActions(w)})` : t('s.act.tab')]].map(([tab, title]) =>
         h('button', { type: 'button', role: 'tab', class: 'btn sm' + (widgetTab === tab ? ' primary' : ''),
           id: 'widget-tab-' + tab, 'aria-selected': String(widgetTab === tab), 'aria-controls': 'widget-panel-' + tab,
           tabindex: widgetTab === tab ? '0' : '-1',
           onclick: () => selectWidgetTab(tab),
           onkeydown: (e) => {
-            const tabs = ['settings', 'appearance'], at = tabs.indexOf(tab);
+            const tabs = ['settings', 'appearance', 'actions'], at = tabs.indexOf(tab);
             const next = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? tabs[(at + 1) % tabs.length]
               : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? tabs[(at - 1 + tabs.length) % tabs.length]
               : e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[tabs.length - 1] : null;
             if (next) { e.preventDefault(); selectWidgetTab(next); }
           } }, title))),
     h('div', { role: 'tabpanel', id: 'widget-panel-' + widgetTab, 'aria-labelledby': 'widget-tab-' + widgetTab },
-      ...(widgetTab === 'appearance'
+      ...(widgetTab === 'actions'
+        ? [widgetActionsEditor(w)]
+        : widgetTab === 'appearance'
         ? [appearanceEditor(w, () => [cfg.display?.appearance, p.appearance], t('s.js.widgetAppearance'), true)]
         : [...d.options.filter((o) => optionShown(w, d, o)).flatMap((o) => [...(o.section ? [h('h4', { class: 'opt-section' }, o.section)] : []), optionField(w, o)]),
           h('div', { class: 'row', style: { gap: '8px' } }, num('x', t('s.js.col'), 0, gridCols() - 1), num('y', t('s.js.row'), 0, gridRows() - 1),
             num('w', t('s.js.width'), d.minW, gridCols()), num('h', t('s.js.height'), d.minH, gridRows()))])))
+}
+
+const WIDGET_GESTURES = ['tap', 'doubleTap', 'hold', 'swipeUp', 'swipeDown', 'swipeLeft', 'swipeRight'];
+const WIDGET_ACTION_GROUPS = [
+  ['nav', ['goto', 'expand', 'overview', 'pause-pages', 'processes']],
+  ['pc', ['shortcut', 'open-url']],
+  ['media', ['media-toggle', 'media-next', 'media-prev', 'media-session-next', 'media-session-prev', 'volume-mute', 'volume-up', 'volume-down']],
+  ['panel', ['aod', 'torch', 'refresh']],
+];
+
+function countWidgetActions(w) {
+  const a = w?.actions;
+  if (!a || typeof a !== 'object') return 0;
+  let n = 0;
+  for (const g of WIDGET_GESTURES) if (a[g]?.kind) n++;
+  return n;
+}
+
+function widgetActionBadge(w) {
+  const a = w?.actions;
+  if (!a) return '';
+  const active = WIDGET_GESTURES.filter((g) => a[g]?.kind);
+  if (!active.length) return '';
+  if (active.length === 1) {
+    const act = a[active[0]];
+    if (act.kind === 'goto') {
+      const target = act.target || '@home';
+      if (target === '@home') return '↗ Home';
+      if (target === '@next') return '↗ Next';
+      if (target === '@prev') return '↗ Prev';
+      if (target === '@back') return '↩ Back';
+      const pg = (cfg.pages || []).find((p) => p.id === target);
+      return `↗ ${pg?.title || target}`;
+    }
+    if (act.kind === 'expand') return '⛶';
+    if (act.kind === 'shortcut') {
+      const sc = (cfg.shortcuts || []).find((s) => s.id === act.target);
+      return `⚡ ${sc?.label || act.target || ''}`.trim();
+    }
+  }
+  return `⚡ ${active.length}`;
+}
+
+function widgetActionsEditor(w) {
+  const cleanAndSave = (rerender = true) => {
+    const a = w.actions;
+    if (a) {
+      for (const g of WIDGET_GESTURES) if (!a[g]?.kind) delete a[g];
+      if (!a.captureControls) delete a.captureControls;
+      if (!a.badge) delete a.badge;
+      if (!WIDGET_GESTURES.some((g) => a[g]?.kind)) delete w.actions;
+    }
+    changed();
+    renderCanvas();
+    if (rerender) renderInspector();
+  };
+
+  const setGesture = (g, next) => {
+    if (!next || !next.kind) {
+      if (w.actions) delete w.actions[g];
+    } else {
+      w.actions = { ...(w.actions || {}), [g]: next };
+    }
+    cleanAndSave(true);
+  };
+
+  const defaultForKind = (kind) => {
+    if (!kind) return null;
+    if (kind === 'goto') return { kind, target: '@home' };
+    if (kind === 'shortcut') return { kind, target: cfg.shortcuts?.[0]?.id || '' };
+    if (kind === 'open-url') return { kind, text: '' };
+    if (kind === 'processes') return { kind, target: 'cpu' };
+    return { kind };
+  };
+
+  const rows = WIDGET_GESTURES.map((g) => {
+    const cur = w.actions?.[g] || null;
+    const kind = cur?.kind || '';
+    const sel = h('select', { 'aria-label': t('s.act.g.' + g), onchange: (e) => setGesture(g, defaultForKind(e.target.value)) },
+      h('option', { value: '', selected: !kind }, t('s.act.none')),
+      ...WIDGET_ACTION_GROUPS.map(([grp, kinds]) =>
+        h('optgroup', { label: t('s.act.grp.' + grp) },
+          ...kinds.map((k) => h('option', { value: k, selected: kind === k }, t('s.act.k.' + k))))));
+
+    const sub = [];
+    if (kind === 'goto') {
+      const target = cur.target || '@home';
+      const specials = [
+        ['@home', t('s.act.p.home')],
+        ['@next', t('s.act.p.next')],
+        ['@prev', t('s.act.p.prev')],
+        ['@back', t('s.act.p.back')],
+      ];
+      const pageOpts = (cfg.pages || []).map((pg) => [
+        pg.id,
+        `${pg.icon ? pg.icon + ' ' : ''}${pg.title || pg.id}${pg.subPage ? ' (' + t('s.act.p.sub') + ')' : ''}`
+      ]);
+      const known = new Set([...specials.map((x) => x[0]), ...pageOpts.map((x) => x[0])]);
+      if (target && !known.has(target)) pageOpts.push([target, target]);
+      sub.push(h('select', { 'aria-label': t('s.act.k.goto'), onchange: (e) => {
+        cur.target = e.target.value;
+        cleanAndSave(false);
+      } },
+        ...specials.map(([v, l]) => h('option', { value: v, selected: target === v }, l)),
+        ...pageOpts.map(([v, l]) => h('option', { value: v, selected: target === v }, l))));
+    } else if (kind === 'shortcut') {
+      const shortcuts = cfg.shortcuts || [];
+      if (!shortcuts.length) {
+        sub.push(h('p', { class: 'hint', style: { margin: 0 } }, t('s.act.sc.none')));
+      } else {
+        const target = cur.target || shortcuts[0].id;
+        if (cur.target !== target) cur.target = target;
+        const picked = shortcuts.find((s) => s.id === target);
+        sub.push(h('select', { 'aria-label': t('s.act.k.shortcut'), onchange: (e) => {
+          cur.target = e.target.value;
+          const nextSc = shortcuts.find((s) => s.id === cur.target);
+          if (!nextSc?.longPress) delete cur.hold;
+          cleanAndSave(true);
+        } }, ...shortcuts.map((s) => h('option', { value: s.id, selected: target === s.id }, `${s.icon ? s.icon + ' ' : ''}${s.label || s.id}`))));
+        if (picked?.longPress) {
+          sub.push(h('label', { class: 'check', style: { margin: 0 } },
+            h('input', { type: 'checkbox', checked: cur.hold === true, onchange: (e) => {
+              if (e.target.checked) cur.hold = true; else delete cur.hold;
+              cleanAndSave(false);
+            } }), t('s.act.sc.hold')));
+        }
+      }
+    } else if (kind === 'open-url') {
+      sub.push(h('input', { type: 'url', placeholder: t('s.act.url.ph'), value: cur.text || '',
+        oninput: (e) => { cur.text = e.target.value; cleanAndSave(false); },
+        onchange: (e) => { cur.text = e.target.value.trim(); cleanAndSave(false); } }));
+    } else if (kind === 'processes') {
+      const target = cur.target === 'mem' ? 'mem' : 'cpu';
+      sub.push(h('select', { 'aria-label': t('s.act.k.processes'), onchange: (e) => {
+        cur.target = e.target.value;
+        cleanAndSave(false);
+      } },
+        h('option', { value: 'cpu', selected: target === 'cpu' }, t('s.act.proc.cpu')),
+        h('option', { value: 'mem', selected: target === 'mem' }, t('s.act.proc.mem'))));
+    }
+
+    return h('div', { class: 'act-row' + (kind ? ' on' : '') },
+      h('div', { class: 'act-row-hd' }, h('label', {}, t('s.act.g.' + g)), sel),
+      ...(sub.length ? [h('div', { class: 'act-row-sub' }, ...sub)] : []));
+  });
+
+  const hasAny = countWidgetActions(w) > 0;
+  return h('div', {},
+    h('p', { class: 'hint', style: { margin: '0 0 10px' } }, t('s.act.intro')),
+    h('div', { class: 'act-list' }, ...rows),
+    ...(hasAny ? [
+      h('label', { class: 'check', style: { marginBottom: '8px' } },
+        h('input', { type: 'checkbox', checked: w.actions?.captureControls === true, onchange: (e) => {
+          w.actions = { ...(w.actions || {}), captureControls: e.target.checked || undefined };
+          cleanAndSave(false);
+        } }), t('s.act.captureControls')),
+      h('label', { class: 'check', style: { marginBottom: '10px' } },
+        h('input', { type: 'checkbox', checked: w.actions?.badge === true, onchange: (e) => {
+          w.actions = { ...(w.actions || {}), badge: e.target.checked || undefined };
+          cleanAndSave(false);
+        } }), t('s.act.badge')),
+      h('button', { type: 'button', class: 'btn sm danger', onclick: () => {
+        delete w.actions;
+        changed(); renderCanvas(); renderInspector();
+      } }, t('s.act.clear')),
+    ] : []));
 }
 
 /** Card types that can ask a Smart Stack for attention (#1491). */
@@ -7242,6 +7425,7 @@ const TRIGGERS = {
   'phone-battery-temp-above': { label: 'the phone battery temperature is above', value: '°C', def: 40 },
   'phone-battery-below': { label: 'the phone battery is at or below', value: '% (not charging)', def: 20 },
   'phone-battery-above': { label: 'the phone battery is at or above', value: '%', def: 80 },
+  'phone-page': { labelKey: 's.r.sn.c.phone-page' },
   idle: { label: 'I am away from the PC', value: 'minutes', def: 5 },
   time: { label: 'it is between', match: '22:00-07:00' },
   push: { label: 'a pushed value', match: 'key, e.g. doorbell' },
@@ -7297,6 +7481,7 @@ function renderRules() {
 
 // per rule being edited: the comparison value and the stale seconds that are not shown right now (see the operator select)
 const RULE_ARGS = new WeakMap();
+const RULE_CUSTOM_PAGE = new WeakSet();
 
 // A rule's condition is a trigger or an all / any group of conditions (#943), each of which can be turned around with
 // "not"; the rule itself is the outermost condition, so a rule with one trigger is saved exactly as before. The agent
@@ -7347,6 +7532,26 @@ function ruleCard(r, i) {
     // the trigger table keeps English as its key, so the example value inside the box is translated too
     if (trig.matchKey) cond.push(field('match', t(trig.matchKey), 'grow'));
     if (trig.match) cond.push(field('match', tl(trig.match), 'grow'));
+    if (c.when === 'phone-page') {
+      const raw = String(c.match ?? '').trim();
+      const exactPage = raw !== '' && !raw.includes('|') && cfg.pages.some((p) => p.id === raw);
+      const custom = RULE_CUSTOM_PAGE.has(c) || (raw !== '' && !exactPage);
+      cond.push(h('select', { onchange: (e) => {
+        const val = e.target.value;
+        if (val === '__custom__') {
+          RULE_CUSTOM_PAGE.add(c);
+          const nextMatch = raw.includes('|') ? raw : cfg.pages.slice(0, 2).map((p) => p.id).join('|') || null;
+          put('match', nextMatch, true);
+        } else {
+          RULE_CUSTOM_PAGE.delete(c);
+          put('match', val || null, true);
+        }
+      } },
+        h('option', { value: '', selected: !custom && raw === '' }, t('s.r.anyPage')),
+        ...cfg.pages.map((p) => h('option', { value: p.id, selected: !custom && p.id === raw }, plain(`${p.icon || ''} ${p.title}`))),
+        h('option', { value: '__custom__', selected: custom }, t('s.r.customPages'))));
+      if (custom) cond.push(field('match', t('s.r.pageMatch'), 'grow'));
+    }
     if (c.when === 'push') {
       // a release value only for a comparison with numbers: "above 35, release at 32"
       let release = [];
@@ -7382,7 +7587,7 @@ function ruleCard(r, i) {
   // a turn's end cannot be negated: the agent refuses the rule, so the editor hides the box
   const notBox = (c) => hasDiscordEvent(c) || ruleUses(c, 'session-ended') ? null : h('label', { class: 'check rnot', title: t('s.r.notHint') },
     h('input', { type: 'checkbox', checked: c.not === true, onchange: (e) => { if (e.target.checked) c.not = true; else delete c.not; changed(); } }), t('s.r.not'));
-  const trigSel = (c) => sel(c.when, TRIGGERS, (v) => { c.match = null; c.value = null; c.releaseArg = null; c.when = v;
+  const trigSel = (c) => sel(c.when, TRIGGERS, (v) => { RULE_CUSTOM_PAGE.delete(c); c.match = v === 'phone-page' ? (cfg.pages[0]?.id || null) : null; c.value = null; c.releaseArg = null; c.when = v;
     if (v === 'session-ended') {
     r.forSec = 0;
     r.whileActive = false;   // a turn's end acts once: no held value or switch to release
@@ -7524,6 +7729,10 @@ function ruleConditionSentence(c) {
       text = sn(RULE_PUSH_OPS[c.op], { key, v: String(c.arg ?? '') || '…' });
       if (['>', '>=', '<', '<='].includes(c.op) && c.releaseArg != null && c.releaseArg !== '') text = sn('release', { c: text, r: String(c.releaseArg) });
     } else text = sn('pushOn', { key });
+  } else if (c.when === 'phone-page') {
+    const tokens = String(c.match || '').split('|').map((x) => x.trim()).filter(Boolean);
+    const titles = tokens.map((tok) => plain(cfg.pages.find((p) => p.id === tok || plain(p.title).toLowerCase() === tok.toLowerCase())?.title || '') || tok);
+    text = titles.length ? sn('phonePageNamed', { m: titles.join(', ') }) : sn('phonePageAny');
   } else {
     text = sn('c.' + c.when, { n });
     if (names && (trig.match || trig.matchKey)) text = sn('matching', { c: text, m: names });
@@ -9353,12 +9562,12 @@ async function loadInfo() {
     $('mediaArtworkCard').hidden = osName !== 'linux';
     const lhm = i.sensors?.lhm;
     const lhmStatus = $('lhmStatus');
-    // without LibreHardwareMonitor, MSI Afterburner may supply the CPU readings: connected, with its name
-    const afterburner = i.sensors?.source === 'afterburner';
-    const lhmKey = lhm === 'connected' || afterburner ? 's.lhm.connected' : lhm === 'unavailable' ? 's.lhm.unavailable' : 's.lhm.checking';
-    const lhmText = t(lhmKey) + (afterburner ? ' · MSI Afterburner' : '');
+    // without LibreHardwareMonitor, MSI Afterburner or HWiNFO64 may supply the CPU readings: connected, with its name
+    const fallbackName = i.sensors?.source === 'afterburner' ? 'MSI Afterburner' : i.sensors?.source === 'hwinfo' ? 'HWiNFO64' : '';
+    const lhmKey = lhm === 'connected' || fallbackName ? 's.lhm.connected' : lhm === 'unavailable' ? 's.lhm.unavailable' : 's.lhm.checking';
+    const lhmText = t(lhmKey) + (fallbackName ? ' · ' + fallbackName : '');
     // a language change retranslates data-i18n elements, which would drop the name until the next answer
-    if (afterburner) delete lhmStatus.dataset.i18n;
+    if (fallbackName) delete lhmStatus.dataset.i18n;
     else lhmStatus.dataset.i18n = lhmKey;
     if (lhmStatus.textContent !== lhmText) lhmStatus.textContent = lhmText;
     $('cameraScreen').hidden = false;
@@ -9485,6 +9694,7 @@ function fillDefaults() {
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
     finishVibrationPattern: 'default', finishVibrationStrength: 'default',
     showSeconds: true, newYearShow: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishStyle: 'banner', finishSound: false, approvalSound: false, notifySound: false, notifySpeak: false, tapSound: false, minimizeButton: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, vibratePageWrap: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, phoneCardEdit: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+  cfg.display.volumeKeysMode ??= (cfg.display.volumeKeys === false ? 'phone' : 'pages');
   cfg.display.vibratePageWrap = cfg.display.vibratePageWrap !== false; // on unless a real false
   cfg.display.notifySpeak = cfg.display.notifySpeak === true; // as minimizeButton below
   cfg.display.minimizeButton = cfg.display.minimizeButton === true; // the agent reads only a real true, so the box must not show a stored "true" text as on

@@ -89,12 +89,14 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         return _mgr.GetCurrentSession();
     }
 
-    /// <summary>Shows the next (step 1) or previous (step -1) player that has a media session, in Windows' order.</summary>
-    public async Task<bool> Select(int step)
+    /// <summary>Shows the next (step 1) or previous (step -1) player that has a media session, in Windows' order.
+    /// When <paramref name="pausePrevious"/> is true, pauses the previously shown session if it is playing.</summary>
+    public async Task<bool> Select(int step, bool pausePrevious = false)
     {
         if (_mgr is null) return false;
         string target;
         string? previous;
+        GlobalSystemMediaTransportControlsSession? previousSession;
         lock (_selectGate)
         {
             var all = _mgr.GetSessions().ToList();
@@ -102,8 +104,18 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             var now = Shown();
             var i = Math.Max(0, all.FindIndex(x => x.SourceAppUserModelId == now?.SourceAppUserModelId));
             previous = _selected;
+            previousSession = now;
             target = all[((i + Math.Sign(step == 0 ? 1 : step)) % all.Count + all.Count) % all.Count].SourceAppUserModelId;
             _selected = target;
+        }
+        if (pausePrevious && previousSession is not null && previousSession.SourceAppUserModelId != target)
+        {
+            try
+            {
+                if (previousSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                    await previousSession.TryPauseAsync();
+            }
+            catch (Exception ex) { log.LogDebug("media pause previous: {Msg}", ex.Message); }
         }
         Interlocked.Increment(ref _revision);
         try { await Poll(); }

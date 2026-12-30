@@ -2066,6 +2066,7 @@ public class DisplayThemeConfigTests
     [InlineData("""{"display":{"theme":"umber"}}""", "umber")]
     [InlineData("""{"display":{"theme":"slate"}}""", "slate")]
     [InlineData("""{"display":{"theme":"paper"}}""", "paper")]
+    [InlineData("""{"display":{"theme":"razer"}}""", "razer")]
     [InlineData("""{"display":{"theme":"system"}}""", "system")]
     [InlineData("""{"display":{"theme":"unknown"}}""", "default")]
     public void NormalizesThemeOnSave(string input, string expected) =>
@@ -2232,5 +2233,110 @@ public sealed class DeviceChoiceTests
         Assert.False(With("OTHER").UsesUsbDevice("R58M12345XY"));
         Assert.False(With(null, "R58M12345XY").UsesUsbDevice("R58M12345XY"));
         Assert.False(With("192.168.1.20:41000").UsesUsbDevice("R58M12345XY"));
+    }
+}
+
+public sealed class WidgetActionsConfigTests
+{
+    [Fact]
+    public void WidgetActionsNormalizeAndExposeToPublic()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"phonebox-actions-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{}");
+            var store = new ConfigStore(path);
+            var json = """
+            {
+              "pages": [
+                {
+                  "id": "My Home",
+                  "title": "My Home",
+                  "enabled": true,
+                  "widgets": [
+                    {
+                      "id": "w1",
+                      "type": "clock",
+                      "x": 0, "y": 0, "w": 6, "h": 4,
+                      "actions": {
+                        "tap": { "kind": "GOTO", "target": "My Music" },
+                        "doubleTap": { "kind": "expand" },
+                        "hold": { "kind": "shortcut", "target": "sleep", "hold": true },
+                        "swipeUp": { "kind": "open-url", "text": "example.com/path" },
+                        "swipeDown": { "kind": "open-url", "text": "javascript:alert(1)" },
+                        "swipeLeft": { "kind": "processes", "target": "MEM" },
+                        "swipeRight": { "kind": "bogus-kind" },
+                        "captureControls": true,
+                        "badge": true
+                      }
+                    },
+                    {
+                      "id": "w2",
+                      "type": "stat",
+                      "x": 6, "y": 0, "w": 3, "h": 2,
+                      "actions": {
+                        "tap": { "kind": "unknown" },
+                        "badge": true
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "My Music",
+                  "title": "My Music",
+                  "enabled": true,
+                  "widgets": [
+                    {
+                      "id": "m1",
+                      "type": "media",
+                      "x": 0, "y": 0, "w": 6, "h": 4,
+                      "actions": {
+                        "tap": { "kind": "goto", "target": "@back" }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+            Assert.Null(store.Save(json));
+            var cfg = store.Get();
+            var w1 = cfg.Pages[0].Widgets![0];
+            var w2 = cfg.Pages[0].Widgets![1];
+            var m1 = cfg.Pages[1].Widgets![0];
+
+            Assert.NotNull(w1.Actions);
+            Assert.Equal("goto", w1.Actions!.Tap?.Kind);
+            Assert.Equal("my-music", w1.Actions.Tap?.Target);
+            Assert.Equal("expand", w1.Actions.DoubleTap?.Kind);
+            Assert.Equal("shortcut", w1.Actions.Hold?.Kind);
+            Assert.Equal("sleep", w1.Actions.Hold?.Target);
+            Assert.True(w1.Actions.Hold?.Hold);
+            Assert.Equal("open-url", w1.Actions.SwipeUp?.Kind);
+            Assert.Equal("https://example.com/path", w1.Actions.SwipeUp?.Text);
+            Assert.Null(w1.Actions.SwipeDown);
+            Assert.Equal("processes", w1.Actions.SwipeLeft?.Kind);
+            Assert.Equal("mem", w1.Actions.SwipeLeft?.Target);
+            Assert.Null(w1.Actions.SwipeRight);
+            Assert.True(w1.Actions.CaptureControls);
+            Assert.True(w1.Actions.Badge);
+
+            // Empty actions collapse to null so config.json stays clean
+            Assert.Null(w2.Actions);
+            Assert.Equal("@back", m1.Actions?.Tap?.Target);
+
+            // Exposed in ToPublic
+            var pub = JsonSerializer.Serialize(cfg.ToPublic(), ConfigStore.WriteOpts);
+            using var doc = JsonDocument.Parse(pub);
+            var pubW1 = doc.RootElement.GetProperty("pages")[0].GetProperty("widgets")[0];
+            Assert.Equal("my-music", pubW1.GetProperty("actions").GetProperty("tap").GetProperty("target").GetString());
+            var pubW2 = doc.RootElement.GetProperty("pages")[0].GetProperty("widgets")[1];
+            Assert.False(pubW2.TryGetProperty("actions", out _));
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(path + ".bak");
+        }
     }
 }

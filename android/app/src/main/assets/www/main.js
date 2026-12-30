@@ -5,6 +5,7 @@ import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWid
 import { W, widgetDef, typeClass } from './registry.js';
 import './appearance.js';
 import { depthMotion } from './theme-depth.js';
+import { razerHud, razerHudSync } from './theme-razer.js';
 import { startBrowserPanel } from './browser.js';
 import { cardEditActive, cardEditCheck, cardEditRebuilt, exitCardEdit, startCardEdit } from './card-edit.js';
 import './tones.js';
@@ -98,7 +99,7 @@ export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
 const BRIDGE = ['battery', 'buzz', 'buzzAtStrength', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setPcLook', 'setBrightness', 'setHomeScreen', 'setCallScreen', 'setOrientation',
-  'setPinned', 'setVolumeKeys', 'graphics', 'setGraphics', 'setStandby', 'setHostLocked', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'setBluetoothMic', 'trackpad', 'trackpadDrop', 'screenVideo', 'screenVideoPlace', 'screenVideoStop', 'clipboardText', 'setClipboardText', 'postClipboard', 'canWake', 'wakePc', 'openBridge', 'openPhoneMedia', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneMediaPlayers', 'phoneMediaPlayerIcon', 'selectPhoneMediaPlayer', 'openPhoneMediaPlayer', 'setPhoneMediaPlayerOrder', 'phoneQueue', 'phoneQueuePlay', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest', 'nextAlarm', 'openAlarms', 'setTorch',
+  'setPinned', 'setVolumeKeys', 'setVolumeKeysMode', 'graphics', 'setGraphics', 'setStandby', 'setHostLocked', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'setBluetoothMic', 'trackpad', 'trackpadDrop', 'screenVideo', 'screenVideoPlace', 'screenVideoStop', 'clipboardText', 'setClipboardText', 'postClipboard', 'canWake', 'wakePc', 'openBridge', 'openPhoneMedia', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneMediaPlayers', 'phoneMediaPlayerIcon', 'selectPhoneMediaPlayer', 'openPhoneMediaPlayer', 'setPhoneMediaPlayerOrder', 'phoneQueue', 'phoneQueuePlay', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest', 'nextAlarm', 'openAlarms', 'setTorch',
   'phoneApps', 'appInfo', 'appBadges', 'launchApp', 'updateApp', 'postHaVoice', 'cancelHaVoice', 'speakHaVoice', 'speakNotification', 'stopHaVoice', 'systemTheme', 'pluginRecovery', 'canMinimize', 'minimizePanel', 'watchOtherPcs'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
   .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
@@ -3262,6 +3263,7 @@ export function buildLayout() {
   mainCount = ordered.main;
   for (const m of mounted) { try { m.inst.destroy?.(); } catch (_) {} }
   mounted = [];
+  expandedWidget = null;
   fullscreenWebFrames.clear();
   parkedFullscreenFrames.clear();
   closeSheet();
@@ -3292,6 +3294,7 @@ export function buildLayout() {
       box.style.gridArea = `${at.y + 1} / ${at.x + 1} / span ${at.h} / span ${at.w}`;
       box.dataset.wid = w.id; // card-edit.js finds the saved widget by it
       grid.appendChild(box);
+      bindWidgetActions(box, w, pi);
       const ctx = { page: p, w, o: w.options || {}, box, appearance, at, reflow: () => reflowPage(pi) };
       let inst;
       try { inst = def.create(box, ctx) || {}; } catch (e) { box.replaceChildren(h('div', 'empty', `${w.type}: ${e.message}`)); inst = {}; }
@@ -3742,6 +3745,7 @@ export function reflowPage(pi) {
 export function updateDots() {
   $('dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === curPage));
   $('dots').querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === curPage));
+  razerHudSync(curPage, pages, mainCount);
 }
 
 export let snapTimer = 0;
@@ -3851,6 +3855,363 @@ function cancelPageJump() {
   pageJumpOut = null;
   out?.cancel();
 }
+let prevVisitedPageId = null;
+let expandedWidget = null; // { box, pi }
+
+/** Restores any widget currently expanded across the full page grid. Returns true if one was expanded. */
+export function collapseExpandedWidget() {
+  if (!expandedWidget) return false;
+  const { box, pi } = expandedWidget;
+  expandedWidget = null;
+  box.classList.remove('w-expanded');
+  box.parentElement?.classList.remove('has-expanded-widget');
+  box.querySelector('.w-expand-close')?.remove();
+  reflowPage(pi);
+  requestAnimationFrame(() => {
+    for (const m of mounted) {
+      if (m.pi !== pi) continue;
+      for (const k of m.def.needs) runUpdate(m, k);
+    }
+  });
+  return true;
+}
+
+function toggleExpandWidget(box, pi) {
+  if (expandedWidget && expandedWidget.box === box) {
+    collapseExpandedWidget();
+    return;
+  }
+  collapseExpandedWidget();
+  const grid = box.parentElement;
+  if (!grid) return;
+  box.classList.add('w-expanded');
+  grid.classList.add('has-expanded-widget');
+  const closeBtn = h('button', 'w-expand-close', '✕');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', t('panel.act.collapse'));
+  closeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    haptic();
+    collapseExpandedWidget();
+  });
+  box.appendChild(closeBtn);
+  expandedWidget = { box, pi };
+  requestAnimationFrame(() => {
+    for (const m of mounted) {
+      if (m.pi !== pi) continue;
+      for (const k of m.def.needs) runUpdate(m, k);
+    }
+  });
+}
+
+function flashWidgetAction(box, ok = true) {
+  if (!box) return;
+  const cls = ok ? 'w-act-pulse' : 'w-act-err';
+  box.classList.remove('w-act-pulse', 'w-act-err');
+  void box.offsetWidth;
+  box.classList.add(cls);
+  setTimeout(() => box.classList.remove(cls), 360);
+}
+
+function stepPageLocal(dir) {
+  if (curPage >= mainCount) { leaveSubPage(); return; }
+  if (mainCount < 2) return;
+  const base = navBase() < mainCount ? navBase() : curPage;
+  const step = dir === 'prev' ? -1 : 1;
+  const nextIdx = (base + step + mainCount) % mainCount;
+  if (ringOn()) { ringCenter(); goPage(nextIdx, false, true); return; }
+  goPage(nextIdx, slotGap(nextIdx, curPage) > 1);
+}
+
+function runWidgetAction(act, ctx) {
+  if (!act || !act.kind) return;
+  if (cardEditActive() || nightOn || dimmed || document.body.classList.contains('waking')) return;
+  lastTouch = Date.now();
+  haptic();
+  const box = ctx.box;
+  switch (act.kind) {
+    case 'goto': {
+      const target = String(act.target || '@home');
+      if (target === '@home') {
+        if (curPage >= mainCount) subFrom = [];
+        const hi = homeIndex();
+        goPage(hi, slotGap(hi, curPage) > 1);
+      } else if (target === '@next') {
+        stepPageLocal('next');
+      } else if (target === '@prev') {
+        stepPageLocal('prev');
+      } else if (target === '@back') {
+        if (curPage >= mainCount) { leaveSubPage(); }
+        else if (prevVisitedPageId) {
+          const bi = pages.findIndex((p) => p.id === prevVisitedPageId);
+          if (bi >= 0 && bi !== curPage) goPage(bi, slotGap(bi, curPage) > 1);
+          else if (curPage !== homeIndex()) goPage(homeIndex(), true);
+        } else if (curPage !== homeIndex()) {
+          goPage(homeIndex(), true);
+        }
+      } else {
+        let idx = pages.findIndex((p) => p.id === target);
+        if (idx < 0) idx = resolvePage(target);
+        if (idx >= 0) {
+          if (idx >= mainCount) openSubPage(pages[idx].id);
+          else goPage(idx, slotGap(idx, curPage) > 1);
+        }
+      }
+      return;
+    }
+    case 'expand':
+      toggleExpandWidget(box, ctx.pi);
+      return;
+    case 'overview':
+      if ($('overview').hidden) openOverview(); else closeOverview();
+      return;
+    case 'pause-pages':
+      togglePagePaused();
+      return;
+    case 'processes':
+      gotoProcesses(act.target === 'mem' ? 'mem' : 'cpu');
+      return;
+    case 'shortcut': {
+      const id = String(act.target || '');
+      if (!id) return;
+      const sc = (cfg.shortcuts || []).find((s) => s.id === id);
+      api('/run/' + encodeURIComponent(id) + (act.hold ? '?hold=true' : ''), 'POST', 5000)
+        .then(() => {
+          flashWidgetAction(box, true);
+          if (sc && sc.subPage && !sc.subPageHold && !act.hold) openSubPage(sc.subPage);
+        })
+        .catch(() => flashWidgetAction(box, false));
+      return;
+    }
+    case 'open-url': {
+      const url = String(act.text || '').trim();
+      if (/^https?:\/\//i.test(url)) {
+        flashWidgetAction(box, true);
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
+    case 'media-toggle':
+      tapPlayPause();
+      flashWidgetAction(box, true);
+      return;
+    case 'media-next':
+      api('/media/next', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'media-prev':
+      api('/media/prev', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'media-session-next':
+      api('/media/select?step=1&pausePrevious=true', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'media-session-prev':
+      api('/media/select?step=-1&pausePrevious=true', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'volume-mute':
+      api('/volume?op=mute', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'volume-up':
+      api('/volume?op=up', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'volume-down':
+      api('/volume?op=down', 'POST').then(() => flashWidgetAction(box, true)).catch(() => flashWidgetAction(box, false));
+      return;
+    case 'aod':
+      if (!PREVIEW) { absorbWakeTouch(); setAod(true); }
+      return;
+    case 'torch':
+      if (!PREVIEW) { absorbWakeTouch(); setAod(true); setTorch(true); }
+      return;
+    case 'refresh':
+      loadConfig(); loadQuotas(); loadWork(); loadPush(); loadWeather(true); loadCalendar(); setActive(true);
+      flashWidgetAction(box, true);
+      toast(t('panel.act.refreshed'));
+      return;
+  }
+}
+
+const WIDGET_ACT_IGNORE = 'button, a, input, select, textarea, label, summary, iframe, [role="button"], [role="slider"], [role="tab"], [role="switch"], [role="checkbox"], [contenteditable], [data-media], .key, .vb, .radio-carousel-track, .ac-dial, .stack-dots, .w-expand-close, .ce-cover, .ce-handle';
+const WIDGET_ACT_IGNORE_VSWIPE = '.s-list, .fd-list, .q-list, .art-wrap, .stack-wrap';
+
+function bindWidgetActions(box, w, pi) {
+  const acts = w && w.actions;
+  if (!acts || typeof acts !== 'object') return;
+  const hasTap = !!(acts.tap && acts.tap.kind);
+  const hasDbl = !!(acts.doubleTap && acts.doubleTap.kind);
+  const hasHold = !!(acts.hold && acts.hold.kind);
+  const hasUp = !!(acts.swipeUp && acts.swipeUp.kind);
+  const hasDown = !!(acts.swipeDown && acts.swipeDown.kind);
+  const hasLeft = !!(acts.swipeLeft && acts.swipeLeft.kind);
+  const hasRight = !!(acts.swipeRight && acts.swipeRight.kind);
+  if (!hasTap && !hasDbl && !hasHold && !hasUp && !hasDown && !hasLeft && !hasRight) return;
+
+  const ctx = { box, w, pi };
+  const captureAll = acts.captureControls === true;
+  box.classList.add('w-has-actions');
+  if (hasTap || hasDbl) box.style.cursor = 'pointer';
+  if (hasHold) box.dataset.hasHold = '1';
+  if (hasLeft || hasRight) box.style.touchAction = (hasUp || hasDown) ? 'none' : 'pan-y';
+  else if (hasUp || hasDown) box.style.touchAction = 'pan-x';
+
+  if (acts.badge === true) {
+    const first = acts.tap || acts.doubleTap || acts.hold || acts.swipeUp || acts.swipeDown || acts.swipeLeft || acts.swipeRight;
+    const glyph = first && (first.kind === 'goto' || first.kind === 'open-url' || first.kind === 'processes') ? '↗'
+      : first && first.kind === 'expand' ? '⛶' : '⚡';
+    box.classList.add('w-act-badged');
+    box.dataset.actBadge = glyph;
+  }
+
+  const ignoreTarget = (el, isVSwipe) => {
+    if (!el || typeof el.closest !== 'function') return false;
+    if (el.closest('.w-expand-close, .ce-cover, .ce-handle')) return true;
+    if (captureAll) return false;
+    if (el.closest(WIDGET_ACT_IGNORE)) return true;
+    if (isVSwipe && el.closest(WIDGET_ACT_IGNORE_VSWIPE)) return true;
+    return false;
+  };
+
+  let pointerId = null;
+  let startX = 0, startY = 0, startT = 0, startTarget = null;
+  let moved = false, consumed = false;
+  let holdTimer = 0;
+  let suppressClickUntil = 0;
+  let tapTimer = 0, lastTapAt = 0, lastTapX = 0, lastTapY = 0;
+
+  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } };
+
+  box.addEventListener('pointerdown', (e) => {
+    cancelHold();
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (cardEditActive() || nightOn || dimmed || document.body.classList.contains('waking')) return;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    startT = Date.now();
+    startTarget = e.target;
+    moved = false;
+    consumed = false;
+    if (hasHold && !ignoreTarget(e.target, false)) {
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        consumed = true;
+        suppressClickUntil = Date.now() + 500;
+        runWidgetAction(acts.hold, ctx);
+      }, 480);
+    }
+  }, true);
+
+  box.addEventListener('pointermove', (e) => {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+      moved = true;
+      cancelHold();
+    }
+  }, true);
+
+  box.addEventListener('pointerup', (e) => {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    cancelHold();
+    const dt = Date.now() - startT;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const adx = Math.abs(dx), ady = Math.abs(dy);
+    const origin = startTarget;
+    pointerId = null;
+    startTarget = null;
+    if (consumed || dt > 700) return;
+    if (adx >= 36 && adx > ady * 1.35) {
+      const act = dx < 0 ? (hasLeft ? acts.swipeLeft : null) : (hasRight ? acts.swipeRight : null);
+      if (act && !ignoreTarget(origin, false)) {
+        consumed = true;
+        suppressClickUntil = Date.now() + 450;
+        runWidgetAction(act, ctx);
+      }
+    } else if (ady >= 36 && ady > adx * 1.35) {
+      const act = dy < 0 ? (hasUp ? acts.swipeUp : null) : (hasDown ? acts.swipeDown : null);
+      if (act && !ignoreTarget(origin, true)) {
+        consumed = true;
+        suppressClickUntil = Date.now() + 450;
+        runWidgetAction(act, ctx);
+      }
+    }
+  }, true);
+
+  box.addEventListener('pointercancel', (e) => {
+    if (pointerId !== null && e.pointerId === pointerId) {
+      cancelHold();
+      pointerId = null;
+      startTarget = null;
+    }
+  }, true);
+
+  if (hasHold) {
+    box.addEventListener('contextmenu', (e) => {
+      if (!ignoreTarget(e.target, false)) e.preventDefault();
+    }, true);
+  }
+
+  if (hasDbl) {
+    box.addEventListener('dblclick', (e) => {
+      if (!ignoreTarget(e.target, false)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
+  box.addEventListener('click', (e) => {
+    if (e.target && typeof e.target.closest === 'function' && e.target.closest('.w-expand-close, .ce-cover, .ce-handle')) return;
+    const now = Date.now();
+    if (now < suppressClickUntil) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (moved) return;
+    if ((!hasTap && !hasDbl) || ignoreTarget(e.target, false)) return;
+
+    if (hasTap && !hasDbl) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      runWidgetAction(acts.tap, ctx);
+      return;
+    }
+    if (!hasTap && hasDbl) {
+      if (lastTapAt && now - lastTapAt <= 280 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) <= 28) {
+        lastTapAt = 0;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        runWidgetAction(acts.doubleTap, ctx);
+      } else {
+        lastTapAt = now;
+        lastTapX = e.clientX;
+        lastTapY = e.clientY;
+      }
+      return;
+    }
+    // Both single tap and double tap configured: wait briefly for a 2nd tap
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (tapTimer && now - lastTapAt <= 280 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) <= 28) {
+      clearTimeout(tapTimer);
+      tapTimer = 0;
+      lastTapAt = 0;
+      runWidgetAction(acts.doubleTap, ctx);
+    } else {
+      clearTimeout(tapTimer);
+      lastTapAt = now;
+      lastTapX = e.clientX;
+      lastTapY = e.clientY;
+      tapTimer = setTimeout(() => {
+        tapTimer = 0;
+        lastTapAt = 0;
+        runWidgetAction(acts.tap, ctx);
+      }, 260);
+    }
+  }, true);
+}
+
 /** The configured animation for programmatic page changes: the smooth scroll stays the default (#1044). */
 const pageAnimation = () => {
   const mode = cfg.display?.pageAnimation;
@@ -3859,6 +4220,10 @@ const pageAnimation = () => {
 export function goPage(i, instant = false, raw = false, auto = false) {
   const pausedAtStart = pagePaused;   // for an automatic move: a pause started during its fade drops it (softGo's guard)
   i = Math.max(0, Math.min(pages.length - 1, i));
+  if (curPage >= 0 && curPage < pages.length && i !== curPage) {
+    collapseExpandedWidget();
+    if (curPage < mainCount && pages[curPage]?.id) prevVisitedPageId = pages[curPage].id;
+  }
   // a sub page lies over the ordinary pages instead of beside them, so there is nothing to slide past
   const sub = i >= mainCount;
   if (sub || curPage >= mainCount) instant = true;
@@ -4289,6 +4654,8 @@ export function onScroll() {
   rotAt = Date.now(); // a reached page, however it was reached, restarts the rotation interval
   if (prev >= 0 && pagePaused) setPagePaused(false, { feedback: false, resume: false });
   updateDots();
+  reconcileUnreachableNight();
+  reportPage(true);
   flashTitle();
   setActive();
   syncArtTint(); // a page may have its own album art tint
@@ -4899,6 +5266,7 @@ const extendWake = (now = Date.now()) => { if (aodOn && nightOn) return; wakeUnt
 
 function wakeFromNight(now = Date.now()) {
   if (aodOn && nightOn) { showAodExit(); return; }
+  absorbWakeTouch();
   extendWake(now);
   if (darkRoom) {
     darkRoom = false;
@@ -4918,6 +5286,17 @@ window.onAndroidKey = (k) => {
   const wasNight = nightOn;
   recordInteraction();
   if (wasNight) return;
+  if (k === 'vol-up' || k === 'vol-down') {
+    haptic();
+    api('/volume?op=' + (k === 'vol-up' ? 'up' : 'down'), 'POST').then((a) => {
+      if (a && typeof a.volume === 'number') {
+        if (D.state) D.state.audio = a;
+        emit('state');
+        toast((a.muted ? '🔇 ' : '🔊 ') + a.volume + '%');
+      }
+    }).catch(() => {});
+    return;
+  }
   if (!$('overview').hidden) closeOverview();
   if (curPage >= mainCount) { if (k === 'next' || k === 'prev') leaveSubPage(); }
   else {
@@ -4951,6 +5330,7 @@ document.addEventListener('keydown', (e) => {
     if (closeTopFinishCard()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (closeSessionDetails()) { e.preventDefault(); return; }
     if (closeCameraView()) { e.preventDefault(); return; }
+    if (collapseExpandedWidget()) { e.preventDefault(); return; }
     if (sheet) { e.preventDefault(); closeSheet(); return; }
     if (cardEditActive()) { e.preventDefault(); exitCardEdit(); return; }
     $('overview').hidden ? openOverview() : closeOverview();
@@ -5004,6 +5384,7 @@ window.onAndroidBack = () => {
   if (noteEdit) { (noteEdit.close || noteEdit.remove).call(noteEdit); return; }
   if (closeSessionDetails()) return;
   if (closeCameraView()) return;
+  if (collapseExpandedWidget()) return;
   if (!$('overview').hidden) closeOverview();
   else if (sheet) closeSheet();
   else if (curPage >= mainCount) leaveSubPage();
@@ -5284,6 +5665,8 @@ $('torch')?.addEventListener('click', () => setTorch(false));
 document.addEventListener('visibilitychange', () => { if (document.hidden) setTorch(false); });
 let unreachableSince = 0;
 
+const pageKeepsAwake = () => !PREVIEW && pages[curPage]?.keepAwake === true;
+
 function reconcileUnreachableNight(now = new Date()) {
   const enabled = !PREVIEW && cfg.display?.nightWhenUnreachable === true;
   if (!enabled) unreachableSince = 0;
@@ -5294,15 +5677,21 @@ function reconcileUnreachableNight(now = new Date()) {
   const dark = darkRoom && cfg.display?.nightWhenDark === true;
   // a running rule can hold the night screen up (its "night" action): the agent's active list carries ids only, so match them against cfg.rules
   const ruleNight = (D.state?.rules || []).some((id) => (cfg.rules || []).some((r) => r.id === id && r.then === 'night'));
+  const keepAwake = pageKeepsAwake();
   setNight(aodOn ? Date.now() > wakeUntil
-    : (isNight(now) || dark || unreachable || ruleNight) && Date.now() > wakeUntil && !isTouching());
+    : !keepAwake && (isNight(now) || dark || unreachable || ruleNight) && Date.now() > wakeUntil && !isTouching());
 }
 /**
  * Before widgets are built: a timer that ran out while the panel was closed rings during the build, so the night
  * screen must already be on if the schedule says so (nightOn is null at start, and new settings may move the night).
  * Only ever turns night on; tick() keeps the state up to date as before, so the day is unchanged.
  */
-function nightBeforeBuild() { if ((aodOn || isNight(new Date())) && Date.now() > wakeUntil) setNight(true); }
+function nightBeforeBuild() {
+  const homeId = cfg.display?.homePage;
+  const first = (cfg.pages || []).find((p) => p.enabled !== false && !p.subPage && (!homeId || p.id === homeId))
+    || (cfg.pages || []).find((p) => p.enabled !== false && !p.subPage);
+  if ((aodOn || (isNight(new Date()) && !first?.keepAwake)) && Date.now() > wakeUntil) setNight(true);
+}
 
 // ---------------------------------------------------------------- phone sensors
 // Room light (lux) and proximity come from the Android shell. Brightness can follow the room, the night screen can
@@ -5412,18 +5801,47 @@ export function undim() {
   refreshBatteryReminder?.();
 }
 
-// The dark layer keeps catching this touch until the finger lifts, so the widget under it is not pressed.
-function wakeFromDim() {
+// Keeps the transparent wake shield (body.waking::after, z-index 85) catching the rest of this touch/click sequence
+// until the finger lifts (plus a short grace window for synthetic clicks), so waking from idle dim, night mode, or AOD
+// never presses through onto a widget underneath.
+let wakeShieldCleanup = null;
+function absorbWakeTouch() {
+  if (wakeShieldCleanup) wakeShieldCleanup();
   const body = document.body.classList;
   body.add('waking');
-  undim();
-  const done = () => {
-    clearTimeout(fallback);
-    ['pointerup', 'pointercancel'].forEach((t) => document.removeEventListener(t, done, true));
-    setTimeout(() => body.remove('waking'), 300);
+  let clearTimer = 0;
+  let fallback = 0;
+  const eat = (e) => {
+    if (!$('approval').hidden && e.target instanceof Element && e.target.closest('#approval')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
   };
-  const fallback = setTimeout(done, 3000);
-  ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, done, true));
+  const release = () => {
+    clearTimeout(clearTimer);
+    clearTimeout(fallback);
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((t) => document.removeEventListener(t, onLift, true));
+    document.removeEventListener('click', eat, true);
+    body.remove('waking');
+    if (wakeShieldCleanup === release) wakeShieldCleanup = null;
+  };
+  const onLift = () => {
+    clearTimeout(fallback);
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((t) => document.removeEventListener(t, onLift, true));
+    clearTimer = setTimeout(release, 350);
+  };
+  wakeShieldCleanup = release;
+  document.addEventListener('click', eat, true);
+  if (activePointers.size > 0 || activeTouchMap.size > 0) {
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((t) => document.addEventListener(t, onLift, true));
+    fallback = setTimeout(onLift, 3000);
+  } else {
+    clearTimer = setTimeout(release, 350);
+  }
+}
+
+function wakeFromDim() {
+  absorbWakeTouch();
+  undim();
 }
 
 export function applyBurnIn() {
@@ -5447,7 +5865,7 @@ export function applyBurnIn() {
     root.setProperty('--night-y', distance === 2 ? `${ny}vmin` : `calc(${ny}vmin + ${y}px)`);
   }
   const after = Math.max(0, Math.floor(+d.idleDimMin || 0)) * 60_000;
-  const dim = after > 0 && !PREVIEW && !nightOn && $('approval').hidden
+  const dim = after > 0 && !PREVIEW && !nightOn && !pageKeepsAwake() && $('approval').hidden
     && Date.now() - Math.max(lastTouch, lastNav, lastWake) > after;
   if (dim !== dimmed) {
     dimmed = dim;
@@ -5472,6 +5890,7 @@ export function tick() {
   if (touching) { lastTouch = lastUserTouch = nowMs; extendWake(nowMs); }
   if (darkSince && !touching && nowMs - Math.max(darkSince, lastUserTouch) > 30_000) darkRoom = true;
   reconcileUnreachableNight(now);
+  reportPage(false);
   renderTorch();
   if (!PREVIEW && idleDue() && !navQueue.some((r) => r.kind === 'home')) {
     if (curPage === homeIndex()) { closeSheet(); closeOverview(); lastNav = Date.now(); } // only a sheet to close
@@ -5661,7 +6080,7 @@ if (lightQuery?.addEventListener) lightQuery.addEventListener('change', systemTh
 function applyTheme() {
   const chosen = cfg.display?.theme;
   const theme = chosen === 'system' ? (systemIsLight() ? 'white' : 'default') : chosen;
-  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'neumorphism', 'depth', 'umber', 'slate', 'paper'].includes(theme) ? theme : 'default';
+  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'neumorphism', 'depth', 'umber', 'slate', 'paper', 'razer'].includes(theme) ? theme : 'default';
   // Paper is the White theme's light rules with its own colours (style.css, body[data-palette="paper"])
   const paper = name === 'paper';
   for (const el of [document.body, document.documentElement]) {
@@ -5675,6 +6094,8 @@ function applyTheme() {
     window.dispatchEvent(new Event('phonebox-fontstyle'));
   }
   depthMotion(name === 'depth');
+  razerHud(name === 'razer');
+  if (name === 'razer') razerHudSync(curPage, pages, mainCount);
   return name;
 }
 
@@ -5704,10 +6125,10 @@ export function applyDisplay() {
   // and the terminal theme its phosphor green
   const stock = !d.accent || d.accent.toLowerCase() === '#2dd4bf';
   const quietAccent = { umber: '214, 160, 110', slate: '122, 162, 196', paper: '15, 118, 110' }[theme];
-  const accent = (theme === 'instrument' || theme === 'terminal' || quietAccent) && stock ? null : hexToRgb(d.accent);
+  const accent = (theme === 'instrument' || theme === 'terminal' || theme === 'razer' || quietAccent) && stock ? null : hexToRgb(d.accent);
   const before = DEFAULT_AMBIENT;
   const beforeTint = artTint;
-  DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : theme === 'terminal' ? '51, 255, 102' : quietAccent || '45, 212, 191');
+  DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : theme === 'terminal' ? '51, 255, 102' : theme === 'razer' ? '57, 255, 118' : quietAccent || '45, 212, 191');
   document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);
   displayTint = tintLevel(d.artTint);
   tintBoundsOf = null; // the theme may have changed its text colours: read them again
@@ -5731,7 +6152,11 @@ export function applyDisplay() {
   renderRulesBtn();
   if (PREVIEW || !bridge) return;
   try { bridge.setLanguage?.(I18n?.getPref() || 'auto'); } catch (_) {}
-  try { bridge.setVolumeKeys && bridge.setVolumeKeys(d.volumeKeys !== false); } catch (_) {}
+  const vkMode = d.volumeKeysMode || (d.volumeKeys === false ? 'phone' : 'pages');
+  try {
+    if (bridge.setVolumeKeysMode) bridge.setVolumeKeysMode(vkMode);
+    else if (bridge.setVolumeKeys) bridge.setVolumeKeys(vkMode === 'pages');
+  } catch (_) {}
   try { bridge.setPinned && bridge.setPinned(d.pin === true); } catch (_) {}
   try { bridge.setOrientation && bridge.setOrientation(['portrait', 'auto'].includes(d.orientation) ? d.orientation : 'landscape'); } catch (_) {}
   try { bridge.setHomeScreen && bridge.setHomeScreen(d.homeScreen === true); } catch (_) {}
@@ -5939,6 +6364,7 @@ $('offline')?.addEventListener('click', (e) => {
 
 export function setOnline(on) {
   document.body.classList.toggle('offline', !on);
+  razerHudSync(curPage, pages, mainCount);
   if (on) { wakeAt = 0; clearInterval(wakeTicker); wakeTicker = 0; }
   wakeRender();
   // the basalt gate keeps a reconnect from asking the engine while no widget shows it (as wokeUp does)
@@ -5952,7 +6378,7 @@ export function setOnline(on) {
   online = on;
   reconcileUnreachableNight();
   if (!on && changed) invalidateMediaFlight();
-  if (on && changed) watchMedia(true);
+  if (on && changed) { watchMedia(true); reportPage(true); }
   if (!on) syncBluetoothMic(null); // the phone mic stops with the agent: the headset's music comes back
   if (changed) emit('state');
 }
@@ -6222,14 +6648,33 @@ if (PREVIEW) {
   window.parent.postMessage({ type: 'phonebox-preview-ready' }, location.origin);
 }
 
-// ---------------------------------------------------------------- battery report (the agent's charge guard)
+// ---------------------------------------------------------------- page & battery reports
+let lastReportedPage = '';
+let lastReportedPageAt = 0;
+function reportPage(force = false) {
+  if (PREVIEW || BROWSER || !online) return;
+  const p = pages[curPage];
+  const id = p?.id || '';
+  if (!id) return;
+  const now = Date.now();
+  if (!force && id === lastReportedPage && now - lastReportedPageAt < 25_000) return;
+  lastReportedPage = id;
+  lastReportedPageAt = now;
+  const title = encodeURIComponent(p?.title || '');
+  api(`/phone/page?page=${encodeURIComponent(id)}&title=${title}`, 'POST', 3000).catch(() => {
+    lastReportedPageAt = now - 20_000;
+  });
+}
+
 function reportBattery() {
   if (PREVIEW || !bridge?.battery || !online) return;
   try {
     const b = JSON.parse(bridge.battery());
     // the phone's view of its USB link lets the agent explain a cable that only charges (see UsbDoctor.cs)
     const usb = b.usb ? ['connected', 'configured', 'adb'].filter((k) => b.usb[k]).join(',') || 'none' : '';
-    if (b.level >= 0) api(`/phone/battery?level=${b.level}&plugged=${!!b.plugged}&temp=${b.temp || 0}&source=${b.source || ''}&usb=${usb}&viewWidth=${window.innerWidth}&viewHeight=${window.innerHeight}`, 'POST', 4000).catch(() => {});
+    const page = encodeURIComponent(pages[curPage]?.id || '');
+    const pageTitle = encodeURIComponent(pages[curPage]?.title || '');
+    if (b.level >= 0) api(`/phone/battery?level=${b.level}&plugged=${!!b.plugged}&temp=${b.temp || 0}&source=${b.source || ''}&usb=${usb}&viewWidth=${window.innerWidth}&viewHeight=${window.innerHeight}&page=${page}&pageTitle=${pageTitle}`, 'POST', 4000).catch(() => {});
   } catch (_) {}
 }
 let resizeReportTimer;

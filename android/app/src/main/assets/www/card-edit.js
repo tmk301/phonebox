@@ -226,8 +226,8 @@ export function startCardEdit() {
     cancel();
     if (active || !allowed() || (e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary) return;
     const box = e.target.closest?.('.grid > .w[data-wid]');
-    // a control keeps its own long press (a key's hold action, a slider, a text field)
-    if (!box || e.target.closest('button, a, input, select, textarea, iframe, [role="button"], [role="slider"]')) return;
+    // a control keeps its own long press (a key's hold action, a slider, a text field, or a card with a configured hold gesture)
+    if (!box || box.dataset.hasHold === '1' || e.target.closest('button, a, input, select, textarea, iframe, [role="button"], [role="slider"]')) return;
     from = [e.clientX, e.clientY];
     hold = setTimeout(() => { cancel(); enter(); }, HOLD_MS);
   });

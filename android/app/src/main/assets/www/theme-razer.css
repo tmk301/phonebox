@@ -1,0 +1,760 @@
+/* Razer PB-HUD theme (Settings › Display › Theme): dark cool gunmetal-slate HUD cards with 45-degree chamfered
+   corners, precision CAD corner ticks, crisp mint-emerald neon (#39ff76) focal controls, top PB-HUD status strip
+   (theme-razer.js), framed seconds badge, dual-row segmented LED volume bar, and metric-coloured bottom edge glows.
+   Selectors sit on <html> because widgets read metric colours with getComputedStyle(document.documentElement).
+   Targets Chromium 80+ like the rest of the panel: no :is(), no selector lists inside :not(), no inset/inset-inline
+   properties, no color-mix() without fallback, and container units only after a plain pixel fallback.
+   body::after is untouched because style.css reserves it for the idle-dim layer. */
+
+@font-face { font-family: "PB Cyber"; src: url("fonts/ShareTechMono-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "PB Cyber Mono"; src: url("fonts/JetBrainsMono.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+
+html[data-theme="razer"] {
+  --rz-neon: #39ff76;
+  --rz-green: #2ee86e;
+  --rz-lime: #5eff94;
+  --rz-cyan: #38bdf8;
+  --bg: #0a0e10;
+  --card-rgb: 18, 24, 28;
+  --card-alpha: .96;
+  --card-hi: rgba(26, 35, 40, .98);
+  --line: rgba(120, 175, 150, .19);
+  --text: #eef5f2;
+  --muted: #8b9ca3;
+  --dim: #55666d;
+  /* distinct tactical HUD telemetry colours */
+  --cpu: #34f596;
+  --gpu: #39ff76;
+  --ram: #7b8cff;
+  --swap: #c084fc;
+  --disk: #2effa8;
+  --net: #f5a623;
+  --up: #38bdf8;
+  --ping: #49f282;
+  --gputemp: #ffb800;
+  --hotspot: #ff455e;
+  --gpupower: #e2ff3b;
+  --gpuclock: #2effd5;
+  --cputemp: #ff7847;
+  --cpupower: #6bff4d;
+  /* semantic status colours stay distinct */
+  --ok: #39ff76;
+  --warn: #f5a623;
+  --err: #ff455e;
+  --info: #38bdf8;
+  --signal: #39ff76;
+  --ambient: 57, 255, 118;
+  --theme-font: Roboto, "Segoe UI", system-ui, sans-serif;
+  /* extra breathing room past the camera cutout so the punch-hole bezel never grazes the left/right card borders */
+  --pad-l: max(14px, calc(env(safe-area-inset-left, 0px) + 8px));
+  --pad-r: max(14px, calc(env(safe-area-inset-right, 0px) + 8px));
+}
+
+/* ---------- clean dark gunmetal room (no murky green wash) ---------- */
+html[data-theme="razer"] body::before {
+  display: block;
+  opacity: 1;
+  background:
+    radial-gradient(120% 95% at 50% 45%, rgba(20, 32, 30, .24) 0%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .5) 100%),
+    var(--bg);
+}
+
+/* on <html>: body::after stays reserved for the idle-dim layer */
+html[data-theme="razer"]::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .014) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .014) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+html[data-theme="razer"] #pager {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- top PB-HUD status strip (theme-razer.js) ---------- */
+html[data-theme="razer"] #rzHud {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--pad-r) 0 var(--pad-l);
+  background: rgba(9, 13, 16, .95);
+  border-bottom: 1px solid rgba(73, 242, 130, .18);
+  font-family: "PB Cyber", "Share Tech Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+html[data-theme="razer"] body.controls-top #rzHud,
+html[data-theme="razer"] body.night #rzHud {
+  display: none;
+}
+
+/* permanent HUD tab replaces the transient 900ms page-title pill */
+html[data-theme="razer"] body:not(.controls-top) #ptitle {
+  display: none;
+}
+
+html[data-theme="razer"] body:not(.controls-top) .page {
+  padding-top: max(30px, env(safe-area-inset-top), var(--sub-clear-top, 0px), var(--shift-clear-top, 0px));
+}
+
+/* clear the bottom #dots dock cleanly so it never covers the bottom row's card borders */
+html[data-theme="razer"] body:not(.dots-hidden):not(.pagebar-docked):not(.controls-top):not(.controls-left):not(.controls-right) .page {
+  padding-bottom: 34px;
+  padding-bottom: max(34px, calc(env(safe-area-inset-bottom, 0px) + 32px), var(--sub-clear-bottom, 0px), var(--shift-clear-bottom, 0px));
+}
+
+html[data-theme="razer"] .rz-hud-left,
+html[data-theme="razer"] .rz-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-theme="razer"] .rz-hud-led {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--rz-neon);
+  box-shadow: 0 0 7px rgba(57, 255, 118, .85);
+  flex: none;
+}
+
+html[data-theme="razer"] #rzHud.is-offline .rz-hud-led {
+  background: var(--err);
+  box-shadow: 0 0 7px rgba(255, 69, 94, .85);
+}
+
+html[data-theme="razer"] .rz-hud-sys {
+  color: var(--rz-lime);
+  font-weight: 700;
+}
+
+html[data-theme="razer"] .rz-hud-sep,
+html[data-theme="razer"] .rz-hud-slash {
+  color: #465853;
+}
+
+html[data-theme="razer"] .rz-hud-link {
+  color: #93a6a3;
+}
+
+html[data-theme="razer"] #rzHud.is-offline .rz-hud-link {
+  color: var(--err);
+}
+
+html[data-theme="razer"] .rz-hud-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  height: 23px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(18, 25, 29, .97);
+  border: 1px solid rgba(73, 242, 130, .26);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  color: var(--text);
+  font: inherit;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html[data-theme="razer"] .rz-hud-idx {
+  color: var(--text);
+  font-weight: 700;
+}
+
+html[data-theme="razer"] .rz-hud-tot {
+  color: var(--muted);
+}
+
+html[data-theme="razer"] .rz-hud-title {
+  color: var(--text);
+  max-width: 28vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-theme="razer"] .rz-hud-date {
+  color: var(--rz-lime);
+  font-weight: 700;
+}
+
+html[data-theme="razer"] .rz-hud-tag {
+  color: #6b7d7c;
+}
+
+/* ---------- chamfered HUD cards (including .w-clock!) ---------- */
+html[data-theme="razer"] .w.card:not([data-widget-surface="flat"]):not([data-widget-surface="borderless"]):not([data-widget-surface="glass"]):not(.w-shortcuts):not(.w-processes):not(.w-quotas):not(.w-note):not(.w-image):not(.w-discord-bar):not(.bare-html),
+html[data-theme="razer"] .w.w-clock:not([data-widget-surface="flat"]):not([data-widget-surface="borderless"]):not([data-widget-surface="glass"]) {
+  background: var(--tile-card, var(--card));
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .72);
+}
+
+/* 45-degree CAD chamfer border strokes + top-left precision corner tick */
+html[data-theme="razer"] .w.card:not([data-widget-surface="flat"]):not([data-widget-surface="borderless"]):not([data-widget-surface="glass"]):not(.w-shortcuts):not(.w-processes):not(.w-quotas):not(.w-note):not(.w-image):not(.w-discord-bar):not(.bare-html)::after,
+html[data-theme="razer"] .w.w-clock:not([data-widget-surface="flat"]):not([data-widget-surface="borderless"]):not([data-widget-surface="glass"])::after,
+html[data-theme="razer"] .q-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    linear-gradient(rgba(155, 235, 190, .48), rgba(155, 235, 190, .48)) top left / 9px 1.5px no-repeat,
+    linear-gradient(rgba(155, 235, 190, .48), rgba(155, 235, 190, .48)) top left / 1.5px 9px no-repeat,
+    linear-gradient(45deg, transparent calc(50% - 1px), rgba(145, 225, 180, .48) calc(50% - .4px), rgba(145, 225, 180, .48) calc(50% + .8px), transparent calc(50% + 1.3px)) top right / 10px 10px no-repeat,
+    linear-gradient(135deg, transparent calc(50% - 1px), rgba(145, 225, 180, .48) calc(50% - .4px), rgba(145, 225, 180, .48) calc(50% + .8px), transparent calc(50% + 1.3px)) bottom right / 10px 10px no-repeat;
+}
+
+/* ---------- HUD titles & labels ---------- */
+html[data-theme="razer"] .w-title,
+html[data-theme="razer"] .t-label,
+html[data-theme="razer"] .s-label,
+html[data-theme="razer"] .g-label,
+html[data-theme="razer"] .q-name,
+html[data-theme="razer"] .q-plan,
+html[data-theme="razer"] .q-label,
+html[data-theme="razer"] .m-app,
+html[data-theme="razer"] .date {
+  font-family: var(--w-font, var(--panel-font, "PB Cyber", "Share Tech Mono", monospace));
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+html[data-theme="razer"] .w:not(.w-push) .w-title {
+  color: var(--rz-lime);
+}
+
+html[data-theme="razer"] .w .w-push .w-title {
+  color: var(--c, var(--muted));
+}
+
+html[data-theme="razer"] .w:not(.w-push) .w-title::before {
+  content: "";
+  display: inline-block;
+  width: 2.5px;
+  height: 11px;
+  margin-inline-end: 6px;
+  vertical-align: -1px;
+  border-radius: 1px;
+  background: var(--rz-neon);
+  box-shadow: 0 0 6px rgba(57, 255, 118, .7);
+}
+
+/* ---------- clock card: crisp bold sans numerals, neon colon, boxed seconds, bottom bar ---------- */
+html[data-theme="razer"] .w-clock {
+  padding: 10px 16px 16px;
+  box-shadow:
+    inset 0 -1.5px 0 rgba(57, 255, 118, .28),
+    inset 0 -14px 20px -14px rgba(57, 255, 118, .18),
+    0 8px 20px -8px rgba(0, 0, 0, .72);
+}
+
+html[data-theme="razer"] .w-clock::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 7px;
+  height: 3px;
+  border-radius: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--rz-neon) 0 var(--rz-sec, 20%), rgba(255, 255, 255, .06) var(--rz-sec, 20%) 100%);
+}
+
+html[data-theme="razer"] .clock {
+  font-family: var(--w-font, var(--panel-font, Roboto, "Segoe UI", system-ui, sans-serif));
+  font-weight: 700;
+  letter-spacing: -.03em;
+  color: var(--text);
+  text-shadow: none;
+}
+
+html[data-theme="razer"] .clock .colon {
+  color: var(--rz-neon);
+  opacity: 1;
+  font-weight: 700;
+  margin: 0 .04em;
+  text-shadow: 0 0 10px rgba(57, 255, 118, .65);
+}
+
+html[data-theme="razer"] .clock .colon.dim {
+  opacity: .35;
+}
+
+html[data-theme="razer"] .clock .sec {
+  font-family: var(--w-font, var(--panel-font, "PB Cyber Mono", Consolas, monospace));
+  font-size: .2em;
+  font-weight: 700;
+  color: var(--rz-neon);
+  background: rgba(57, 255, 118, .1);
+  border: 1px solid rgba(57, 255, 118, .5);
+  border-radius: 3px;
+  padding: .14em .42em;
+  line-height: 1.15;
+  letter-spacing: .04em;
+  margin: .22em 0 0 .45em;
+  box-shadow: 0 0 10px rgba(57, 255, 118, .14);
+}
+
+html[data-theme="razer"] .clock .ap {
+  color: var(--rz-lime);
+}
+
+html[data-theme="razer"] .date {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-size: clamp(10px, 6.2cqh, 14px);
+  color: #b7c5c2;
+  margin-top: 3px;
+}
+
+html[data-theme="razer"] .date::before {
+  content: "";
+  flex: 0 0 2.5px;
+  width: 2.5px;
+  height: 12px;
+  margin-inline-end: 7px;
+  border-radius: 1px;
+  background: var(--rz-neon);
+  box-shadow: 0 0 6px rgba(57, 255, 118, .65);
+}
+
+/* ---------- stat tiles: vertical bar, crisp white figures, metric-coloured bottom glow ---------- */
+html[data-theme="razer"] .w-stat {
+  box-shadow:
+    inset 0 -1.5px 0 var(--c, var(--rz-neon)),
+    inset 0 -14px 20px -14px var(--c, rgba(57, 255, 118, .35)),
+    0 8px 20px -8px rgba(0, 0, 0, .72);
+}
+
+html[data-theme="razer"] .t-label {
+  display: flex;
+  align-items: center;
+  color: var(--c, var(--rz-neon));
+  font-weight: 700;
+}
+
+html[data-theme="razer"] .t-label::before {
+  content: "";
+  flex: 0 0 2.5px;
+  width: 2.5px;
+  height: 11px;
+  margin-inline-end: 6px;
+  border-radius: 1px;
+  background: var(--c, var(--rz-neon));
+  box-shadow: 0 0 6px var(--c, var(--rz-neon));
+}
+
+html[data-theme="razer"] .t-val b,
+html[data-theme="razer"] .s-main b,
+html[data-theme="razer"] .g-val,
+html[data-theme="razer"] .q-pct {
+  font-family: var(--w-font, var(--panel-font, Roboto, "Segoe UI", system-ui, sans-serif));
+  font-weight: 700;
+  color: var(--text);
+}
+
+html[data-theme="razer"] .w-stat canvas {
+  opacity: .72;
+}
+
+html[data-theme="razer"] .w-stat .t-val,
+html[data-theme="razer"] .w-stat .t-sub {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .85);
+}
+
+html[data-theme="razer"] .t-sub {
+  color: var(--muted);
+}
+
+/* ---------- media card: framed pill source, solid neon play square, stereo LED volume bar ---------- */
+html[data-theme="razer"] .w-media {
+  box-shadow:
+    inset 0 -1.5px 0 rgba(57, 255, 118, .35),
+    inset 0 -14px 20px -14px rgba(57, 255, 118, .22),
+    0 8px 20px -8px rgba(0, 0, 0, .72);
+}
+
+html[data-theme="razer"] .art-wrap {
+  border-radius: 6px;
+  border: 1px solid rgba(57, 255, 118, .42);
+  background: linear-gradient(145deg, rgba(34, 92, 60, .55), rgba(14, 28, 22, .9));
+  box-shadow: inset 0 0 16px rgba(57, 255, 118, .12);
+}
+
+html[data-theme="razer"] .m-app {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(57, 255, 118, .45);
+  background: rgba(57, 255, 118, .1);
+  color: #49f282;
+  font-size: 10px;
+}
+
+html[data-theme="razer"] .m-title {
+  color: var(--text);
+  font-weight: 700;
+}
+
+html[data-theme="razer"] .m-artist {
+  color: var(--muted);
+}
+
+html[data-theme="razer"] .w-media .ic:not(.play) {
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(255, 255, 255, .08);
+  color: #a3b1b8;
+}
+
+html[data-theme="razer"] .w-media .ic.play {
+  border-radius: 7px;
+  background: var(--rz-neon);
+  border: 0;
+  color: #05170b;
+  box-shadow: 0 0 18px rgba(57, 255, 118, .45);
+}
+
+/* ---------- meters, progress bars & dual-row stereo LED matrix volume sliders ---------- */
+html[data-theme="razer"] .track,
+html[data-theme="razer"] .vb,
+html[data-theme="razer"] .p-bar {
+  background: rgba(9, 13, 16, .92);
+  border: 1px solid rgba(73, 242, 130, .24);
+  border-radius: 3px;
+}
+
+html[data-theme="razer"] .track i,
+html[data-theme="razer"] .vb i,
+html[data-theme="razer"] .p-bar i {
+  border-radius: 2px;
+  box-shadow: 0 0 6px currentColor;
+}
+
+html[data-theme="razer"] .bar::before {
+  height: 4px;
+  background: rgba(255, 255, 255, .09);
+  border-radius: 2px;
+}
+
+html[data-theme="razer"] .fill {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rz-neon);
+  box-shadow: 0 0 8px rgba(57, 255, 118, .45);
+}
+
+html[data-theme="razer"] .fill::after {
+  width: 6px;
+  height: 12px;
+  top: -4px;
+  right: -3px;
+  border-radius: 2px;
+  background: #f2fff6;
+  box-shadow: 0 0 8px rgba(57, 255, 118, .8);
+}
+
+html[data-theme="razer"] input[type="range"] {
+  accent-color: var(--rz-neon);
+}
+
+html[data-theme="razer"] input[type="range"]::-webkit-slider-runnable-track,
+html[data-theme="razer"] .deck-slider::-webkit-slider-runnable-track {
+  height: 12px;
+  border: 1px solid rgba(57, 255, 118, .36);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #090d10;
+  background:
+    linear-gradient(to bottom, transparent 0 5px, #090d10 5px 6px, transparent 6px 100%),
+    linear-gradient(to right, transparent var(--p, 50%), #090d10 var(--p, 50%)),
+    repeating-linear-gradient(90deg, var(--rz-neon) 0 4px, #090d10 4px 6px);
+}
+
+html[data-theme="razer"] input[type="range"]::-webkit-slider-thumb,
+html[data-theme="razer"] .deck-slider::-webkit-slider-thumb {
+  width: 7px;
+  height: 16px;
+  margin-top: -3px;
+  border-radius: 2px;
+  background: #f2fff6;
+  border: 1px solid var(--rz-neon);
+  box-shadow: 0 0 8px rgba(57, 255, 118, .85);
+}
+
+/* ---------- mechanical RGB keycaps, numpad & Control Deck ---------- */
+html[data-theme="razer"] .key,
+html[data-theme="razer"] .w.np .np-key,
+html[data-theme="razer"] .deck-button,
+html[data-theme="razer"] .deck-hold {
+  background: linear-gradient(180deg, rgba(24, 32, 36, .96), rgba(14, 19, 22, .98));
+  border: 1px solid rgba(120, 175, 150, .2);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 -2px 0 var(--k, var(--rz-neon)),
+    0 4px 12px rgba(0, 0, 0, .5);
+  transition: transform .08s ease, box-shadow .12s ease, border-color .12s ease;
+}
+
+html[data-theme="razer"] .key .k-label {
+  color: var(--text);
+  font-family: var(--w-font, var(--panel-font, "PB Cyber", "Share Tech Mono", monospace));
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+html[data-theme="razer"] .key:active,
+html[data-theme="razer"] .key.toggle.on,
+html[data-theme="razer"] .w.np .np-key:active,
+html[data-theme="razer"] .deck-button:active,
+html[data-theme="razer"] .deck-button.selected,
+html[data-theme="razer"] .deck-button[aria-pressed="true"],
+html[data-theme="razer"] .deck-hold.held,
+html[data-theme="razer"] .obs-pill.on {
+  border-color: var(--rz-neon);
+  box-shadow:
+    inset 0 -2px 0 var(--rz-neon),
+    0 0 14px rgba(57, 255, 118, .38),
+    inset 0 0 12px rgba(57, 255, 118, .16);
+  transform: translateY(1px);
+  filter: none;
+}
+
+/* ---------- AI quotas, gauges, processes & sessions ---------- */
+html[data-theme="razer"] .w-quotas {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-theme="razer"] .q-card {
+  position: relative;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .72);
+}
+
+html[data-theme="razer"] .q-name {
+  color: var(--text);
+}
+
+html[data-theme="razer"] .q-plan {
+  border-radius: 3px;
+  background: rgba(57, 255, 118, .09);
+  border: 1px solid rgba(57, 255, 118, .32);
+  color: var(--rz-lime);
+}
+
+html[data-theme="razer"] .g-dial .bg,
+html[data-theme="razer"] .q-dial .bg {
+  stroke: rgba(140, 180, 165, .14);
+}
+
+html[data-theme="razer"] .g-dial .fg,
+html[data-theme="razer"] .q-dial .fg {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+html[data-theme="razer"] .q-dial .pace {
+  stroke: var(--rz-cyan);
+  stroke-width: 2;
+}
+
+html[data-theme="razer"] .proc,
+html[data-theme="razer"] .sess,
+html[data-theme="razer"] .gh-pr,
+html[data-theme="razer"] .chip-btn {
+  border-radius: 4px;
+  background: rgba(18, 24, 28, .92);
+  border: 1px solid rgba(120, 175, 150, .18);
+}
+
+html[data-theme="razer"] .sess.busy .st {
+  background: var(--rz-neon);
+  box-shadow: 0 0 8px var(--rz-neon);
+}
+
+html[data-theme="razer"] .sess.waiting {
+  border-color: rgba(255, 69, 94, .58);
+  background: rgba(255, 69, 94, .1);
+}
+
+html[data-theme="razer"] .sess.waiting .st {
+  background: var(--err);
+  box-shadow: 0 0 8px var(--err);
+}
+
+html[data-theme="razer"] .w .chip {
+  border-radius: 3px;
+  background: rgba(57, 255, 118, .08);
+  border: 1px solid rgba(57, 255, 118, .28);
+}
+
+/* ---------- bottom page dots dock & overlays ---------- */
+html[data-theme="razer"] #dots {
+  background: rgba(13, 18, 22, .94);
+  border: 1px solid rgba(73, 242, 130, .24);
+  border-radius: 5px;
+}
+
+html[data-theme="razer"] #dots:not(.pagebar) {
+  bottom: 3px;
+  bottom: max(3px, env(safe-area-inset-bottom, 0px));
+  padding: 0 8px 0 4px;
+}
+
+html[data-theme="razer"] #dots .dot {
+  box-shadow: none;
+  background: transparent;
+}
+
+html[data-theme="razer"] #dots i {
+  width: 10px;
+  height: 4px;
+  border-radius: 1px;
+  background: rgba(160, 180, 178, .26);
+}
+
+html[data-theme="razer"] #dots i.on {
+  width: 22px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--rz-neon);
+  box-shadow: 0 0 10px rgba(57, 255, 118, .85);
+}
+
+html[data-theme="razer"] #approval .ap-card,
+html[data-theme="razer"] #navCard,
+html[data-theme="razer"] .toast,
+html[data-theme="razer"] #offline {
+  background: rgba(14, 20, 24, .97);
+  border: 1px solid rgba(57, 255, 118, .38);
+  border-radius: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .82), 0 0 18px rgba(57, 255, 118, .18);
+}
+
+html[data-theme="razer"] #approval button {
+  border-radius: 4px;
+  font-family: var(--w-font, var(--panel-font, "PB Cyber", "Share Tech Mono", monospace));
+  letter-spacing: .06em;
+}
+
+html[data-theme="razer"] #nClock {
+  font-family: var(--w-font, var(--panel-font, Roboto, "Segoe UI", system-ui, sans-serif));
+  font-weight: 700;
+  color: var(--rz-neon);
+  text-shadow: 0 0 12px rgba(57, 255, 118, .4);
+}
+
+/* ---------- reduced motion, disable shadows & e-ink ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="razer"] .key,
+  html[data-theme="razer"] .w.np .np-key,
+  html[data-theme="razer"] .deck-button,
+  html[data-theme="razer"] .deck-hold {
+    transition: none;
+  }
+}
+
+html[data-theme="razer"] body.no-shadows .w.card:not([data-widget-surface="glass"]):not([data-widget-surface="borderless"]):not(.w-shortcuts):not(.w-processes):not(.w-quotas):not(.bare-html),
+html[data-theme="razer"] body.no-shadows .w.w-clock,
+html[data-theme="razer"] body.no-shadows .q-card,
+html[data-theme="razer"] body.no-shadows .key,
+html[data-theme="razer"] body.no-shadows .w.np .np-key,
+html[data-theme="razer"] body.no-shadows .deck-button,
+html[data-theme="razer"] body.no-shadows .deck-hold,
+html[data-theme="razer"] body.no-shadows #approval .ap-card {
+  box-shadow: none;
+  border-color: var(--line);
+}
+
+/* body::after stays untouched so idle-dim continues to work on e-ink */
+html[data-theme="razer"] body.e-ink::before,
+html[data-theme="razer"].e-ink::after {
+  display: none;
+}
+
+html[data-theme="razer"] body.e-ink .w.card:not(.w-quotas):not(.w-shortcuts),
+html[data-theme="razer"] body.e-ink .w.w-clock,
+html[data-theme="razer"] body.e-ink .q-card,
+html[data-theme="razer"] body.e-ink .key,
+html[data-theme="razer"] body.e-ink .w.np .np-key,
+html[data-theme="razer"] body.e-ink .deck-button,
+html[data-theme="razer"] body.e-ink .deck-hold,
+html[data-theme="razer"] body.e-ink .art-wrap,
+html[data-theme="razer"] body.e-ink .w-media .ic.play,
+html[data-theme="razer"] body.e-ink .track i,
+html[data-theme="razer"] body.e-ink .fill,
+html[data-theme="razer"] body.e-ink .fill::after,
+html[data-theme="razer"] body.e-ink #dots i.on,
+html[data-theme="razer"] body.e-ink .rz-hud-led,
+html[data-theme="razer"] body.e-ink #approval .ap-card {
+  box-shadow: none;
+}
+
+html[data-theme="razer"] body.e-ink .clock,
+html[data-theme="razer"] body.e-ink .clock .colon,
+html[data-theme="razer"] body.e-ink .w-stat .t-val,
+html[data-theme="razer"] body.e-ink .w-stat .t-sub,
+html[data-theme="razer"] body.e-ink #nClock {
+  text-shadow: none;
+}
+
+html[data-theme="razer"] body.e-ink .g-dial .fg,
+html[data-theme="razer"] body.e-ink .q-dial .fg {
+  filter: none;
+}
+
+html[data-theme="razer"] .grid > .w.w-act-badged::after {
+  color: var(--rz-neon);
+  opacity: .62;
+  text-shadow: 0 0 6px rgba(57, 255, 118, .45);
+}
+
+html[data-theme="razer"] .grid > .w.w-act-pulse {
+  box-shadow: 0 0 0 1.5px var(--rz-neon), 0 0 18px rgba(57, 255, 118, .35) !important;
+}
+
+html[data-theme="razer"] .w-expand-close {
+  border-radius: 4px;
+  border-color: rgba(57, 255, 118, .45);
+  background: rgba(12, 18, 22, .92);
+  color: var(--rz-neon);
+}

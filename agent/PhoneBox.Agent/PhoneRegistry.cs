@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 namespace PhoneBox.Agent;
 
 public sealed record PhoneViewport(int Width, int Height);
+public sealed record PhonePageReport(string DeviceId, string PageId, string? Title, long At);
 /// <param name="Engine">The WebView's Chromium milestone from its user agent, when the phone app sends it (#1255).</param>
 /// <param name="AppVersion">The phone app's own version (its X-PhoneBox-App), kept for each phone (#951).</param>
 public sealed record PhoneSeen(string Id, string Model, long LastSeen, string Via, string? WebView = null, PhoneViewport? Viewport = null, int? Engine = null, string? AppVersion = null);
@@ -14,6 +15,7 @@ public sealed record PhoneSeen(string Id, string Model, long LastSeen, string Vi
 public static class PhoneRegistry
 {
     private static readonly ConcurrentDictionary<string, PhoneSeen> Seen = new();
+    private static readonly ConcurrentDictionary<string, PhonePageReport> Pages = new();
     private static readonly ConcurrentDictionary<string, string?> Warned = new();
     private static readonly Lock WarningGate = new();
 
@@ -23,6 +25,7 @@ public static class PhoneRegistry
     public static bool Remove(string id)
     {
         var removed = Seen.TryRemove(id, out _);
+        Pages.TryRemove(id, out _);
         Warned.TryRemove(id, out _);
         return removed;
     }
@@ -59,6 +62,21 @@ public static class PhoneRegistry
         var viewport = new PhoneViewport(width.Value, height.Value);
         Seen.AddOrUpdate(id, current, (_, previous) => previous with { Viewport = viewport });
     }
+
+    public static bool ReportPage(string? id, string? pageId, string? title = null, long? nowMs = null)
+    {
+        var deviceId = IsValidId(id) ? id! : "_phone";
+        var cleanPage = string.IsNullOrWhiteSpace(pageId) ? null
+            : new string(pageId.Trim().Where(c => c >= ' ' && c <= '~').Take(64).ToArray());
+        if (string.IsNullOrEmpty(cleanPage)) return Pages.TryRemove(deviceId, out _);
+        var cleanTitle = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        if (cleanTitle is { Length: > 80 }) cleanTitle = cleanTitle[..80];
+        var had = Pages.TryGetValue(deviceId, out var prev);
+        Pages[deviceId] = new PhonePageReport(deviceId, cleanPage, cleanTitle, nowMs ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        return !had || !string.Equals(prev!.PageId, cleanPage, StringComparison.Ordinal);
+    }
+
+    public static IReadOnlyCollection<PhonePageReport> ActivePages() => Pages.Values.ToList();
 
     public static IReadOnlyCollection<PhoneSeen> All() => Seen.Values.ToList();
 }

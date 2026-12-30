@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -185,6 +186,30 @@ public sealed partial class DiscordMonitor
         }
     }
 
+    /// <summary>Override for tests: opens a <c>discord://</c> deep link when RPC <c>SELECT_TEXT_CHANNEL</c> refuses a channel (e.g. voice-channel chat).</summary>
+    internal Action<string>? OpenDiscordUri { get; set; }
+
+    private string? ChatGuildId(string channelId)
+    {
+        lock (_chatLock)
+            foreach (var (gid, list) in _guildText)
+                if (list.Any(c => c.Id == channelId)) return gid;
+        return _snap.Channels.FirstOrDefault(c => c.Id == channelId)?.GuildId;
+    }
+
+    private static bool IsSnowflake(string? s) => s is { Length: > 0 } && s.All(char.IsAsciiDigit);
+
+    private void LaunchDiscordUri(string uri)
+    {
+        if (OpenDiscordUri is { } hook) { hook(uri); return; }
+        if (OperatingSystem.IsWindows())
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        else if (OperatingSystem.IsMacOS())
+            Process.Start(new ProcessStartInfo("open", [uri]) { UseShellExecute = false });
+        else
+            Process.Start(new ProcessStartInfo("xdg-open", [uri]) { UseShellExecute = false });
+    }
+
     /// <summary>"Open in Discord": shows the chosen chat in the Discord app on the computer. It needs a Discord or Discord Quick View widget's Control option: <see cref="DiscordConfig.AllowControl"/> is for the voice actions only.</summary>
     public async Task<string?> ChatOpenAsync()
     {
@@ -201,7 +226,16 @@ public sealed partial class DiscordMonitor
                 stillValid: () => ChatOpenControl(config.Get()) && ChatOn);
             return null;
         }
-        catch (Exception ex) { return ex.Message; }
+        catch (Exception ex)
+        {
+            // Discord's SELECT_TEXT_CHANNEL RPC refuses voice-channel IDs (e.g. voice channel chat).
+            // Fall back to a validated discord:// deep link when Control and Chat are still on.
+            if (!ChatOpenControl(config.Get()) || !ChatOn || !IsSnowflake(id)) return ex.Message;
+            var gid = ChatGuildId(id);
+            var target = IsSnowflake(gid) ? $"{gid}/{id}" : $"@me/{id}";
+            try { LaunchDiscordUri($"discord://-/channels/{target}"); return null; }
+            catch { return ex.Message; }
+        }
     }
 
     /// <summary>Follows a channel's new messages (MESSAGE_CREATE), dropping the longest-followed one past <see cref="ChatFollowed"/>.</summary>

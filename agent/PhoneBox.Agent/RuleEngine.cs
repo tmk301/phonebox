@@ -52,6 +52,7 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
     private readonly Dictionary<string, long> _fired = [];
     // the problems of rules turned off when the settings file was read, each logged once
     private readonly HashSet<string> _reported = [];
+    private readonly Lock _evalGate = new();
     private volatile string[] _active = [];
     private long _pausedUntil; // unix ms
     private HashSet<string>? _procs;
@@ -64,6 +65,9 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
 
     /// <summary>The phone's latest battery report; the tests give their own instead of the shared one.</summary>
     internal Func<PhoneBatteryReport?> PhoneReport = () => ChargeGuard.LastReport;
+
+    /// <summary>The pages reported by connected phones; the tests give their own instead of the shared registry.</summary>
+    internal Func<IReadOnlyCollection<PhonePageReport>> PhonePages = PhoneRegistry.ActivePages;
 
     /// <summary>Ids of the rules whose condition holds right now (the phone keeps a rule's page only while it is listed).</summary>
     public IReadOnlyList<string> Active() => _active;
@@ -92,6 +96,14 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
 
     internal void Evaluate() // internal: the tests drive it directly
     {
+        lock (_evalGate)
+        {
+            EvaluateCore();
+        }
+    }
+
+    private void EvaluateCore()
+    {
         var all = config.Get().Rules;
         foreach (var r in all)
             if (r.LoadProblem is { } problem && _reported.Add(problem)) log.LogWarning("rules: {Problem}; the rule is turned off", problem);
@@ -112,11 +124,13 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
         }
         if (paused)
         {
+            var hadActive = _active.Length > 0;
             _active = [];
             // the engine watches nothing while it is paused: a turn that ends during the pause must
             // not look like an edge when the rules come back — the row then stands finished, a first
             // sight, and first sights never fire
             _turns.Clear();
+            if (hadActive) StateSignal.Poke();
             return;
         }
 
@@ -193,7 +207,10 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
             }
             if (st.Active) active.Add(rule.Id);
         }
-        _active = [.. active];
+        var prev = _active;
+        string[] next = [.. active];
+        _active = next;
+        if (!prev.AsSpan().SequenceEqual(next)) StateSignal.Poke();
     }
 
     /// <summary>
@@ -497,6 +514,23 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
         report is not null && nowMs - report.At < PhoneReportFreshMs && report.Level >= (limit ?? 80)
             ? (true, $"Phone battery {report.Level}%") : (false, "");
 
+    /// <summary>Whether a connected phone is currently showing a matching page (by page ID or title, or any page when empty).</summary>
+    internal static (bool Holds, string Detail) PhonePage(IReadOnlyCollection<PhonePageReport> reports, string[] names, IReadOnlyList<PageConfig> configuredPages, long nowMs)
+    {
+        foreach (var r in reports)
+        {
+            if (string.IsNullOrWhiteSpace(r.PageId) || nowMs - r.At >= PhoneReportFreshMs) continue;
+            var cfgTitle = configuredPages.FirstOrDefault(p => string.Equals(p.Id, r.PageId, StringComparison.OrdinalIgnoreCase))?.Title;
+            var label = !string.IsNullOrWhiteSpace(cfgTitle) ? cfgTitle : !string.IsNullOrWhiteSpace(r.Title) ? r.Title : r.PageId;
+            if (names.Length == 0 || names.Any(n =>
+                string.Equals(r.PageId, n, StringComparison.OrdinalIgnoreCase)
+                || (!string.IsNullOrWhiteSpace(r.Title) && r.Title.Contains(n, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(cfgTitle) && cfgTitle.Contains(n, StringComparison.OrdinalIgnoreCase))))
+                return (true, $"page {label}");
+        }
+        return (false, "");
+    }
+
     /// <summary>The name the computer's own battery carries in a <c>battery-low</c> detail.</summary>
     internal const string PcBatteryName = "This computer";
 
@@ -598,6 +632,8 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
                 return PhoneBatteryBelow(PhoneReport(), r.Value, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             case "phone-battery-above":
                 return PhoneBatteryAbove(PhoneReport(), r.Value, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            case "phone-page":
+                return PhonePage(PhonePages(), names, config.Get().Pages, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             case "cpu-above":
             {
                 var cpu = system.Snapshot()?.Cpu;

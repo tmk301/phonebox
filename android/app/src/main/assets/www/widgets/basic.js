@@ -328,6 +328,8 @@ W.media = {
     box.classList.toggle('media-centered', o.align === 'center');
     box.classList.toggle('media-artwork-fit', o.artworkFit === 'fit');
     box.classList.toggle('media-no-volume', o.showVolume === false); // the volume row and its mute button stay out
+    const volBtns = o.volumeStyle === 'buttons';
+    box.classList.toggle('media-vol-buttons', volBtns);
     const q = (s) => box.querySelector(s);
     const perApp = o.volume === true; // the app's own volume only when this widget opts in (off by default: master volume)
     const source = ['auto', 'auto-phone', 'phone', 'pc'].includes(o.source) ? o.source : 'auto';
@@ -387,30 +389,56 @@ W.media = {
     appRow.append(counter);
     // the card follows the finger, slides out on release and the next player's card slides in from the other side
     const EASE = 'cubic-bezier(.22,.8,.3,1)';
+    const artWrap = q('.art-wrap');
     const setTop = (x, alpha, ms) => {
       top.style.transition = ms ? `transform ${ms}ms ${EASE}, opacity ${ms}ms ${EASE}` : 'none';
       top.style.transform = x ? `translateX(${x}px)` : '';
       top.style.opacity = alpha === 1 ? '' : String(alpha);
     };
+    const setArtY = (y, alpha, ms) => {
+      artWrap.style.transition = ms ? `transform ${ms}ms ${EASE}, opacity ${ms}ms ${EASE}` : 'none';
+      artWrap.style.transform = y ? `translateY(${y}px)` : '';
+      artWrap.style.opacity = alpha === 1 ? '' : String(alpha);
+    };
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     let switching = false;
-    const selectPlayer = async (step) => {
+    const selectPlayer = async (step, { vertical = false, pausePrevious = false } = {}) => {
       const m = current();
-      if (switching || !perApp || !m || m.phone || !(m.players > 1)) { setTop(0, 1, 220); return; }
+      if (switching || !m || m.phone || !(m.players > 1)) {
+        if (vertical) setArtY(0, 1, 220);
+        else setTop(0, 1, 220);
+        return;
+      }
       switching = true;
       haptic();
-      const w = Math.max(120, top.getBoundingClientRect().width);
-      setTop(-step * w, 0, 180);
-      const asked = api('/media/select?step=' + step, 'POST').catch(() => null);
-      await wait(180);
-      const res = await asked;
-      if (res && typeof res === 'object' && 'media' in res) setMediaState(res.media);
-      invalidateDeckState();
-      emit('tick');
-      setTop(step * w * 0.6, 0, 0);
-      void top.offsetWidth; // start the slide-in from the other side
-      setTop(0, 1, 260);
-      await wait(260);
+      const query = '/media/select?step=' + step + (pausePrevious ? '&pausePrevious=true' : '');
+      if (vertical) {
+        const dist = Math.max(80, artWrap.getBoundingClientRect().height);
+        setArtY(-step * dist, 0, 160);
+        const asked = api(query, 'POST').catch(() => null);
+        await wait(160);
+        const res = await asked;
+        if (res && typeof res === 'object' && 'media' in res) setMediaState(res.media);
+        invalidateDeckState();
+        emit('tick');
+        setArtY(step * dist * 0.55, 0, 0);
+        void artWrap.offsetHeight;
+        setArtY(0, 1, 240);
+        await wait(240);
+      } else {
+        const w = Math.max(120, top.getBoundingClientRect().width);
+        setTop(-step * w, 0, 180);
+        const asked = api(query, 'POST').catch(() => null);
+        await wait(180);
+        const res = await asked;
+        if (res && typeof res === 'object' && 'media' in res) setMediaState(res.media);
+        invalidateDeckState();
+        emit('tick');
+        setTop(step * w * 0.6, 0, 0);
+        void top.offsetWidth; // start the slide-in from the other side
+        setTop(0, 1, 260);
+        await wait(260);
+      }
       switching = false;
     };
     counter.addEventListener('click', (e) => { e.stopPropagation(); selectPlayer(1); });
@@ -458,7 +486,7 @@ W.media = {
     top.addEventListener('pointerdown', (e) => { if (!switching) swipe = { x: e.clientX, y: e.clientY, id: e.pointerId, dragging: false }; });
     top.addEventListener('pointermove', (e) => {
       const m = current();
-      if (!swipe || swipe.id !== e.pointerId || !perApp || !(m?.players > 1) || m?.phone) return;
+      if (!swipe || swipe.id !== e.pointerId || !(m?.players > 1) || m?.phone) return;
       const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
       if (!swipe.dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) swipe.dragging = true;
       if (swipe.dragging) setTop(dx, Math.max(.35, 1 - Math.abs(dx) / 300), 0);
@@ -473,12 +501,49 @@ W.media = {
     top.addEventListener('pointercancel', () => { swipe = null; setTop(0, 1, 220); });
     // both the computer and the phone play: a two-sided switch shows which one the widget follows
     q('.m-swap').addEventListener('click', () => { haptic(); setMediaChoice(resolved().swapPhone ? 'mac' : 'phone', widgetKey); });
+    // vertical swipe on album art pauses the current PC media session and switches to the next/previous session;
     // tapping the album cover while showing a phone player opens that player so the user can change playlists
-    const artWrap = q('.art-wrap');
     let artTap = null;
-    artWrap.addEventListener('pointerdown', (e) => { artTap = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
-    artWrap.addEventListener('pointercancel', () => { artTap = null; });
+    let artSwipe = null;
+    artWrap.addEventListener('pointerdown', (e) => {
+      artTap = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      if (!switching) artSwipe = { x: e.clientX, y: e.clientY, id: e.pointerId, dragging: false };
+    });
+    artWrap.addEventListener('pointermove', (e) => {
+      const m = current();
+      if (!artSwipe || artSwipe.id !== e.pointerId || !(m?.players > 1) || m?.phone) return;
+      const dx = e.clientX - artSwipe.x, dy = e.clientY - artSwipe.y;
+      if (!artSwipe.dragging && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+        artSwipe.dragging = true;
+        swipe = null;
+        setTop(0, 1, 0);
+      }
+      if (artSwipe.dragging) {
+        e.stopPropagation();
+        setArtY(dy, Math.max(.35, 1 - Math.abs(dy) / 180), 0);
+      }
+    });
+    artWrap.addEventListener('pointercancel', () => {
+      artTap = null;
+      artSwipe = null;
+      setArtY(0, 1, 220);
+    });
     artWrap.addEventListener('pointerup', (e) => {
+      if (artSwipe && artSwipe.id === e.pointerId) {
+        const dx = e.clientX - artSwipe.x, dy = e.clientY - artSwipe.y;
+        const wasDragging = artSwipe.dragging;
+        artSwipe = null;
+        if (wasDragging) {
+          artTap = null;
+          e.stopPropagation();
+          if (Math.abs(dy) > 32 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            selectPlayer(dy < 0 ? 1 : -1, { vertical: true, pausePrevious: true });
+          } else {
+            setArtY(0, 1, 220);
+          }
+          return;
+        }
+      }
       if (!artTap || artTap.id !== e.pointerId) return;
       const dx = Math.abs(e.clientX - artTap.x), dy = Math.abs(e.clientY - artTap.y);
       artTap = null;
@@ -747,7 +812,39 @@ W.media = {
       }
       q('.m-progress').after(row);
     }
-    const paintVol = (v) => { vol.style.setProperty('--p', v + '%'); q('.vol-val').textContent = v; };
+    const paintVol = (v) => { vol.style.setProperty('--p', v + '%'); q('.vol-val').textContent = volBtns ? v + '%' : v; };
+    let volStepBtns = [];
+    if (volBtns) {
+      const stepVol = async (delta) => {
+        haptic();
+        if (usePhoneVolume()) {
+          const cur = phoneAudio()?.volume ?? 50;
+          phoneVolume(Math.max(0, Math.min(100, cur + delta)));
+          setTimeout(() => emit('state'), 150);
+          return;
+        }
+        const cur = D.state?.mediaAudio || D.state?.audio;
+        if (!cur || cur.canControl === false) return;
+        try {
+          const gen = stateGen;
+          const a = await api((perApp ? '/media/volume' : '/volume') + '?op=' + (delta > 0 ? 'up' : 'down'), 'POST');
+          if (stateGen !== gen) return;
+          if (!perApp) D.state.audio = a;
+          else if (a.perApp) D.state.mediaAudio = a;
+          else { D.state.mediaAudio = null; D.state.audio = a; }
+          emit('state');
+        } catch (_) {}
+      };
+      const btnDown = labelled(h('button', 'vol-step down', '−'), '-5%');
+      const btnUp = labelled(h('button', 'vol-step up', '+'), '+5%');
+      btnDown.type = 'button'; btnUp.type = 'button';
+      btnDown.addEventListener('click', () => stepVol(-5));
+      btnUp.addEventListener('click', () => stepVol(5));
+      const valEl = q('.vol-val');
+      valEl.before(btnDown);
+      valEl.after(btnUp);
+      volStepBtns = [btnDown, btnUp];
+    }
     let volSend = null, prevVolSend = null;
     const cancelVolumeDrag = () => {
       clearTimeout(volTimer);
@@ -848,6 +945,7 @@ W.media = {
         vol.disabled = (!a || a.canControl === false);
         box.classList.toggle('volume-unavailable', (!a || a.canControl === false));
         q('.mute').disabled = (!a || a.canControl === false);
+        for (const b of volStepBtns) b.disabled = (!a || a.canControl === false);
         for (const b of skipBtns) b.disabled = !canScrub(m);
         box.classList.toggle('muted-on', !!a?.muted);
         if (a) {
@@ -870,6 +968,7 @@ W.media = {
           counter.textContent = '';
           counter.hidden = true;
           top.style.touchAction = '';
+          artWrap.style.touchAction = '';
           sourceIcon.replaceChildren();
           q('.m-title').textContent = t('w.nothingPlaying');
           q('.m-artist').textContent = t('w.pressToResume');
@@ -881,10 +980,11 @@ W.media = {
         }
         box.classList.toggle('playing', m.playing);
         q('.m-app-name').textContent = m.app || tp('Media');
-        const canSwitch = perApp && !m.phone && m.players > 1;
+        const canSwitch = !m.phone && m.players > 1;
         counter.textContent = canSwitch ? `‹ ${(m.playerIndex || 0) + 1} / ${m.players} ›` : '';
         counter.hidden = !canSwitch;
         top.style.touchAction = canSwitch ? 'pan-y' : '';
+        artWrap.style.touchAction = canSwitch ? 'pan-x' : '';
         sourceIcon.innerHTML = sourceIcons[m.app] || '';
         q('.m-title').textContent = m.idle ? t('w.nothingPlaying') : (m.title || tp('Unknown track'));
         q('.m-artist').textContent = m.idle ? t('w.pressToResume') : ([m.artist, m.album].filter(Boolean).join(' · ') || '—');

@@ -455,6 +455,7 @@ const dcPost = async (path) => {
     })()]);
   } catch (_) { toast(t('panel.pcNoAnswer'), 'err'); } finally { clearTimeout(timer); }
 };
+const dcOpenChatInDiscord = () => dcPost('chat/open');
 // what the agent's share error codes mean (DiscordShareError.Code)
 const DC_SHARE_ERRORS = { off: 'w.discord.shareOff', notAllowed: 'w.discord.shareApprove', unknown: 'w.discord.shareUnknown', noCall: 'w.discord.shareJoin',
   sharing: 'w.discord.shareAlready', gone: 'w.discord.shareGone', notDirect: 'w.discord.shareNotDirect' };
@@ -504,14 +505,40 @@ const dcCount = (c) => {
 // chat, leave); on the right tabs for the chosen server's voice channels, the chat and the screen share. Uses the same
 // agent endpoints as the list layout.
 const dcFocus = {
-  create(box, { o, page }) {
+  create(box, { o, page, w }) {
     box.classList.add('dcf');
     let data = null, lastKey = '', busy = null;
     let sel = null, picking = false, seenChannel = null, lastView = '';
-    let tab = 'chan', share = null, shareBusy = null, shareWaiting = 0, shareNext = 0;
+    const canEdit = !PREVIEW && !!w && !String(w.id).includes(':') && !!page?.id;
+    const favs = (key) => (Array.isArray(o[key]) ? [...new Set(o[key].filter((x) => typeof x === 'string' && x))].slice(0, 30) : []);
+    let favEditing = false, favSaving = false;
+    const favOpen = new Set(); // servers expanded in the favourites editor
+    const favFold = new Set(); // servers folded in the favourites view
+    const hasInitialFavs = o.channels !== false && (favs('favGuilds').length > 0 || favs('favChannels').length > 0);
+    let tab = hasInitialFavs ? 'fav' : 'chan', share = null, shareBusy = null, shareWaiting = 0, shareNext = 0;
     let chat = null, chatPick = false, pickGuild = null, chatAsked = 0, chatWaiting = 0, chatNext = 0;
     let sounds = null, soundBusy = null, soundsAsked = 0, soundsWaiting = 0, soundsNext = 0, soundsFor;
     const watch = dcWatcher();
+    const fav = async (kind, id, on) => {
+      if (favSaving) return;
+      if (cfgVersion == null) { toast(t('w.discord.favFailed'), 'err'); return; }
+      favSaving = true;
+      const key = kind === 'guild' ? 'favGuilds' : 'favChannels';
+      haptic(); render(true);
+      try {
+        const mark = configMark();
+        const r = await api('/widget/' + encodeURIComponent(page.id) + '/' + encodeURIComponent(w.id) + '/discord-favorite?kind=' + kind
+          + '&id=' + encodeURIComponent(id) + '&on=' + on + '&version=' + encodeURIComponent(cfgVersion), 'POST', 8000);
+        const list = favs(key).filter((x) => x !== id);
+        o[key] = on ? [...list, id] : list;
+        if (!configReadSince(mark)) {
+          const saved = (cfg.pages || []).find((p) => p.id === page.id)?.widgets?.find((x) => x.id === w.id);
+          if (saved) { saved.options = { ...(saved.options || {}), [key]: o[key] }; store.set('cfg', cfg); }
+          localWriteStored(r?.version);
+        } else await loadConfig();
+      } catch (e) { toast(t(e?.status === 409 ? 'w.discord.favChanged' : 'w.discord.favFailed'), 'err'); }
+      favSaving = false; render(true);
+    };
     const load = async () => { try { data = await api('/discord'); } catch (_) {} };
     const act = async (action, channel) => {
       if (busy) return; // one press at a time: a double tap must not toggle twice
@@ -558,7 +585,7 @@ const dcFocus = {
     const openTab = (to) => {
       // leaving the share view: the shared app's name and the window list are not kept around
       if (tab === 'share' && to !== 'share' && share) share = { ...share, name: null, apps: null };
-      tab = to; picking = false; chatPick = false; pickGuild = null;
+      tab = to; picking = false; chatPick = false; pickGuild = null; if (to !== 'fav') favEditing = false;
       if (to === 'sounds') { sounds = null; soundsNext = Date.now() + 10000; soundsFor = data?.snapshot?.channelId || null; loadSounds().then(() => render(true)); }
       if (to === 'chat') { chat = null; loadChat().then(() => render(true)); }
       if (to === 'share') loadShare(true).then(() => render(true));
@@ -612,34 +639,48 @@ const dcFocus = {
     const rings = new Map();
     const ring = () => { for (const m of data?.snapshot?.members || []) rings.get(m.id)?.classList.toggle('speaking', !!m.speaking); };
 
-    const chatPanel = () => {
+    const chatPanel = (curGuildId) => {
       const c = chat;
       if (!c) return [note(t('w.loading'))];
       if (!c.enabled) return [note(t('w.discord.chatOff'))];
       if (!c.ready) return [note(c.error || t('w.discord.chatApprove'))];
       const head = h('button', 'dcf-pick' + (chatPick ? ' open' : ''), icon(c.voice ? 'volume-2' : 'hash'),
         h('span', null, c.channel ? (c.voice ? t('w.discord.voiceChat') + ' · ' : '') + (c.channel.name || '') : t('w.discord.pickChannel')), icon('chevron-down'));
-      head.addEventListener('click', () => { haptic(); chatPick = !chatPick; pickGuild = null; loadChat().then(() => render(true)); render(true); });
+      head.addEventListener('click', () => {
+        haptic();
+        chatPick = !chatPick;
+        pickGuild = chatPick && curGuildId ? curGuildId : null;
+        loadChat().then(() => render(true));
+        render(true);
+      });
       const bar = h('div', 'dcf-chatbar', head, h('span', 'dcf-ro', t('w.discord.readOnly')));
       if (data?.widgetControl && c.channel) {
         const open = labelled(h('button', 'dcf-open', icon('external-link'), h('span', null, t('w.discord.openInDiscord'))), t('w.discord.openInDiscord'));
-        open.addEventListener('click', async () => { haptic(); try { await api('/discord/chat/open', 'POST', 5000); } catch (_) { toast(t('w.discord.failed'), 'err'); } });
+        open.addEventListener('click', () => { haptic(); dcOpenChatInDiscord(); });
         bar.append(open);
       }
       if (chatPick) {
         const rows = [];
         const dot = (on) => (on ? h('span', 'dcf-dot') : null);
-        if (!pickGuild) {
+        const voiceRow = () => {
           const v = h('button', 'dcf-prow' + (c.voice ? ' cur' : ''), icon('volume-2'), h('span', null, t('w.discord.voiceChat') + (c.callName ? ': ' + c.callName : '')));
           v.addEventListener('click', () => chooseChat('voice'));
-          rows.push(v);
-          for (const g of c.servers || []) {
+          return v;
+        };
+        if (!pickGuild) {
+          rows.push(voiceRow());
+          const favG = favs('favGuilds');
+          const ordered = [...(c.servers || [])].sort((a, b) =>
+            Number(b.id === curGuildId) - Number(a.id === curGuildId) ||
+            Number(favG.includes(b.id)) - Number(favG.includes(a.id)));
+          for (const g of ordered) {
             const b = h('button', 'dcf-prow', dcIco(g.icon && dcImg('guild', g.id, g.icon), g.name, 'dcf-av'), h('span', null, g.name), dot(g.unread), icon('chevron-right'));
             b.addEventListener('click', () => { haptic(); pickGuild = g.id; loadChat().then(() => render(true)); render(true); });
             rows.push(b);
           }
         } else {
-          const back = h('button', 'dcf-prow back', icon('arrow-left'), h('span', null, (c.servers || []).find((g) => g.id === pickGuild)?.name || ''));
+          rows.push(voiceRow());
+          const back = h('button', 'dcf-prow back', icon('arrow-left'), h('span', null, (c.servers || []).find((g) => g.id === pickGuild)?.name || t('w.discord.servers')));
           back.addEventListener('click', () => { haptic(); pickGuild = null; render(true); });
           rows.push(back);
           // until the answer for this server is in, another server's channels must not show under its name
@@ -800,17 +841,123 @@ const dcFocus = {
       // the soundboard plays in the voice channel you are in: its tab shows while you are in one
       const hasSounds = !!s.channelId;
       if (tab === 'sounds' && !hasSounds) tab = 'chan';
-      const tabs = hasShare || hasChat || hasSounds ? h('div', 'dcf-tabs', ...[['chan', 'w.discord.channelsTab'], hasSounds && ['sounds', 'w.discord.soundsTab'], hasChat && ['chat', 'w.discord.chat'], hasShare && ['share', 'w.discord.share']]
-        .filter(Boolean).map(([k, key]) => {
-          const b = h('button', 'dcf-tab' + (tab === k ? ' on' : ''), t(key),
-            (k === 'chat' && data.chatUnread && tab !== 'chat') || (k === 'share' && live) ? h('span', 'dcf-dot') : null);
-          b.addEventListener('click', () => { haptic(); openTab(k); });
-          return b;
-        })) : null;
+      if (tab === 'fav' && !showChannels) tab = 'chan';
+      const tabs = showChannels || hasShare || hasChat || hasSounds ? h('div', 'dcf-tabs', ...[
+        ['chan', 'w.discord.channelsTab'],
+        showChannels && ['fav', 'w.discord.favorites'],
+        hasSounds && ['sounds', 'w.discord.soundsTab'],
+        hasChat && ['chat', 'w.discord.chat'],
+        hasShare && ['share', 'w.discord.share'],
+      ].filter(Boolean).map(([k, key]) => {
+        const b = h('button', 'dcf-tab' + (tab === k ? ' on' : ''), t(key),
+          (k === 'chat' && data.chatUnread && tab !== 'chat') || (k === 'share' && live) ? h('span', 'dcf-dot') : null);
+        b.addEventListener('click', () => { haptic(); openTab(k); });
+        return b;
+      })) : null;
+      if (tabs) {
+        // Horizontal scrolling inside the tab strip must never trigger the panel's page-swipe gesture
+        const blockSwipe = (e) => { if (tabs.scrollWidth > tabs.clientWidth) e.stopPropagation(); };
+        tabs.addEventListener('pointerdown', blockSwipe, { passive: true });
+        tabs.addEventListener('touchstart', blockSwipe, { passive: true });
+      }
+      const favPanel = () => {
+        const favG = favs('favGuilds'), favC = favs('favChannels');
+        const out = [];
+        const editBtn = canEdit ? h('button', 'dcf-favbtn' + (favEditing ? ' on' : ''), favEditing ? t('w.discord.done') : '★ ' + t('w.discord.favorites')) : null;
+        if (editBtn) editBtn.addEventListener('click', () => { haptic(); favEditing = !favEditing; render(true); });
+        out.push(h('div', 'dcf-favbar', h('div', 'dcf-cap', favEditing ? t('w.discord.favHint') : t('w.discord.favorites')), editBtn));
+        if (favEditing) {
+          const star = (kind, id, on) => {
+            const b = labelled(h('button', 'dcf-star' + (on ? ' on' : ''), on ? '★' : '☆'), t(on ? 'w.discord.removeFav' : 'w.discord.addFav'));
+            if (favSaving) b.disabled = true;
+            b.addEventListener('click', (e) => { e.stopPropagation(); fav(kind, id, !on); });
+            return b;
+          };
+          const gone = [...favG.filter((id) => s.channels.every((c) => c.guildId !== id)).map((id) => ['guild', id]),
+            ...favC.filter((id) => s.channels.every((c) => c.id !== id)).map((id) => ['channel', id])];
+          const cards = [];
+          if (gone.length) {
+            cards.push(h('div', 'dcf-favsrv', ...gone.map(([kind, id]) =>
+              h('div', 'dcf-favhead', h('span', 'dc-goneid', id, h('small', null, t('w.discord.favMissing'))), star(kind, id, true)))));
+          }
+          for (const [gid, chans] of servers) {
+            const g = chans[0];
+            const isOpen = favOpen.has(gid);
+            const starredCount = chans.filter((c) => favC.includes(c.id)).length;
+            const toggle = h('button', 'dcf-favtoggle',
+              icon(isOpen ? 'chevron-down' : 'chevron-right'),
+              gico(gid),
+              h('span', 'dcf-favname', h('b', null, sname(gid)),
+                h('small', null, t(chans.length === 1 ? 'w.discord.channel' : 'w.discord.channels', { n: chans.length }),
+                  starredCount ? h('span', 'dcf-favcnt', ' · ★ ' + starredCount) : null)));
+            toggle.addEventListener('click', () => {
+              haptic();
+              if (isOpen) favOpen.delete(gid); else favOpen.add(gid);
+              render(true);
+            });
+            cards.push(h('div', 'dcf-favsrv' + (isOpen ? ' open' : ''),
+              h('div', 'dcf-favhead', toggle, g?.guildId ? star('guild', g.guildId, favG.includes(g.guildId)) : null),
+              isOpen ? h('div', 'dcf-favchans', ...chans.map((c) => {
+                const on = favC.includes(c.id);
+                const b = labelled(h('button', 'dcf-favchan' + (on ? ' on' : ''), h('span', 'dcf-fstar', on ? '★' : '☆'), h('span', null, c.name)),
+                  t(on ? 'w.discord.removeFav' : 'w.discord.addFav'));
+                if (favSaving) b.disabled = true;
+                b.addEventListener('click', () => fav('channel', c.id, !on));
+                return b;
+              })) : null));
+          }
+          out.push(h('div', 'dcf-favlist', ...cards));
+          return out;
+        }
+        // Group favourite voice channels under their parent server (collapsible); specific starred channels win over whole-server star.
+        const groups = [];
+        for (const [gid, chans] of servers) {
+          const gOn = favG.includes(gid);
+          const cOn = chans.filter((c) => favC.includes(c.id));
+          const list = cOn.length ? cOn : gOn ? chans : [];
+          if (list.length) groups.push([gid, [...list].sort((a, b) => (b.id === s.channelId) - (a.id === s.channelId))]);
+        }
+        if (!groups.length) {
+          const add = canEdit ? h('button', 'dcf-back', h('span', null, '★ ' + t('w.discord.favorites'))) : null;
+          if (add) add.addEventListener('click', () => { haptic(); favEditing = true; render(true); });
+          out.push(h('div', 'dcf-favempty', note(t('w.discord.favHint')), add));
+          return out;
+        }
+        // Server containing the current voice channel comes first
+        groups.sort((a, b) => Number(b[1].some((c) => c.id === s.channelId)) - Number(a[1].some((c) => c.id === s.channelId)));
+        for (const [gid, list] of groups) {
+          const hasHere = list.some((c) => c.id === s.channelId);
+          const folded = favFold.has(gid);
+          const inVoice = list.reduce((n, c) => n + (c.people?.length || c.count || 0), 0);
+          const head = h('button', 'dcf-favgrp-head' + (hasHere ? ' here' : ''),
+            icon(folded ? 'chevron-right' : 'chevron-down'),
+            gico(gid),
+            h('span', 'dcf-favgrp-name', sname(gid)),
+            inVoice ? h('small', 'dc-count', '👥 ' + inVoice) : null);
+          head.addEventListener('click', () => {
+            haptic();
+            if (folded) favFold.delete(gid); else favFold.add(gid);
+            render(true);
+          });
+          out.push(h('div', 'dcf-favgrp' + (folded ? ' folded' : ''), head,
+            folded ? null : h('div', 'dcf-grid', ...list.map((c) => {
+              const b = h('button', 'dcf-chan' + (c.id === s.channelId ? ' cur' : '') + (busy === 'join' + c.id ? ' busy' : ''),
+                icon('volume-2'), h('span', null, c.name), dcCount(c));
+              if (joinControl && !busy && c.id !== s.channelId) b.addEventListener('click', () => act('join', c.id));
+              return b;
+            }))));
+        }
+        if (o.notifications !== false && s.notifications?.length) {
+          out.push(h('div', 'dcf-notes', ...s.notifications.slice(0, 4).map((n) => h('div', 'dcf-ntf', h('b', null, n.title), h('span', null, n.body)))));
+        }
+        return out;
+      };
+      const curGuildId = here?.guildId || (sel && servers.get(sel)?.[0]?.guildId) || null;
       let right;
-      if (tab === 'chat') right = h('div', 'dcf-right chat', tabs, ...chatPanel());
+      if (tab === 'chat') right = h('div', 'dcf-right chat', tabs, ...chatPanel(curGuildId));
       else if (tab === 'share') right = h('div', 'dcf-right', tabs, ...sharePanel());
       else if (tab === 'sounds') right = h('div', 'dcf-right', tabs, ...soundsPanel(servers, sname));
+      else if (tab === 'fav') right = h('div', 'dcf-right', tabs, ...favPanel());
       else if (picking) {
         right = h('div', 'dcf-right', tabs, h('div', 'dcf-cap', t('w.discord.servers')), h('div', 'dcf-grid', ...[...servers.keys()].map((g) => {
           const b = h('button', 'dcf-srv' + (g === sel ? ' cur' : ''), gico(g), h('span', null, sname(g)));
@@ -838,7 +985,7 @@ const dcFocus = {
       const oldTop = oldList?.scrollTop ?? 0;
       // Almost any change redraws (a member muting, a notification): the scrolled places stay where they were, as long
       // as the same view is shown (another tab, or the server list, starts at the top).
-      const view = tab + (picking ? ':servers' : '') + (chatPick ? ':picker:' + (pickGuild || '') : '');
+      const view = tab + (picking ? ':servers' : '') + (favEditing ? ':favedit' : '') + (chatPick ? ':picker:' + (pickGuild || '') : '');
       const places = view === lastView ? ['.dcf-wrap', '.dcf-right', '.dcf-plist'].map((q) => box.querySelector(q)?.scrollTop ?? 0) : [0, 0, 0];
       lastView = view;
       const wrap = h('div', 'dcf-wrap', left, right);
@@ -851,7 +998,7 @@ const dcFocus = {
     const render = (force = false) => {
       const s0 = data?.snapshot;
       const quiet = s0?.members ? { ...data, snapshot: { ...s0, members: s0.members.map(({ speaking, ...m }) => m) } } : data;
-      const key = JSON.stringify([quiet, busy, box.clientHeight, box.clientWidth, sel, picking, tab, share, shareBusy, tab === 'chat' ? chat : null, chatPick, pickGuild, tab === 'sounds' ? sounds : null, soundBusy]);
+      const key = JSON.stringify([quiet, busy, box.clientHeight, box.clientWidth, sel, picking, tab, favEditing, favSaving, [...favOpen], [...favFold], o.favGuilds, o.favChannels, share, shareBusy, tab === 'chat' ? chat : null, chatPick, pickGuild, tab === 'sounds' ? sounds : null, soundBusy]);
       if (!force && key === lastKey) { ring(); return; }
       lastKey = key;
       rings.clear();
@@ -901,7 +1048,14 @@ const dcFocus = {
       if (kind !== 'fast') render();
       if (!data?.snapshot?.connected) return;
       // the chosen server's voice channels are on screen: the agent reads who is in them too
-      if (visible()) watch(tab === 'chan' && !picking && sel && o.channels !== false ? [sel] : []);
+      if (visible()) {
+        if (tab === 'chan' && !picking && sel && o.channels !== false) watch([sel]);
+        else if (tab === 'fav' && !favEditing && o.channels !== false) {
+          const fg = favs('favGuilds'), fc = favs('favChannels');
+          const gids = [...fg, ...(data.snapshot.channels || []).filter((c) => fc.includes(c.id)).map((c) => c.guildId)];
+          watch(gids);
+        } else watch([]);
+      }
       // the request is for a Discord widget on the page itself, not a Smart Stack card (as in the list layout)
       const to = box.closest('.stack-item') ? null : dcTake(page, visible());
       if ((to === 'share' && data.share) || (to === 'chat' && data.chat)) openTab(to);
@@ -1213,7 +1367,7 @@ W['discord-chat'] = {
     };
     const openInDiscord = async () => {
       haptic();
-      try { await api('/discord/chat/open', 'POST', 5000); } catch (_) { toast(t('w.discord.failed'), 'err'); }
+      await dcOpenChatInDiscord();
     };
     const visible = () => dcVisible(box, page);
     const maxMsgs = () => {
@@ -1578,7 +1732,7 @@ W.discord = {
     };
     const openInDiscord = async () => {
       haptic();
-      try { await api('/discord/chat/open', 'POST', 5000); } catch (_) { toast(t('w.discord.failed'), 'err'); }
+      await dcOpenChatInDiscord();
     };
     const when = (ms) => {
       if (!ms) return '';
@@ -2960,7 +3114,7 @@ W.volume = {
 
 // The agent's automation rules: which hold right now, and a button to pause them all for an hour.
 const RULE_WHEN = { 'session-waiting': '✳️', 'session-busy': '⚙️', 'media-playing': '🎵', 'process-running': '🪟', 'mic-in-use': '🎙️', 'camera-in-use': '📷',
-  'obs-live': '🔴', 'calendar-event': '📆', 'calendar-soon': '⏰', 'cpu-above': '🔥', 'cpu-temp-above': '🌡️', 'phone-battery-temp-above': '🌡️', 'phone-battery-below': '🪫', 'phone-battery-above': '🔋', idle: '🌙', time: '🕙', push: '📡', 'quota-above': '🎯', 'quota-below': '🪫', 'quota-error': '⚠️', 'quota-stale': '⏳', 'review-requested': '👀',
+  'obs-live': '🔴', 'calendar-event': '📆', 'calendar-soon': '⏰', 'cpu-above': '🔥', 'cpu-temp-above': '🌡️', 'phone-battery-temp-above': '🌡️', 'phone-battery-below': '🪫', 'phone-battery-above': '🔋', 'phone-page': '📱', idle: '🌙', time: '🕙', push: '📡', 'quota-above': '🎯', 'quota-below': '🪫', 'quota-error': '⚠️', 'quota-stale': '⏳', 'review-requested': '👀',
   'ci-failed': '❌', 'battery-low': '🔋', 'ping-high': '📶', always: '📅' };
 W.rules = {
   needs: ['state'],
